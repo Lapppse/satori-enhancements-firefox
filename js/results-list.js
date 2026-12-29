@@ -268,6 +268,9 @@
             .join('\n');
     }
 
+    /** @type {HTMLDialogElement | null} */
+    let activeDiffDialogEl = null;
+
     /**
      * Build and display the accessible side-by-side diff dialog.
      * Styled via css/results-list.css so live dark-mode toggles restyle cleanly.
@@ -275,14 +278,21 @@
      * @param {{ submitId: string, href: string, status: string }} rightItem
      */
     async function openDiffDialog(leftItem, rightItem) {
-        const existing = document.getElementById('se-diff-dialog');
-        if (existing) {
-            existing.remove();
+        if (activeDiffDialogEl && activeDiffDialogEl.isConnected) {
+            activeDiffDialogEl.remove();
         }
+        activeDiffDialogEl = null;
 
         const dialog = document.createElement('dialog');
+        if (
+            typeof HTMLDialogElement !== 'undefined' &&
+            !(dialog instanceof HTMLDialogElement)
+        ) {
+            return;
+        }
         dialog.id = 'se-diff-dialog';
         dialog.className = 'se-diff-dialog';
+        activeDiffDialogEl = dialog;
 
         const container = document.createElement('div');
         container.className = 'se-diff-container';
@@ -341,6 +351,9 @@
             }
         });
         dialog.addEventListener('close', () => {
+            if (activeDiffDialogEl === dialog) {
+                activeDiffDialogEl = null;
+            }
             dialog.remove();
         });
 

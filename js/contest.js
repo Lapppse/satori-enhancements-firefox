@@ -3,6 +3,9 @@
 
     const { getContestID, isSafeSatoriHref } = globalThis.SatoriCommon;
 
+    /** @type {HTMLDialogElement | null} */
+    let contestSelectDialogEl = null;
+
     async function addContestChangeDialog() {
         const contestList = await browser.runtime.sendMessage({
             action: 'getJoinedContestList',
@@ -19,7 +22,10 @@
         }
 
         const link = document.querySelector('#header a[href="/contest/select"]');
-        if (!link || document.getElementById('contest-select-dialog')) {
+        if (
+            !link ||
+            (contestSelectDialogEl && contestSelectDialogEl.isConnected)
+        ) {
             return;
         }
 
@@ -53,6 +59,12 @@
         table.appendChild(tbody);
 
         const dialog = document.createElement('dialog');
+        if (
+            typeof HTMLDialogElement !== 'undefined' &&
+            !(dialog instanceof HTMLDialogElement)
+        ) {
+            return;
+        }
         dialog.id = 'contest-select-dialog';
 
         const heading = document.createElement('h3');
@@ -61,6 +73,7 @@
         dialog.appendChild(heading);
         dialog.appendChild(table);
         link.after(dialog);
+        contestSelectDialogEl = dialog;
 
         document.addEventListener('pointerdown', (event) => {
             if (dialog.open && !dialog.contains(event.target)) {

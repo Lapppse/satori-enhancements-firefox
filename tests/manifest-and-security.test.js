@@ -286,4 +286,15 @@ describe('extension security and runtime hygiene', () => {
             'SatoriHighlighter should be exposed',
         );
     });
+
+    it('never looks up extension dialogs by global DOM ID (prevents DOM clobbering)', () => {
+        for (const rel of ['js/general.js', 'js/contest.js', 'js/results-list.js']) {
+            const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+            assert.doesNotMatch(
+                content,
+                /getElementById\s*\(\s*['"](?:se-shortcuts-dialog|contest-select-dialog|se-diff-dialog)['"]\s*\)/,
+                `Global dialog ID lookup found in ${rel}`,
+            );
+        }
+    });
 });

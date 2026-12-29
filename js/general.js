@@ -39,6 +39,8 @@
         SETTINGS_DEFAULTS[FEATURE_KEYBOARD_SHORTCUTS_KEY] !== false;
     let pendingG = false;
     let pendingGTimer = null;
+    /** @type {HTMLDialogElement | null} */
+    let shortcutsDialogEl = null;
 
     function applyThemeMode(mode) {
         currentThemeMode =
@@ -158,9 +160,13 @@
     }
 
     function getOrCreateShortcutsDialog() {
-        const existing = document.getElementById('se-shortcuts-dialog');
-        if (existing) {
-            return existing;
+        if (
+            shortcutsDialogEl &&
+            shortcutsDialogEl.isConnected &&
+            (typeof HTMLDialogElement === 'undefined' ||
+                shortcutsDialogEl instanceof HTMLDialogElement)
+        ) {
+            return shortcutsDialogEl;
         }
 
         const dialog = document.createElement('dialog');
@@ -244,11 +250,18 @@
         });
 
         document.body.appendChild(dialog);
+        shortcutsDialogEl = dialog;
         return dialog;
     }
 
     function toggleShortcutsDialog() {
         const dialog = getOrCreateShortcutsDialog();
+        if (
+            typeof HTMLDialogElement !== 'undefined' &&
+            !(dialog instanceof HTMLDialogElement)
+        ) {
+            return;
+        }
         if (dialog.open) {
             dialog.close();
         } else if (typeof dialog.showModal === 'function') {
@@ -374,11 +387,13 @@
                     changes[FEATURE_KEYBOARD_SHORTCUTS_KEY].newValue !== false;
                 if (!keyboardShortcutsEnabled) {
                     clearPendingG();
-                    const dialog = document.getElementById(
-                        'se-shortcuts-dialog',
-                    );
-                    if (dialog && dialog.open) {
-                        dialog.close();
+                    if (
+                        shortcutsDialogEl &&
+                        shortcutsDialogEl.open &&
+                        (typeof HTMLDialogElement === 'undefined' ||
+                            shortcutsDialogEl instanceof HTMLDialogElement)
+                    ) {
+                        shortcutsDialogEl.close();
                     }
                 }
             }

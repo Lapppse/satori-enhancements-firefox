@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Satori Enhancements Options</title>
+        <link rel="stylesheet" href="css/options.css" />
+        <link rel="stylesheet" href="css/results.css" />
+    </head>
+    <body>
+        <h2>Site permission</h2>
+        <div id="host-permission-box" class="permission-box">
+            <p id="host-permission-status" class="permission-status">
+                Checking permission for satori.tcs.uj.edu.pl…
+            </p>
+            <button type="button" id="grant-host-permission" hidden>
+                Grant permission for satori.tcs.uj.edu.pl
+            </button>
+        </div>
+
+        <h2>Primary logo</h2>
+        <form class="image-chooser">
+            <div class="image-chooser-tile">
+                <label>
+                    <div class="image-chooser-content">
+                        <img src="images/satori_banner.png" alt="Satori Premium logo" />
+                    </div>
+                    <input type="radio" name="primary-logo-chooser" value="satoriPremium" />
+                </label>
+            </div>
+            <div class="image-chooser-tile">
+                <label>
+                    <div class="image-chooser-content">
+                        <img src="images/tcslogo.svg" alt="TCS logo" />
+                    </div>
+                    <input type="radio" name="primary-logo-chooser" value="tcs" />
+                </label>
+            </div>
+            <div class="image-chooser-tile">
+                <label>
+                    <div class="image-chooser-content">
+                        <img src="images/alttcslogo.png" alt="Alternative TCS logo" />
+                    </div>
+                    <input type="radio" name="primary-logo-chooser" value="alternative" />
+                </label>
+            </div>
+        </form>
+
+        <h2>Secondary logo</h2>
+        <form class="image-chooser">
+            <div class="image-chooser-tile">
+                <label>
+                    <div class="image-chooser-content">None</div>
+                    <input type="radio" name="secondary-logo-chooser" value="none" />
+                </label>
+            </div>
+            <div class="image-chooser-tile">
+                <label>
+                    <div class="image-chooser-content">
+                        <img src="images/tcslogo.svg" alt="TCS logo" />
+                    </div>
+                    <input type="radio" name="secondary-logo-chooser" value="tcs" />
+                </label>
+            </div>
+            <div class="image-chooser-tile">
+                <label>
+                    <div class="image-chooser-content">
+                        <img src="images/alttcslogo.png" alt="Alternative TCS logo" />
+                    </div>
+                    <input type="radio" name="secondary-logo-chooser" value="alternative" />
+                </label>
+            </div>
+        </form>
+
+        <h2>Syntax highlighter style</h2>
+        <form>
+            <select id="hjsstyle">
+                <option value="none">None (disable highlighter)</option>
+            </select>
+        </form>
+        <div class="mainsphinx">
+            <pre id="syntax-highlighter-example" class="lang-cpp">
+#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main(int argc, char **argv) {
+    std::map&lt;std::string, std::vector&lt;uint32_t&gt;&gt; m;
+    for (auto i = 0; i &lt; 10; ++i)
+        m["key"].emplace_back(i); // add i to vector
+
+    std::cout &lt;&lt; "Hello world!" &lt;&lt; (4e2 + 0xFF) * -1l &lt;&lt; '\n';
+
+    return 0b1110 /* 14 */;
+}</pre>
+        </div>
+
+        <h2>Keep signed in</h2>
+        <form>
+            <select id="keepSignedInDuration">
+                <option value="none">Disable</option>
+                <option value="1">1 day</option>
+                <option value="3">3 days</option>
+                <option value="7">7 days</option>
+                <option value="30">30 days</option>
+                <option value="60">60 days</option>
+                <option value="180">180 days</option>
+                <option value="365">365 days</option>
+            </select>
+        </form>
+
+        <script src="js/config.js"></script>
+        <script src="js/highlighter.js"></script>
+        <script src="js/options.js"></script>
+    </body>
+</html>

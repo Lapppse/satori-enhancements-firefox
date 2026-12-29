@@ -1,0 +1,28 @@
+#satoriEnhancementsTCSLogo {
+    padding-top: 24px;
+    padding-right: 32px;
+    text-align: center;
+}
+
+#satoriEnhancementsTCSLogo > img {
+    filter: opacity(0.2);
+    width: 96px;
+    height: 96px;
+}
+
+div#content {
+    margin-top: -1em;
+}
+
+/* Body selector to increase specificity of the rule */
+body .mainsphinx a,
+body .mainsphinx a:visited {
+    color: #07c;
+}
+
+.button[disabled],
+.button[disabled]:hover {
+    background: #bbb;
+    color: #eee;
+    cursor: default;
+}

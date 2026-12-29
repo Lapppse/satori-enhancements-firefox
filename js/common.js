@@ -9,6 +9,7 @@
         root.SatoriConfig ||
         (typeof require === 'function' ? require('./config.js') : null);
     const MAX_RECENT_SUBMISSIONS = 10;
+    const copyButtonTimers = new WeakMap();
 
     function getExtBrowser() {
         if (typeof browser !== 'undefined' && browser) {
@@ -131,6 +132,121 @@
 
     function parseProblemList(htmlText) {
         return parseProblemListFromDocument(parseHtmlDocument(htmlText));
+    }
+
+    async function copyTextWithFeedback(text, button, defaultLabel = 'Copy') {
+        const value = String(text ?? '');
+        let copied = false;
+        if (
+            typeof navigator !== 'undefined' &&
+            navigator.clipboard &&
+            typeof navigator.clipboard.writeText === 'function'
+        ) {
+            try {
+                await navigator.clipboard.writeText(value);
+                copied = true;
+            } catch {
+                copied = false;
+            }
+        }
+        if (
+            !copied &&
+            typeof document !== 'undefined' &&
+            document.body &&
+            typeof document.createElement === 'function'
+        ) {
+            const textarea = document.createElement('textarea');
+            textarea.value = value;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-9999px';
+            textarea.style.left = '-9999px';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            try {
+                textarea.focus();
+                textarea.select();
+                if (typeof document.execCommand === 'function') {
+                    copied = Boolean(document.execCommand('copy'));
+                }
+            } catch {
+                copied = false;
+            } finally {
+                textarea.remove();
+            }
+        }
+        if (copied && button) {
+            const existingTimer = copyButtonTimers.get(button);
+            if (existingTimer) {
+                clearTimeout(existingTimer);
+            }
+            button.textContent = 'Copied!';
+            if (button.classList) {
+                button.classList.add('se-copied');
+            }
+            const timer = setTimeout(() => {
+                button.textContent = defaultLabel;
+                if (button.classList) {
+                    button.classList.remove('se-copied');
+                }
+                copyButtonTimers.delete(button);
+            }, 1500);
+            copyButtonTimers.set(button, timer);
+        }
+        return copied;
+    }
+
+    function addCopyButtonsToCodeBlocks(
+        rootNode = typeof document !== 'undefined' ? document : null,
+        selector = '#content pre.literal-block',
+    ) {
+        const addedButtons = [];
+        if (!rootNode || typeof rootNode.querySelectorAll !== 'function') {
+            return addedButtons;
+        }
+        const ownerDoc = rootNode.ownerDocument || rootNode;
+        if (!ownerDoc || typeof ownerDoc.createElement !== 'function') {
+            return addedButtons;
+        }
+        const blocks = rootNode.querySelectorAll(selector);
+        for (const block of blocks) {
+            if (!block || !block.parentNode) {
+                continue;
+            }
+            if (block.dataset && block.dataset.seCopyAttached === '1') {
+                continue;
+            }
+            let container = block.parentElement;
+            if (
+                !container ||
+                !container.classList ||
+                !container.classList.contains('se-code-block-wrapper')
+            ) {
+                container = ownerDoc.createElement('div');
+                container.className = 'se-code-block-wrapper';
+                container.style.position = 'relative';
+                block.parentNode.insertBefore(container, block);
+                container.appendChild(block);
+            }
+            const button = ownerDoc.createElement('button');
+            button.type = 'button';
+            button.className = 'se-copy-code-btn';
+            button.textContent = 'Copy';
+            button.setAttribute('aria-label', 'Copy code');
+            button.addEventListener('click', () => {
+                const rawCode =
+                    block.dataset && block.dataset.seRawCode !== undefined
+                        ? block.dataset.seRawCode
+                        : block.textContent || '';
+                copyTextWithFeedback(rawCode, button, 'Copy');
+            });
+            container.appendChild(button);
+            if (block.dataset) {
+                block.dataset.seCopyAttached = '1';
+            }
+            addedButtons.push(button);
+        }
+        return addedButtons;
     }
 
     async function recordRecentSubmission(entry) {
@@ -287,7 +403,8 @@
         parseHtmlDocument,
         parseProblemListFromDocument,
         parseProblemList,
-        
+        copyTextWithFeedback,
+        addCopyButtonsToCodeBlocks,
         recordRecentSubmission,
         sanitizeElementTree,
         insertProblemLinks,

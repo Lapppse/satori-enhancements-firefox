@@ -8,9 +8,14 @@
     const config =
         root.SatoriConfig ||
         (typeof require === 'function' ? require('./config.js') : null);
+
     const MAX_RECENT_SUBMISSIONS = 10;
     const copyButtonTimers = new WeakMap();
 
+    /**
+     * Resolve the WebExtension browser API object if available.
+     * @returns {typeof browser|null}
+     */
     function getExtBrowser() {
         if (typeof browser !== 'undefined' && browser) {
             return browser;
@@ -18,6 +23,12 @@
         return root.browser || null;
     }
 
+    /**
+     * Read extension settings from sync/local storage, merged with defaults.
+     * Falls back gracefully to defaults on storage errors.
+     * @param {Record<string, unknown>} [defaults]
+     * @returns {Promise<Record<string, unknown>>}
+     */
     async function getSettings(defaults) {
         const base = Object.assign(
             {},
@@ -40,6 +51,11 @@
         }
     }
 
+    /**
+     * Parse given URL and return the contest ID, or null if not a contest URL.
+     * @param {string} url URL to parse
+     * @returns {string|null} contest ID
+     */
     function getContestID(url) {
         if (typeof url !== 'string') {
             return null;
@@ -48,6 +64,11 @@
         return match ? match[1] : null;
     }
 
+    /**
+     * Parse given problem URL and return the contest and problem ID, or null.
+     * @param {string} url URL to parse
+     * @returns {{ contestID: string, problemID: string }|null}
+     */
     function getContestAndProblemID(url) {
         if (typeof url !== 'string') {
             return null;
@@ -62,6 +83,12 @@
         };
     }
 
+    /**
+     * Validate that a link href points to a safe relative path or Satori URL.
+     * Rejects javascript:, data:, protocol-relative //, and external domains.
+     * @param {string|null|undefined} href
+     * @returns {boolean}
+     */
     function isSafeSatoriHref(href) {
         if (typeof href !== 'string') {
             return false;
@@ -84,16 +111,28 @@
         }
     }
 
+    /**
+     * Safely parse HTML text into a detached Document without executing scripts
+     * or fetching external resources.
+     * @param {string} htmlText
+     * @returns {Document}
+     */
     function parseHtmlDocument(htmlText) {
         const parser = new DOMParser();
         return parser.parseFromString(String(htmlText ?? ''), 'text/html');
     }
 
+    /**
+     * Extract problem metadata map from a Document (either live DOM or parsed).
+     * @param {Document} doc
+     * @returns {Record<string, { title: string, href: string|undefined, pdfHref: string|undefined, submitHref: string|undefined }>}
+     */
     function parseProblemListFromDocument(doc) {
         const result = {};
         if (!doc || typeof doc.querySelectorAll !== 'function') {
             return result;
         }
+
         const tables = doc.querySelectorAll('#content table.results');
         for (const table of tables) {
             const rows = table.querySelectorAll('tr');
@@ -117,6 +156,7 @@
                 const submitHref =
                     cells[4]?.querySelector('a')?.getAttribute('href') ||
                     undefined;
+
                 result[code] = {
                     title,
                     href: isSafeSatoriHref(href) ? href : undefined,
@@ -130,13 +170,142 @@
         return result;
     }
 
+    /**
+     * Parse raw HTML of a Satori problems page into a problem map.
+     * @param {string} htmlText
+     * @returns {Record<string, { title: string, href: string|undefined, pdfHref: string|undefined, submitHref: string|undefined }>}
+     */
     function parseProblemList(htmlText) {
         return parseProblemListFromDocument(parseHtmlDocument(htmlText));
     }
 
+    const GENERIC_HEADER_LINK_TEXT =
+        /^(?:profile|profil|my profile|mój profil|account|konto|settings|ustawienia|login|log in|logout|log out|zaloguj|wyloguj|register|rejestracja|select contest|change contest|wybierz zawody)$/i;
+
+    const LOGGED_IN_LABEL_REGEX =
+        /(?:Logged in as|Zalogowany jako)\s*:?\s*(.*)/i;
+
+    const TRAILING_HEADER_ACTION_REGEX =
+        /\s+(?:Log\s*out|Logout|Wyloguj|Profile|Profil|Select contest|Change contest)\b.*$/i;
+
+    function cleanExtractedUsername(raw) {
+        if (typeof raw !== 'string') {
+            return null;
+        }
+        const firstSegment = raw.split(/[|\n\r•()[\]]/)[0];
+        const cleaned = firstSegment
+            .replace(TRAILING_HEADER_ACTION_REGEX, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (!cleaned || GENERIC_HEADER_LINK_TEXT.test(cleaned)) {
+            return null;
+        }
+        return cleaned;
+    }
+
+    function findUsernameFromNodes(container) {
+        if (!container || !container.childNodes) {
+            return null;
+        }
+        const stack = Array.from(container.childNodes).reverse();
+        while (stack.length > 0) {
+            const node = stack.pop();
+            if (!node) {
+                continue;
+            }
+            if (node.nodeType === 3) {
+                const text = node.nodeValue || '';
+                const match = LOGGED_IN_LABEL_REGEX.exec(text);
+                if (match) {
+                    const inlineName = cleanExtractedUsername(match[1]);
+                    if (inlineName) {
+                        return inlineName;
+                    }
+                    let sibling = node.nextSibling;
+                    while (
+                        sibling &&
+                        sibling.nodeType === 3 &&
+                        !(sibling.nodeValue || '').trim()
+                    ) {
+                        sibling = sibling.nextSibling;
+                    }
+                    if (sibling && sibling.textContent) {
+                        const siblingName = cleanExtractedUsername(
+                            sibling.textContent,
+                        );
+                        if (siblingName) {
+                            return siblingName;
+                        }
+                    }
+                }
+            } else if (node.childNodes && node.childNodes.length > 0) {
+                const children = Array.from(node.childNodes);
+                for (let i = children.length - 1; i >= 0; i--) {
+                    stack.push(children[i]);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extract the logged-in user's name/login from Satori's `#header`.
+     * Supports "Logged in as ...", "Zalogowany jako ...", and profile links.
+     * @param {Document} [doc=document]
+     * @returns {string|null}
+     */
+    function getLoggedInUsername(
+        doc = typeof document !== 'undefined' ? document : null,
+    ) {
+        if (!doc || typeof doc.querySelector !== 'function') {
+            return null;
+        }
+        const header = doc.querySelector('#header');
+        if (!header) {
+            return null;
+        }
+
+        const fromNodes = findUsernameFromNodes(header);
+        if (fromNodes) {
+            return fromNodes;
+        }
+
+        const headerText = header.textContent || '';
+        const textMatch = LOGGED_IN_LABEL_REGEX.exec(headerText);
+        if (textMatch) {
+            const fromText = cleanExtractedUsername(textMatch[1]);
+            if (fromText) {
+                return fromText;
+            }
+        }
+
+        if (typeof header.querySelectorAll === 'function') {
+            const profileLinks = header.querySelectorAll(
+                'a[href*="/profile"], a[href*="/user"], a[href*="/account"]',
+            );
+            for (const link of profileLinks) {
+                const name = cleanExtractedUsername(link.textContent || '');
+                if (name) {
+                    return name;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Copy text to clipboard using `navigator.clipboard.writeText` with a safe
+     * textarea fallback, updating button text to "Copied!" for 1500ms.
+     * @param {string} text
+     * @param {HTMLElement|null|undefined} button
+     * @param {string} [defaultLabel='Copy']
+     * @returns {Promise<boolean>}
+     */
     async function copyTextWithFeedback(text, button, defaultLabel = 'Copy') {
         const value = String(text ?? '');
         let copied = false;
+
         if (
             typeof navigator !== 'undefined' &&
             navigator.clipboard &&
@@ -149,6 +318,7 @@
                 copied = false;
             }
         }
+
         if (
             !copied &&
             typeof document !== 'undefined' &&
@@ -175,6 +345,7 @@
                 textarea.remove();
             }
         }
+
         if (copied && button) {
             const existingTimer = copyButtonTimers.get(button);
             if (existingTimer) {
@@ -193,9 +364,17 @@
             }, 1500);
             copyButtonTimers.set(button, timer);
         }
+
         return copied;
     }
 
+    /**
+     * Attach positioned Copy buttons to matching code blocks (idempotent).
+     * Wraps each block in a relative container so `block.textContent` stays clean.
+     * @param {Document|Element} [rootNode=document]
+     * @param {string} [selector='#content pre.literal-block']
+     * @returns {HTMLButtonElement[]}
+     */
     function addCopyButtonsToCodeBlocks(
         rootNode = typeof document !== 'undefined' ? document : null,
         selector = '#content pre.literal-block',
@@ -208,6 +387,7 @@
         if (!ownerDoc || typeof ownerDoc.createElement !== 'function') {
             return addedButtons;
         }
+
         const blocks = rootNode.querySelectorAll(selector);
         for (const block of blocks) {
             if (!block || !block.parentNode) {
@@ -216,6 +396,7 @@
             if (block.dataset && block.dataset.seCopyAttached === '1') {
                 continue;
             }
+
             let container = block.parentElement;
             if (
                 !container ||
@@ -228,11 +409,13 @@
                 block.parentNode.insertBefore(container, block);
                 container.appendChild(block);
             }
+
             const button = ownerDoc.createElement('button');
             button.type = 'button';
             button.className = 'se-copy-code-btn';
             button.textContent = 'Copy';
             button.setAttribute('aria-label', 'Copy code');
+
             button.addEventListener('click', () => {
                 const rawCode =
                     block.dataset && block.dataset.seRawCode !== undefined
@@ -240,15 +423,23 @@
                         : block.textContent || '';
                 copyTextWithFeedback(rawCode, button, 'Copy');
             });
+
             container.appendChild(button);
             if (block.dataset) {
                 block.dataset.seCopyAttached = '1';
             }
             addedButtons.push(button);
         }
+
         return addedButtons;
     }
 
+    /**
+     * Persist up to 10 most recent submissions in `browser.storage.local`
+     * under `'recentSubmissions'`, deduplicated by `submitID`.
+     * @param {{ submitID: string|number, contestID?: string|number, problemCode?: string, status?: string, url?: string, timestamp?: number }} entry
+     * @returns {Promise<Array<object>>}
+     */
     async function recordRecentSubmission(entry) {
         if (!entry || typeof entry !== 'object') {
             return [];
@@ -257,6 +448,7 @@
         if (!submitID) {
             return [];
         }
+
         const extBrowser = getExtBrowser();
         const localStorage =
             extBrowser && extBrowser.storage && extBrowser.storage.local;
@@ -267,20 +459,24 @@
         ) {
             return [];
         }
+
         try {
             const stored = await localStorage.get({ recentSubmissions: [] });
             const current = Array.isArray(stored?.recentSubmissions)
                 ? stored.recentSubmissions
                 : [];
+
             const existing = current.find(
                 (item) => item && String(item.submitID) === submitID,
             );
+
             const rawUrl = typeof entry.url === 'string' ? entry.url.trim() : '';
             const safeUrl = isSafeSatoriHref(rawUrl)
                 ? rawUrl
                 : existing && isSafeSatoriHref(existing.url)
                   ? existing.url
                   : '';
+
             const normalized = {
                 submitID,
                 contestID:
@@ -303,6 +499,7 @@
                         ? entry.timestamp
                         : Date.now(),
             };
+
             const deduped = current.filter(
                 (item) => item && String(item.submitID) !== submitID,
             );
@@ -310,6 +507,7 @@
                 0,
                 MAX_RECENT_SUBMISSIONS,
             );
+
             await localStorage.set({ recentSubmissions: updated });
             return updated;
         } catch (error) {
@@ -330,6 +528,11 @@
         'META',
     ]);
 
+    /**
+     * Strip potentially unsafe elements and attributes from a cloned DOM tree
+     * before inserting it into the live page.
+     * @param {Element} rootElement
+     */
     function sanitizeElementTree(rootElement) {
         if (!rootElement || typeof rootElement.querySelectorAll !== 'function') {
             return;
@@ -356,21 +559,30 @@
         }
     }
 
+    /**
+     * Replace bare problem codes in a results table with links to problem
+     * statements and return the last matched submitHref (if any).
+     * @param {boolean} isResultList true on /results, false on /results/<id>
+     * @returns {Promise<string|undefined>}
+     */
     async function insertProblemLinks(isResultList) {
         const contestID = getContestID(document.location.href);
         if (!contestID) {
             return undefined;
         }
+
         const column = isResultList ? 2 : 3;
         const problems =
             (await browser.runtime.sendMessage({
                 action: 'getContestProblemList',
                 contestID,
             })) || {};
+
         let submitHref;
         const cells = document.querySelectorAll(
             `table.results > tbody > tr:not(:first-of-type) > td:nth-child(${column})`,
         );
+
         for (const el of cells) {
             const code = el.textContent.trim();
             const problem = problems[code];
@@ -403,6 +615,7 @@
         parseHtmlDocument,
         parseProblemListFromDocument,
         parseProblemList,
+        getLoggedInUsername,
         copyTextWithFeedback,
         addCopyButtonsToCodeBlocks,
         recordRecentSubmission,

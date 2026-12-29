@@ -3,10 +3,15 @@ div.ranking .mainsphinx table.docutils {
     margin-bottom: 0;
 }
 
+div.ranking .se-ranking-wrapper {
+    display: block;
+}
+
 div.ranking .se-ranking-toolbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 6px;
 }
@@ -14,6 +19,33 @@ div.ranking .se-ranking-toolbar {
 div.ranking .se-ranking-info {
     font-size: 0.9em;
     color: #333;
+}
+
+div.ranking .se-ranking-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+div.ranking .se-ranking-btn {
+    padding: 3px 8px;
+    font-size: 0.85em;
+    line-height: 1.4;
+    border: 1px solid #999;
+    border-radius: 2px;
+    background-color: #f4f4f4;
+    color: #222;
+    cursor: pointer;
+}
+
+div.ranking .se-ranking-btn:hover {
+    background-color: #e4e4e4;
+}
+
+div.ranking .se-ranking-btn:active {
+    background-color: #d8d8d8;
 }
 
 div.ranking #table-search-container {
@@ -47,9 +79,12 @@ div.ranking table.se-ranking-table thead > tr > th {
     cursor: pointer;
     user-select: none;
     padding-right: 22px;
+    background-repeat: no-repeat;
+    background-position: center right 2px;
     white-space: nowrap;
 }
 
+/* Sticky leftmost two columns (Rank/Lp and Name) */
 div.ranking table.se-ranking-table th:nth-child(1),
 div.ranking table.se-ranking-table td:nth-child(1) {
     position: sticky;
@@ -79,10 +114,35 @@ div.ranking table.se-ranking-table tfoot td {
     border-bottom: none !important;
 }
 
+div.ranking table.se-ranking-table tfoot td:nth-child(1),
+div.ranking table.se-ranking-table tfoot td:nth-child(2) {
+    z-index: 4;
+}
+
 div.ranking table.se-ranking-table tbody tr.se-hidden {
     display: none;
 }
 
+/* Pin toggle button inside ranking rows */
+div.ranking table.se-ranking-table .se-pin-btn {
+    display: inline-block;
+    background: transparent;
+    border: none;
+    padding: 0 5px 0 0;
+    margin: 0;
+    font-size: 1em;
+    line-height: 1;
+    color: #888;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+div.ranking table.se-ranking-table .se-pin-btn:hover,
+div.ranking table.se-ranking-table .se-pin-btn.is-pinned {
+    color: #c98a00;
+}
+
+/* Ensure background colors of fixed columns match after sorting and filtering */
 div.ranking table.se-ranking-table tbody tr.se-odd > td {
     background-color: #e8e8e8 !important;
 }
@@ -91,6 +151,182 @@ div.ranking table.se-ranking-table tbody tr.se-even > td {
     background-color: #f8f8f8 !important;
 }
 
+div.ranking table.se-ranking-table tbody tr.se-pinned-row.se-odd > td {
+    background-color: #fcf3cf !important;
+}
+
+div.ranking table.se-ranking-table tbody tr.se-pinned-row.se-even > td {
+    background-color: #fef9e4 !important;
+}
+
+div.ranking table.se-ranking-table tbody tr.se-my-row > td {
+    background-color: #d6ecff !important;
+    font-weight: 600;
+}
+
 div.ranking table.se-ranking-table tbody tr:hover > td {
     background-color: #deffcc !important;
+}
+
+@keyframes se-jump-flash-light {
+    0% {
+        background-color: #ffe066;
+    }
+    50% {
+        background-color: #ffea8a;
+    }
+    100% {
+        background-color: #d6ecff;
+    }
+}
+
+div.ranking table.se-ranking-table tbody tr.se-jump-flash > td {
+    animation: se-jump-flash-light 1.5s ease-out;
+}
+
+table.se-ranking-table thead th.sorting {
+    background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAQAAADYWf5HAAAAkElEQVQoz7XQMQ5AQBCF4dWQSJxC5wwax1Cq1e7BAdxD5SL+Tq/QCM1oNiJidwox0355mXnG/DrEtIQ6azioNZQxI0ykPhTQIwhCR+BmBYtlK7kLJYwWCcJA9M4qdrZrd8pPjZWPtOqdRQy320YSV17OatFC4euts6z39GYMKRPCTKY9UnPQ6P+GtMRfGtPnBCiqhAeJPmkqAAAAAElFTkSuQmCC');
+}
+
+table.se-ranking-table thead th.sorting_asc {
+    background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAYAAAByUDbMAAAAZ0lEQVQ4y2NgGLKgquEuFxBPAGI2ahhWCsS/gDibUoO0gPgxEP8H4ttArEyuQYxAPBdqEAxPBImTY5gjEL9DM+wTENuQahAvEO9DMwiGdwAxOymGJQLxTyD+jgWDxCMZRsEoGAVoAADeemwtPcZI2wAAAABJRU5ErkJggg==');
+}
+
+table.se-ranking-table thead th.sorting_desc {
+    background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAYAAAByUDbMAAAAZUlEQVQ4y2NgGAWjYBSggaqGu5FA/BOIv2PBIPFEUgxjB+IdQPwfC94HxLykus4GiD+hGfQOiB3J8SojEE9EM2wuSJzcsFMG4ttQgx4DsRalkZENxL+AuJQaMcsGxBOAmGvopk8AVz1sLZgg0bsAAAAASUVORK5CYII=');
+}
+
+/* ==========================================================================
+   Dark Mode Support (html.se-dark-mode)
+   ========================================================================== */
+
+html.se-dark-mode div.ranking .se-ranking-wrapper {
+    color: #e4e6eb;
+}
+
+html.se-dark-mode div.ranking .se-ranking-info {
+    color: #c2c7d1;
+}
+
+html.se-dark-mode div.ranking .se-ranking-btn {
+    background-color: #2b303b;
+    color: #e4e6eb;
+    border-color: #4b5262;
+}
+
+html.se-dark-mode div.ranking .se-ranking-btn:hover {
+    background-color: #363d4b;
+}
+
+html.se-dark-mode div.ranking .se-ranking-btn:active {
+    background-color: #424a5b;
+}
+
+html.se-dark-mode div.ranking #table-search-input {
+    background-color: #1f232a;
+    color: #e4e6eb;
+    border-color: #4b5262;
+}
+
+html.se-dark-mode div.ranking #table-search-input::placeholder {
+    color: #939aa8;
+}
+
+html.se-dark-mode div.ranking .se-ranking-scroll {
+    border-bottom-color: #3f4554;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table {
+    color: #e4e6eb;
+    border-color: #3f4554;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table a {
+    color: #7cc0ff;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table thead > tr > th {
+    background-color: #2c313c !important;
+    color: #f0f2f6;
+    border-color: #454c5e;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table th:nth-child(2),
+html.se-dark-mode div.ranking table.se-ranking-table td:nth-child(2) {
+    box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.45);
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table tbody tr.se-odd > td {
+    background-color: #22262e !important;
+    color: #e4e6eb;
+    border-color: #353b48;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table tbody tr.se-even > td {
+    background-color: #292e38 !important;
+    color: #e4e6eb;
+    border-color: #353b48;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table .se-pin-btn {
+    color: #939aa8;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table .se-pin-btn:hover,
+html.se-dark-mode div.ranking table.se-ranking-table .se-pin-btn.is-pinned {
+    color: #f5c542;
+}
+
+html.se-dark-mode
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-pinned-row.se-odd
+    > td {
+    background-color: #38321e !important;
+}
+
+html.se-dark-mode
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-pinned-row.se-even
+    > td {
+    background-color: #413a23 !important;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table tbody tr.se-my-row > td {
+    background-color: #1d354d !important;
+    color: #f0f7ff;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table tbody tr:hover > td {
+    background-color: #25402a !important;
+}
+
+@keyframes se-jump-flash-dark {
+    0% {
+        background-color: #6b5618;
+    }
+    50% {
+        background-color: #544416;
+    }
+    100% {
+        background-color: #1d354d;
+    }
+}
+
+html.se-dark-mode
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-jump-flash
+    > td {
+    animation: se-jump-flash-dark 1.5s ease-out;
+}
+
+html.se-dark-mode div.ranking table.se-ranking-table tfoot td {
+    background-color: #36293d !important;
+    color: #f0e6f7;
+    border-color: #4e3b59;
 }

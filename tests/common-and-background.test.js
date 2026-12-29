@@ -410,6 +410,27 @@ describe('SatoriCommon', () => {
                 'https://satori.tcs.uj.edu.pl/contest/5/results/12',
             );
             assert.equal(updated[updated.length - 1].submitID, '3');
+
+            // In Private Browsing (inIncognitoContext), recordRecentSubmission must not write
+            globalThis.browser = {
+                extension: { inIncognitoContext: true },
+                storage: { local: mockLocal },
+            };
+            const incognitoResult = await SatoriCommon.recordRecentSubmission({
+                submitID: '999',
+                contestID: '5',
+                problemCode: 'SECRET',
+                status: 'OK',
+                url: 'https://satori.tcs.uj.edu.pl/contest/5/results/999',
+                timestamp: 3000,
+            });
+            assert.deepEqual(incognitoResult, []);
+            assert.equal(
+                mockLocal._store.recentSubmissions.some(
+                    (s) => s.submitID === '999',
+                ),
+                false,
+            );
         } finally {
             if (prevBrowser === undefined) {
                 delete globalThis.browser;
@@ -1121,6 +1142,62 @@ describe('background.js controller', () => {
                 { action: 'consumeResubmitPayload', contestID: '42' },
                 sender,
             ),
+            null,
+        );
+    });
+
+    it('suppresses persistent sync/session writes when sender tab is incognito', async () => {
+        const extBrowser = createMockBrowser();
+        const bg = createBackground(extBrowser);
+        const incognitoSender = {
+            tab: { id: 303, windowId: 9, incognito: true },
+            url: 'https://satori.tcs.uj.edu.pl/contest/55/problems',
+        };
+
+        await bg.handleMessage(
+            { action: 'saveLastContestID', contestID: '55' },
+            incognitoSender,
+        );
+        await bg.handleMessage(
+            {
+                action: 'modifyContestItemList',
+                listName: 'hiddenProblems',
+                value: 'P1',
+                add: true,
+            },
+            incognitoSender,
+        );
+        await bg.handleMessage(
+            {
+                action: 'setJoinedContestList',
+                contestList: [{ href: '/contest/55/', name: 'Private Course' }],
+            },
+            incognitoSender,
+        );
+        await bg.handleMessage(
+            {
+                action: 'saveContestProblemList',
+                contestID: '55',
+                problems: { A: { title: 'Secret' } },
+            },
+            incognitoSender,
+        );
+
+        assert.equal('lastContestID' in extBrowser._sync._store, false);
+        assert.equal('hiddenProblems' in extBrowser._sync._store, false);
+        assert.equal('contestList' in extBrowser._sync._store, false);
+        assert.equal('problemList:55' in extBrowser._session._store, false);
+
+        // Notification from incognito tab must not persist its URL into shared session storage
+        const notifId = await bg.displayStatusNotification(
+            '77',
+            'A',
+            'OK',
+            incognitoSender,
+        );
+        assert.ok(notifId);
+        assert.equal(
+            extBrowser._session._store.notificationTabs[notifId].url,
             null,
         );
     });

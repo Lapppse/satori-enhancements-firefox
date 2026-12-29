@@ -284,6 +284,9 @@
     }
 
     function getDefaultLocalStorage() {
+        if (common && common.isIncognitoContext()) {
+            return null;
+        }
         if (
             typeof browser !== 'undefined' &&
             browser.storage &&

@@ -41,6 +41,19 @@
     }
 
     /**
+     * Return true when running inside a Firefox Private Browsing context.
+     * @returns {boolean}
+     */
+    function isIncognitoContext() {
+        const extBrowser = getExtBrowser();
+        return Boolean(
+            extBrowser &&
+                extBrowser.extension &&
+                extBrowser.extension.inIncognitoContext,
+        );
+    }
+
+    /**
      * Read extension settings from sync/local storage, merged with defaults.
      * Falls back gracefully to defaults on storage errors.
      * @param {Record<string, unknown>} [defaults]
@@ -539,6 +552,9 @@
         if (!entry || typeof entry !== 'object') {
             return [];
         }
+        if (isIncognitoContext()) {
+            return [];
+        }
         const submitID = String(entry.submitID ?? '').trim();
         if (!submitID) {
             return [];
@@ -733,6 +749,7 @@
     }
 
     const common = Object.freeze({
+        isIncognitoContext,
         getSettings,
         normalizeSearchText,
         classifyStatus,

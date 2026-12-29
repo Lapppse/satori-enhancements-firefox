@@ -146,7 +146,9 @@
             });
 
             if (typeof notificationId === 'string' && notificationId !== '') {
+                const isIncognito = Boolean(sender?.tab?.incognito);
                 const rawUrl =
+                    !isIncognito &&
                     typeof sender?.url === 'string' &&
                     common.isSafeSatoriHref(sender.url)
                         ? sender.url
@@ -639,13 +641,16 @@
             return null;
         }
 
-        async function getProblemList(contestID) {
+        async function getProblemList(contestID, options = {}) {
             if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
                 return {};
             }
-            const cached = await getCachedProblemList(contestID);
-            if (cached) {
-                return cached;
+            const skipCache = Boolean(options && options.skipCache);
+            if (!skipCache) {
+                const cached = await getCachedProblemList(contestID);
+                if (cached) {
+                    return cached;
+                }
             }
             try {
                 const response = await fetch(
@@ -657,7 +662,7 @@
                 }
                 const responseText = await response.text();
                 const parsed = common.parseProblemList(responseText);
-                if (Object.keys(parsed).length > 0) {
+                if (!skipCache && Object.keys(parsed).length > 0) {
                     await saveContestProblemList(contestID, parsed);
                 }
                 return parsed;
@@ -984,8 +989,12 @@
             if (!request || typeof request.action !== 'string') {
                 return undefined;
             }
+            const isIncognito = Boolean(sender?.tab?.incognito);
             switch (request.action) {
                 case 'saveLastContestID': {
+                    if (isIncognito) {
+                        return Promise.resolve(null);
+                    }
                     const contestID =
                         request.contestID || common.getContestID(sender?.url);
                     return saveLastContestID(contestID).then(() => null);
@@ -998,6 +1007,9 @@
                         sender,
                     ).then(() => null);
                 case 'modifyContestItemList':
+                    if (isIncognito) {
+                        return Promise.resolve(null);
+                    }
                     return modifyContestItemList(
                         request.listName,
                         common.getContestID(sender?.url),
@@ -1015,13 +1027,21 @@
                         Boolean(request.isDark),
                     );
                 case 'saveContestProblemList':
+                    if (isIncognito) {
+                        return Promise.resolve(null);
+                    }
                     return saveContestProblemList(
                         request.contestID,
                         request.problems,
                     ).then(() => null);
                 case 'getContestProblemList':
-                    return getProblemList(request.contestID);
+                    return getProblemList(request.contestID, {
+                        skipCache: isIncognito,
+                    });
                 case 'setJoinedContestList':
+                    if (isIncognito) {
+                        return Promise.resolve(null);
+                    }
                     return saveJoinedContestList(request.contestList).then(
                         () => null,
                     );

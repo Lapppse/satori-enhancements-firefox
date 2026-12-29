@@ -95,6 +95,7 @@
 
     const { SUBMIT_QUICK_EXTENSIONS_KEY } = config;
     const {
+        isIncognitoContext,
         getSettings,
         getSatoriBaseUrl,
         getContestID,
@@ -411,7 +412,7 @@
         resubmitPayloadConsumed = await consumeResubmitPayload();
         if (!resubmitPayloadConsumed) {
             await restoreDraftIfAppropriate(currentProblemID);
-            if (!hasUrlFilename) {
+            if (!hasUrlFilename && !isIncognitoContext()) {
                 try {
                     const result = await browser.storage.local.get(
                         lastFilenameStorageKey,
@@ -712,7 +713,7 @@
             });
             if (response.type === 'opaqueredirect') {
                 clearDraft(problemID);
-                if (submittedCodeFilename) {
+                if (submittedCodeFilename && !isIncognitoContext()) {
                     await browser.storage.local
                         .set({
                             [lastFilenameStorageKey]: submittedCodeFilename,

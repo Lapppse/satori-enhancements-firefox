@@ -65,6 +65,7 @@
     }
 
     const {
+        isIncognitoContext,
         getSatoriBaseUrl,
         getContestID,
         parseProblemListFromDocument,
@@ -831,13 +832,15 @@
         applyFilters();
     }
 
-    // Apply cached statuses immediately
-    browser.storage.local
-        .get(statusesStorageKey)
-        .then((result) => annotateProblems(result?.[statusesStorageKey]))
-        .catch(console.error);
+    // Apply cached statuses immediately (outside Private Browsing)
+    if (!isIncognitoContext()) {
+        browser.storage.local
+            .get(statusesStorageKey)
+            .then((result) => annotateProblems(result?.[statusesStorageKey]))
+            .catch(console.error);
+    }
 
-    // Fetch fresh statuses and batch-persist once
+    // Fetch fresh statuses and batch-persist once (outside Private Browsing)
     fetch(`${resultsURL}?results_limit=10000`, {
         credentials: 'same-origin',
     })
@@ -849,9 +852,11 @@
         })
         .then((html) => {
             const statuses = parseResultsStatuses(html);
-            browser.storage.local
-                .set({ [statusesStorageKey]: statuses })
-                .catch(console.error);
+            if (!isIncognitoContext()) {
+                browser.storage.local
+                    .set({ [statusesStorageKey]: statuses })
+                    .catch(console.error);
+            }
             annotateProblems(statuses);
         })
         .catch((error) => {

@@ -1,3 +1,4 @@
+/* Three-bounce loading spinner (pure CSS, no external dependencies) */
 div.sk-three-bounce.satoriEnhancementsSpinner {
     margin: 0 0 0 0.2em;
     display: inline-block;
@@ -13,6 +14,10 @@ div.sk-three-bounce.satoriEnhancementsSpinner > .sk-child {
     display: inline-block;
     margin: 0 2px;
     animation: se-three-bounce 1.4s ease-in-out 0s infinite both;
+}
+
+html.se-dark-mode div.sk-three-bounce.satoriEnhancementsSpinner > .sk-child {
+    background-color: rgba(230, 232, 242, 0.85);
 }
 
 div.sk-three-bounce.satoriEnhancementsSpinner > .sk-bounce1 {
@@ -34,6 +39,7 @@ div.sk-three-bounce.satoriEnhancementsSpinner > .sk-bounce2 {
     }
 }
 
+/* Syntax highlighter line numbers table */
 .hljs-ln {
     border-collapse: collapse;
     border-spacing: 0;
@@ -60,4 +66,12 @@ div.sk-three-bounce.satoriEnhancementsSpinner > .sk-bounce2 {
 
 .hljs-ln td.hljs-ln-code {
     white-space: pre;
+}
+
+/* Action buttons spacing */
+#content .button_bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
 }

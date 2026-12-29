@@ -34,6 +34,10 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Prevented `Enter` in Options inputs from reloading `options.html` and flushed pending quick-extension saves immediately.
   - Pruned dead dark-mode selectors, moved the submission diff modal styling into a dedicated `css/results-list.css` stylesheet for live dark-mode reactivity, deduplicated shared helpers into `js/common.js`, and serialized concurrent background storage updates.
   - Added a zero-dependency Node test suite (`tests/`) runnable via `node --test tests/`.
+- **v1.3.2 — High-Risk Security Hardening (HTTPS-Only, URL Validation & Strict HTML Sanitizer)**
+  - Restricted `host_permissions`, `content_scripts`, `web_accessible_resources`, and base URL resolution strictly to `https://satori.tcs.uj.edu.pl/*`; refused to extend non-`Secure` or parent-domain `satori_token` cookies.
+  - Hardened `isSafeSatoriHref()` against WHATWG URL parser bypasses (`/\evil.com`, control chars, `//`, plaintext `http:`, non-default ports, and userinfo).
+  - Replaced `sanitizeElementTree()` denylist with a strict HTML-namespace tag and attribute allowlist and sanitized sidebar tables before `document.importNode()`.
 
 ## Loading Temporarily in Firefox
 

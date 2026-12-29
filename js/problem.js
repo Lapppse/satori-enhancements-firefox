@@ -7,13 +7,14 @@
         return;
     }
 
-    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
-    const FEATURE_PROBLEM_SIDEBAR_KEY =
-        config.FEATURE_PROBLEM_SIDEBAR_KEY || 'featureProblemSidebar';
+    const { FEATURE_PROBLEM_SIDEBAR_KEY } = config;
     const {
+        getSettings,
+        getSatoriBaseUrl,
         getContestAndProblemID,
         parseHtmlDocument,
         sanitizeElementTree,
+        addCopyButtonsToCodeBlocks,
     } = common;
 
     const ids = getContestAndProblemID(document.location.href);
@@ -22,26 +23,11 @@
     }
 
     const { contestID, problemID } = ids;
-    const satoriBaseUrl =
-        window.location.protocol === 'http:'
-            ? SATORI_URL_HTTP
-            : SATORI_URL_HTTPS;
+    const satoriBaseUrl = getSatoriBaseUrl();
     const resultsUrl = `${satoriBaseUrl}contest/${contestID}/results?results_filter_problem=${problemID}`;
 
     const SIDEBAR_POLL_INTERVAL_MS = 5000;
     const SIDEBAR_MAX_POLL_MS = 15 * 60 * 1000;
-
-    async function getSettingsSafe() {
-        if (typeof common.getSettings === 'function') {
-            return common.getSettings();
-        }
-        const storage = browser.storage.sync || browser.storage.local;
-        try {
-            return await storage.get({ [FEATURE_PROBLEM_SIDEBAR_KEY]: true });
-        } catch {
-            return { [FEATURE_PROBLEM_SIDEBAR_KEY]: true };
-        }
-    }
 
     function attachSampleCopyButtons() {
         const blocks = document.querySelectorAll('#content pre.literal-block');
@@ -50,43 +36,7 @@
                 block.dataset.seRawCode = block.textContent;
             }
         }
-        if (typeof common.addCopyButtonsToCodeBlocks === 'function') {
-            common.addCopyButtonsToCodeBlocks(
-                document,
-                '#content pre.literal-block',
-            );
-            return;
-        }
-
-        // Local fallback if shared helper is unavailable
-        for (const block of blocks) {
-            if (block.dataset.seCopyAttached === '1') {
-                continue;
-            }
-            block.dataset.seCopyAttached = '1';
-            const wrapper = document.createElement('div');
-            wrapper.className = 'se-code-block-wrapper';
-            block.before(wrapper);
-            wrapper.appendChild(block);
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'se-copy-code-btn';
-            btn.textContent = 'Copy';
-            btn.addEventListener('click', async () => {
-                const text = block.dataset.seRawCode ?? block.textContent ?? '';
-                try {
-                    await navigator.clipboard.writeText(text);
-                    btn.textContent = 'Copied!';
-                    setTimeout(() => {
-                        btn.textContent = 'Copy';
-                    }, 1500);
-                } catch (error) {
-                    console.error('Failed to copy code block:', error);
-                }
-            });
-            wrapper.appendChild(btn);
-        }
+        addCopyButtonsToCodeBlocks(document, '#content pre.literal-block');
     }
 
     // Note: Satori uses the misspelled class `.buttton_bar` on problem pages
@@ -181,7 +131,9 @@
     }
 
     async function loadResults() {
-        const settings = await getSettingsSafe();
+        const settings = await getSettings({
+            [FEATURE_PROBLEM_SIDEBAR_KEY]: true,
+        });
         const col1 = document.querySelector(
             '#container > .colmask > .colmid > .colleft > .col1',
         );

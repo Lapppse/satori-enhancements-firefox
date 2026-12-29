@@ -1,6 +1,13 @@
 (function () {
     'use strict';
 
+    const config =
+        globalThis.SatoriConfig ||
+        (typeof require === 'function' ? require('./config.js') : null);
+    const common =
+        globalThis.SatoriCommon ||
+        (typeof require === 'function' ? require('./common.js') : null);
+
     const STATUS_ERR = 4;
     const STATUS_INT = 3;
     const STATUS_OK = 2;
@@ -13,25 +20,18 @@
         [STATUS_QUE]: 'que',
         [STATUS_NONE]: 'none',
     };
+    const STATUS_KIND_TO_PRIORITY = {
+        que: STATUS_QUE,
+        ok: STATUS_OK,
+        int: STATUS_INT,
+        err: STATUS_ERR,
+        none: STATUS_NONE,
+    };
     const ALL_STATUS_CLASSES = Object.values(STATUS_MAP).map(
         (suffix) => `satori-enhancements-status-${suffix}`,
     );
 
-    const TEST_NUMBER_REGEX = /^(\d+) \/ \1$/;
-    const ACCURACY_REGEX = /^\d\.\d+$/;
-
-    /**
-     * Normalize text for diacritic-insensitive search (including Polish ł/Ł).
-     * @param {string} text
-     * @returns {string}
-     */
-    function normalizeSearchText(text) {
-        return String(text ?? '')
-            .replace(/[łŁ]/g, 'l')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase();
-    }
+    const normalizeSearchText = common.normalizeSearchText;
 
     /**
      * Classify a Satori submission status string into numeric priority.
@@ -40,22 +40,8 @@
      * @returns {number}
      */
     function classifyStatus(statusText) {
-        const status = String(statusText ?? '').trim();
-        if (status.includes('QUE')) {
-            return STATUS_QUE;
-        }
-        if (
-            status.startsWith('100') ||
-            status.includes('OK') ||
-            TEST_NUMBER_REGEX.test(status) ||
-            ACCURACY_REGEX.test(status)
-        ) {
-            return STATUS_OK;
-        }
-        if (status.includes('INT')) {
-            return STATUS_INT;
-        }
-        return STATUS_ERR;
+        const kind = common.classifyStatus(statusText);
+        return STATUS_KIND_TO_PRIORITY[kind] ?? STATUS_ERR;
     }
 
     if (typeof module !== 'undefined' && module.exports) {
@@ -74,14 +60,12 @@
         return;
     }
 
-    const config = globalThis.SatoriConfig;
-    const common = globalThis.SatoriCommon;
     if (!config || !common) {
         return;
     }
 
-    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
     const {
+        getSatoriBaseUrl,
         getContestID,
         parseProblemListFromDocument,
         parseHtmlDocument,
@@ -92,10 +76,7 @@
         return;
     }
 
-    const satoriBaseUrl =
-        window.location.protocol === 'http:'
-            ? SATORI_URL_HTTP
-            : SATORI_URL_HTTPS;
+    const satoriBaseUrl = getSatoriBaseUrl();
     const resultsURL = `${satoriBaseUrl}contest/${contestID}/results`;
 
     /** @type {Array<() => void>} */

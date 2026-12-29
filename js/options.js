@@ -1,51 +1,26 @@
 (function () {
     'use strict';
 
-    const cfg = globalThis.SatoriConfig || {};
-    const SATORI_HOST = cfg.SATORI_HOST || 'satori.tcs.uj.edu.pl';
-    const CHOSEN_LOGO_PRIMARY_KEY =
-        cfg.CHOSEN_LOGO_PRIMARY_KEY || 'chosenLogo_primary';
-    const CHOSEN_LOGO_SECONDARY_KEY =
-        cfg.CHOSEN_LOGO_SECONDARY_KEY || 'chosenLogo_secondary';
-    const HIGHLIGHT_JS_STYLE_KEY =
-        cfg.HIGHLIGHT_JS_STYLE_KEY || 'highlightJsStyle';
-    const HIGHLIGHT_JS_STYLE_DARK_KEY =
-        cfg.HIGHLIGHT_JS_STYLE_DARK_KEY || 'highlightJsStyleDark';
-    const KEEP_SIGNED_IN_DURATION_KEY =
-        cfg.KEEP_SIGNED_IN_DURATION_KEY || 'keepSignedInDuration';
-    const THEME_MODE_KEY = cfg.THEME_MODE_KEY || 'themeMode';
-    const SUBMIT_QUICK_EXTENSIONS_KEY =
-        cfg.SUBMIT_QUICK_EXTENSIONS_KEY || 'submitQuickExtensions';
-    const FEATURE_REMOVE_EU_LOGOS_KEY =
-        cfg.FEATURE_REMOVE_EU_LOGOS_KEY || 'featureRemoveEuLogos';
-    const FEATURE_LAST_CONTEST_REDIRECT_KEY =
-        cfg.FEATURE_LAST_CONTEST_REDIRECT_KEY || 'featureLastContestRedirect';
-    const FEATURE_NOTIFICATIONS_KEY =
-        cfg.FEATURE_NOTIFICATIONS_KEY || 'featureNotifications';
-    const FEATURE_RANKING_ENHANCER_KEY =
-        cfg.FEATURE_RANKING_ENHANCER_KEY || 'featureRankingEnhancer';
-    const FEATURE_PROBLEM_SIDEBAR_KEY =
-        cfg.FEATURE_PROBLEM_SIDEBAR_KEY || 'featureProblemSidebar';
-    const FEATURE_KEYBOARD_SHORTCUTS_KEY =
-        cfg.FEATURE_KEYBOARD_SHORTCUTS_KEY || 'featureKeyboardShortcuts';
-    const HIGHLIGHT_JS_STYLES = cfg.HIGHLIGHT_JS_STYLES || [];
+    const {
+        SATORI_HOST,
+        CHOSEN_LOGO_PRIMARY_KEY,
+        CHOSEN_LOGO_SECONDARY_KEY,
+        HIGHLIGHT_JS_STYLE_KEY,
+        HIGHLIGHT_JS_STYLE_DARK_KEY,
+        KEEP_SIGNED_IN_DURATION_KEY,
+        THEME_MODE_KEY,
+        SUBMIT_QUICK_EXTENSIONS_KEY,
+        FEATURE_REMOVE_EU_LOGOS_KEY,
+        FEATURE_LAST_CONTEST_REDIRECT_KEY,
+        FEATURE_NOTIFICATIONS_KEY,
+        FEATURE_RANKING_ENHANCER_KEY,
+        FEATURE_PROBLEM_SIDEBAR_KEY,
+        FEATURE_KEYBOARD_SHORTCUTS_KEY,
+        DEFAULT_SETTINGS: SETTINGS_DEFAULTS,
+        HIGHLIGHT_JS_STYLES,
+    } = globalThis.SatoriConfig;
 
-    const SETTINGS_DEFAULTS = {
-        [CHOSEN_LOGO_PRIMARY_KEY]: 'satoriPremium',
-        [CHOSEN_LOGO_SECONDARY_KEY]: 'tcs',
-        [HIGHLIGHT_JS_STYLE_KEY]: 'atom-one-light',
-        [HIGHLIGHT_JS_STYLE_DARK_KEY]: 'atom-one-dark',
-        [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
-        [THEME_MODE_KEY]: 'system',
-        [SUBMIT_QUICK_EXTENSIONS_KEY]: 'c, cpp, py, asm, sql, java, rs, go',
-        [FEATURE_REMOVE_EU_LOGOS_KEY]: true,
-        [FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
-        [FEATURE_NOTIFICATIONS_KEY]: true,
-        [FEATURE_RANKING_ENHANCER_KEY]: true,
-        [FEATURE_PROBLEM_SIDEBAR_KEY]: true,
-        [FEATURE_KEYBOARD_SHORTCUTS_KEY]: true,
-        ...(cfg.DEFAULT_SETTINGS || {}),
-    };
+    const { getSettings, resolveIsDarkMode } = globalThis.SatoriCommon;
 
     const highlighter = globalThis.SatoriHighlighter;
     const storage = browser.storage.sync || browser.storage.local;
@@ -116,13 +91,7 @@
 
         function isDarkModeActive() {
             const mode = themeModeSelect ? themeModeSelect.value : 'system';
-            if (mode === 'dark') {
-                return true;
-            }
-            if (mode === 'light') {
-                return false;
-            }
-            return Boolean(darkMediaQuery && darkMediaQuery.matches);
+            return resolveIsDarkMode(mode);
         }
 
         function populateStyleSelect(selectEl) {
@@ -283,7 +252,7 @@
         }
 
         async function restoreOptions() {
-            const items = await storage.get(SETTINGS_DEFAULTS);
+            const items = await getSettings(SETTINGS_DEFAULTS);
 
             if (themeModeSelect) {
                 const savedTheme = items[THEME_MODE_KEY];

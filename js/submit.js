@@ -93,10 +93,14 @@
         return;
     }
 
-    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
-    const SUBMIT_QUICK_EXTENSIONS_KEY =
-        config.SUBMIT_QUICK_EXTENSIONS_KEY || 'submitQuickExtensions';
-    const { getContestID, parseHtmlDocument, isSafeSatoriHref } = common;
+    const { SUBMIT_QUICK_EXTENSIONS_KEY } = config;
+    const {
+        getSettings,
+        getSatoriBaseUrl,
+        getContestID,
+        parseHtmlDocument,
+        isSafeSatoriHref,
+    } = common;
 
     const contestID = getContestID(document.location.href);
     const table = document.querySelector('#content table');
@@ -118,10 +122,7 @@
         return;
     }
 
-    const satoriBaseUrl =
-        window.location.protocol === 'http:'
-            ? SATORI_URL_HTTP
-            : SATORI_URL_HTTPS;
+    const satoriBaseUrl = getSatoriBaseUrl();
 
     const lastFilenameStorageKey = `lastFilename-${contestID}`;
     const urlFilenameParam = new URLSearchParams(window.location.search).get(
@@ -229,16 +230,10 @@
 
     async function loadConfigurableQuickExtensions() {
         try {
-            let settings;
-            if (typeof common.getSettings === 'function') {
-                settings = await common.getSettings();
-            } else {
-                const storage = browser.storage.sync || browser.storage.local;
-                settings = await storage.get({
-                    [SUBMIT_QUICK_EXTENSIONS_KEY]:
-                        DEFAULT_QUICK_EXTENSIONS.join(', '),
-                });
-            }
+            const settings = await getSettings({
+                [SUBMIT_QUICK_EXTENSIONS_KEY]:
+                    DEFAULT_QUICK_EXTENSIONS.join(', '),
+            });
             const parsed = parseQuickExtensions(
                 settings?.[SUBMIT_QUICK_EXTENSIONS_KEY],
             );

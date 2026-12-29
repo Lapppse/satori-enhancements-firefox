@@ -1,34 +1,21 @@
 (function () {
     'use strict';
 
-    const cfg = globalThis.SatoriConfig || {};
-    const CONTEST_URL_REGEX =
-        cfg.CONTEST_URL_REGEX ||
-        /^https?:\/\/satori\.tcs\.uj\.edu\.pl\/contest\/(\d+)\//;
-    const CHOSEN_LOGO_PRIMARY_KEY =
-        cfg.CHOSEN_LOGO_PRIMARY_KEY || 'chosenLogo_primary';
-    const CHOSEN_LOGO_SECONDARY_KEY =
-        cfg.CHOSEN_LOGO_SECONDARY_KEY || 'chosenLogo_secondary';
-    const THEME_MODE_KEY = cfg.THEME_MODE_KEY || 'themeMode';
-    const FEATURE_REMOVE_EU_LOGOS_KEY =
-        cfg.FEATURE_REMOVE_EU_LOGOS_KEY || 'featureRemoveEuLogos';
-    const FEATURE_KEYBOARD_SHORTCUTS_KEY =
-        cfg.FEATURE_KEYBOARD_SHORTCUTS_KEY || 'featureKeyboardShortcuts';
+    const {
+        CONTEST_URL_REGEX,
+        CHOSEN_LOGO_PRIMARY_KEY,
+        CHOSEN_LOGO_SECONDARY_KEY,
+        THEME_MODE_KEY,
+        FEATURE_REMOVE_EU_LOGOS_KEY,
+        FEATURE_KEYBOARD_SHORTCUTS_KEY,
+        DEFAULT_SETTINGS: SETTINGS_DEFAULTS,
+    } = globalThis.SatoriConfig;
 
-    const SETTINGS_DEFAULTS = {
-        [CHOSEN_LOGO_PRIMARY_KEY]: 'satoriPremium',
-        [CHOSEN_LOGO_SECONDARY_KEY]: 'tcs',
-        [THEME_MODE_KEY]: 'system',
-        [FEATURE_REMOVE_EU_LOGOS_KEY]: true,
-        [FEATURE_KEYBOARD_SHORTCUTS_KEY]: true,
-        ...(cfg.DEFAULT_SETTINGS || {}),
-    };
+    const { getSettings, resolveIsDarkMode } = globalThis.SatoriCommon;
 
     const BANNER_URL = browser.runtime.getURL('images/satori_banner.png');
     const TCS_LOGO_URL = browser.runtime.getURL('images/tcslogo.svg');
     const ALT_TCS_LOGO_URL = browser.runtime.getURL('images/alttcslogo.png');
-
-    const storage = browser.storage.sync || browser.storage.local;
 
     const PRIMARY_LOGO_URLS = {
         satoriPremium: BANNER_URL,
@@ -47,16 +34,6 @@
     let pendingG = false;
     let pendingGTimer = null;
 
-    function resolveIsDark(mode) {
-        if (mode === 'dark') {
-            return true;
-        }
-        if (mode === 'light') {
-            return false;
-        }
-        return Boolean(darkMediaQuery && darkMediaQuery.matches);
-    }
-
     function applyThemeMode(mode) {
         currentThemeMode =
             mode === 'dark' || mode === 'light' || mode === 'system'
@@ -64,7 +41,7 @@
                 : 'system';
         document.documentElement.classList.toggle(
             'se-dark-mode',
-            resolveIsDark(currentThemeMode),
+            resolveIsDarkMode(currentThemeMode),
         );
     }
 
@@ -350,22 +327,17 @@
     async function init() {
         setTabIndex();
 
-        let settings = SETTINGS_DEFAULTS;
-        try {
-            settings = await storage.get({
-                [CHOSEN_LOGO_PRIMARY_KEY]:
-                    SETTINGS_DEFAULTS[CHOSEN_LOGO_PRIMARY_KEY],
-                [CHOSEN_LOGO_SECONDARY_KEY]:
-                    SETTINGS_DEFAULTS[CHOSEN_LOGO_SECONDARY_KEY],
-                [THEME_MODE_KEY]: SETTINGS_DEFAULTS[THEME_MODE_KEY],
-                [FEATURE_REMOVE_EU_LOGOS_KEY]:
-                    SETTINGS_DEFAULTS[FEATURE_REMOVE_EU_LOGOS_KEY],
-                [FEATURE_KEYBOARD_SHORTCUTS_KEY]:
-                    SETTINGS_DEFAULTS[FEATURE_KEYBOARD_SHORTCUTS_KEY],
-            });
-        } catch (error) {
-            console.error('Failed to load settings:', error);
-        }
+        const settings = await getSettings({
+            [CHOSEN_LOGO_PRIMARY_KEY]:
+                SETTINGS_DEFAULTS[CHOSEN_LOGO_PRIMARY_KEY],
+            [CHOSEN_LOGO_SECONDARY_KEY]:
+                SETTINGS_DEFAULTS[CHOSEN_LOGO_SECONDARY_KEY],
+            [THEME_MODE_KEY]: SETTINGS_DEFAULTS[THEME_MODE_KEY],
+            [FEATURE_REMOVE_EU_LOGOS_KEY]:
+                SETTINGS_DEFAULTS[FEATURE_REMOVE_EU_LOGOS_KEY],
+            [FEATURE_KEYBOARD_SHORTCUTS_KEY]:
+                SETTINGS_DEFAULTS[FEATURE_KEYBOARD_SHORTCUTS_KEY],
+        });
 
         applyThemeMode(settings[THEME_MODE_KEY]);
         modifyLogo(settings[CHOSEN_LOGO_PRIMARY_KEY]);

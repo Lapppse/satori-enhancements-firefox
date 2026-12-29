@@ -95,6 +95,7 @@ function createMockBrowser(options = {}) {
             onChanged: makeEvent('storage.onChanged'),
         },
         runtime: {
+            id: 'test-extension-id',
             getURL: (p) => `moz-extension://test-uuid/${p}`,
             onMessage: makeEvent('runtime.onMessage'),
             onInstalled: makeEvent('runtime.onInstalled'),
@@ -1143,6 +1144,7 @@ describe('background.js controller', () => {
         const extBrowser = createMockBrowser();
         const bg = createBackground(extBrowser);
         const sender = {
+            id: extBrowser.runtime.id,
             tab: { id: 77 },
             url: 'https://satori.tcs.uj.edu.pl/contest/42/submit',
         };
@@ -1168,7 +1170,11 @@ describe('background.js controller', () => {
         assert.equal(
             await bg.handleMessage(
                 { action: 'getSubmitDraft', contestID: '42', problemID: '101' },
-                { tab: { id: 88 }, url: sender.url },
+                {
+                    id: extBrowser.runtime.id,
+                    tab: { id: 88 },
+                    url: sender.url,
+                },
             ),
             '',
         );
@@ -1242,6 +1248,7 @@ describe('background.js controller', () => {
         const extBrowser = createMockBrowser();
         const bg = createBackground(extBrowser);
         const incognitoSender = {
+            id: extBrowser.runtime.id,
             tab: { id: 303, windowId: 9, incognito: true },
             url: 'https://satori.tcs.uj.edu.pl/contest/55/problems',
         };
@@ -1292,5 +1299,126 @@ describe('background.js controller', () => {
             extBrowser._session._store.notificationTabs[notifId].url,
             null,
         );
+    });
+
+    it('enforces runtime sender checks, listName allowlist, and payload sanitization', async () => {
+        const extBrowser = createMockBrowser({
+            syncInitial: {
+                [SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY]: '30',
+            },
+        });
+        const bg = createBackground(extBrowser);
+        const validSender = {
+            id: extBrowser.runtime.id,
+            tab: { id: 10 },
+            url: 'https://satori.tcs.uj.edu.pl/contest/42/problems',
+        };
+
+        // Untrusted sender.id rejected
+        assert.equal(
+            bg.handleMessage(
+                { action: 'saveLastContestID', contestID: '42' },
+                {
+                    id: 'other-extension-id',
+                    tab: { id: 10 },
+                    url: validSender.url,
+                },
+            ),
+            undefined,
+        );
+        assert.equal('lastContestID' in extBrowser._sync._store, false);
+
+        // Non-Satori or plaintext HTTP sender.url rejected
+        assert.equal(
+            bg.handleMessage(
+                { action: 'saveLastContestID', contestID: '42' },
+                {
+                    id: extBrowser.runtime.id,
+                    tab: { id: 10 },
+                    url: 'http://satori.tcs.uj.edu.pl/contest/42/problems',
+                },
+            ),
+            undefined,
+        );
+        assert.equal(
+            bg.handleMessage(
+                { action: 'saveLastContestID', contestID: '42' },
+                {
+                    id: extBrowser.runtime.id,
+                    tab: { id: 10 },
+                    url: 'https://evil.example/contest/42/problems',
+                },
+            ),
+            undefined,
+        );
+        assert.equal('lastContestID' in extBrowser._sync._store, false);
+
+        // Arbitrary listName cannot overwrite unrelated storage.sync keys
+        await bg.handleMessage(
+            {
+                action: 'modifyContestItemList',
+                listName: SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY,
+                value: '365',
+                add: true,
+            },
+            validSender,
+        );
+        assert.equal(
+            extBrowser._sync._store[SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY],
+            '30',
+        );
+        assert.deepEqual(
+            await bg.handleMessage(
+                {
+                    action: 'getContestItemList',
+                    listName: SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY,
+                },
+                validSender,
+            ),
+            [],
+        );
+
+        // setJoinedContestList strips unsafe hrefs and normalizes fields
+        await bg.handleMessage(
+            {
+                action: 'setJoinedContestList',
+                contestList: [
+                    { href: '/contest/42/', name: 'Algo', description: 'CS' },
+                    { href: '/\\evil.com', name: 'Bad1' },
+                    { href: 'http://satori.tcs.uj.edu.pl/contest/1/', name: 'Bad2' },
+                    { href: 'javascript:alert(1)', name: 'Bad3' },
+                ],
+            },
+            validSender,
+        );
+        assert.deepEqual(extBrowser._sync._store.contestList, [
+            { href: '/contest/42/', name: 'Algo', description: 'CS' },
+        ]);
+
+        // saveContestProblemList strips unsafe hrefs and prototype keys
+        await bg.handleMessage(
+            {
+                action: 'saveContestProblemList',
+                contestID: '42',
+                problems: {
+                    A: {
+                        title: 'Valid',
+                        href: '/contest/42/problems/1',
+                        pdfHref: '/\\evil.com/p.pdf',
+                        submitHref: 'javascript:alert(1)',
+                    },
+                    constructor: { title: 'Evil' },
+                },
+            },
+            validSender,
+        );
+        const savedProblems = extBrowser._session._store['problemList:42'];
+        assert.deepEqual(savedProblems.A, {
+            title: 'Valid',
+            href: '/contest/42/problems/1',
+            pdfHref: undefined,
+            submitHref: undefined,
+        });
+        assert.equal(Object.hasOwn(savedProblems, 'constructor'), false);
     });
 });

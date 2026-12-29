@@ -3,6 +3,10 @@
     grid-template-columns: 1fr 300px;
 }
 
+#container > .colmask > .colmid > .colleft > .col1.se-no-sidebar {
+    grid-template-columns: 1fr;
+}
+
 #container > .colmask > .colmid > .colleft > .col1 #content {
     grid-column: 1;
 }
@@ -14,6 +18,10 @@
 #container > .colmask > .colmid > .colleft > .col1 #results-sidebar {
     grid-column: 2;
     margin-top: -1em;
+}
+
+#content .se-code-block-wrapper {
+    position: relative;
 }
 
 @media screen and (max-width: 1200px) {

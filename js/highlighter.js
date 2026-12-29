@@ -1005,6 +1005,8 @@
         }
     }
 
+    const MAX_HIGHLIGHT_CHARS = 256 * 1024;
+
     /**
      * Tokenize source code into [{ type: string|null, value: string }].
      * @param {string} code
@@ -1016,10 +1018,30 @@
         const tokens = [];
         const len = code.length;
         let i = 0;
+        let lineHasNonWs = false;
 
         const push = (type, value) => {
             if (value === '') {
                 return;
+            }
+            const lastNl = value.lastIndexOf('\n');
+            if (lastNl !== -1) {
+                lineHasNonWs = false;
+                for (let k = lastNl + 1; k < value.length; k++) {
+                    const c = value[k];
+                    if (c !== ' ' && c !== '\t' && c !== '\r') {
+                        lineHasNonWs = true;
+                        break;
+                    }
+                }
+            } else if (!lineHasNonWs) {
+                for (let k = 0; k < value.length; k++) {
+                    const c = value[k];
+                    if (c !== ' ' && c !== '\t' && c !== '\r') {
+                        lineHasNonWs = true;
+                        break;
+                    }
+                }
             }
             const last = tokens[tokens.length - 1];
             if (last && last.type === type) {
@@ -1110,16 +1132,8 @@
                 continue;
             }
 
-            // C/C++ preprocessor directives at start of line
-            if (
-                lang === 'cpp' &&
-                ch === '#' &&
-                (i === 0 ||
-                    code[i - 1] === '\n' ||
-                    /^[ \t]*$/.test(
-                        code.slice(code.lastIndexOf('\n', i - 1) + 1, i),
-                    ))
-            ) {
+            // C/C++ preprocessor directives at start of line (O(1) state check)
+            if (lang === 'cpp' && ch === '#' && !lineHasNonWs) {
                 let end = code.indexOf('\n', i);
                 if (end === -1) {
                     end = len;
@@ -1279,8 +1293,20 @@
         if (!block) {
             return;
         }
-        const doc = block.ownerDocument || document;
         const rawCode = block.textContent || '';
+        if (rawCode.length > MAX_HIGHLIGHT_CHARS) {
+            if (block.classList && typeof block.classList.remove === 'function') {
+                block.classList.remove('hljs');
+            }
+            block.textContent = rawCode;
+            return;
+        }
+        const doc =
+            block.ownerDocument ||
+            (typeof document !== 'undefined' ? document : null);
+        if (!doc) {
+            return;
+        }
         const lang = language || detectLanguageFromElement(block) || 'cpp';
         const tokens = tokenize(rawCode, lang);
         const lines = splitTokensByLine(tokens);
@@ -1326,6 +1352,7 @@
     }
 
     const api = Object.freeze({
+        MAX_HIGHLIGHT_CHARS,
         normalizeLanguage,
         tokenize,
         splitTokensByLine,

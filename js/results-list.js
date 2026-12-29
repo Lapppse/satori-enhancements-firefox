@@ -163,8 +163,36 @@
         return { rows, added, removed };
     }
 
+    const MAX_DIFF_ROWS = 4000;
+
+    /**
+     * Cap diff rows for DOM rendering to prevent main-thread freezes on giant files.
+     * @param {Array<object>} rows
+     * @param {number} [maxRows=MAX_DIFF_ROWS]
+     * @returns {{ visibleRows: Array<object>, truncated: boolean, totalRows: number }}
+     */
+    function capDiffRows(rows, maxRows = MAX_DIFF_ROWS) {
+        const list = Array.isArray(rows) ? rows : [];
+        if (list.length <= maxRows) {
+            return {
+                visibleRows: list,
+                truncated: false,
+                totalRows: list.length,
+            };
+        }
+        return {
+            visibleRows: list.slice(0, maxRows),
+            truncated: true,
+            totalRows: list.length,
+        };
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { computeSideBySideDiff };
+        module.exports = {
+            MAX_DIFF_ROWS,
+            computeSideBySideDiff,
+            capDiffRows,
+        };
     }
 
     if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -367,8 +395,9 @@
             diffTable.appendChild(thead);
 
             const tbody = document.createElement('tbody');
+            const { visibleRows, truncated, totalRows } = capDiffRows(rows);
 
-            for (const row of rows) {
+            for (const row of visibleRows) {
                 const tr = document.createElement('tr');
                 tr.className = `se-diff-row se-diff-${row.type}`;
 
@@ -411,6 +440,17 @@
 
                 tr.append(leftLn, leftCode, rightLn, rightCode);
                 tbody.appendChild(tr);
+            }
+
+            if (truncated) {
+                const noticeTr = document.createElement('tr');
+                noticeTr.className = 'se-diff-row se-diff-truncated';
+                const noticeTd = document.createElement('td');
+                noticeTd.colSpan = 4;
+                noticeTd.className = 'se-diff-empty';
+                noticeTd.textContent = `Diff truncated: showing first ${visibleRows.length} of ${totalRows} lines.`;
+                noticeTr.appendChild(noticeTd);
+                tbody.appendChild(noticeTr);
             }
 
             diffTable.appendChild(tbody);

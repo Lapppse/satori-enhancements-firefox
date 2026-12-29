@@ -265,16 +265,30 @@
     }
 
     async function loadPopupData() {
-        const [settings, contestsData, recentData] = await Promise.all([
+        const [settings, localContestsData, recentData] = await Promise.all([
             getSettings({ [THEME_MODE_KEY]: DEFAULT_SETTINGS[THEME_MODE_KEY] }),
-            storage.get({ contestList: [] }).catch(() => ({ contestList: [] })),
+            localStorage
+                .get({ contestList: [] })
+                .catch(() => ({ contestList: [] })),
             localStorage
                 .get({ recentSubmissions: [] })
                 .catch(() => ({ recentSubmissions: [] })),
         ]);
 
+        let contestList = Array.isArray(localContestsData?.contestList)
+            ? localContestsData.contestList
+            : [];
+        if (contestList.length === 0 && storage !== localStorage) {
+            const syncContestsData = await storage
+                .get({ contestList: [] })
+                .catch(() => ({ contestList: [] }));
+            if (Array.isArray(syncContestsData?.contestList)) {
+                contestList = syncContestsData.contestList;
+            }
+        }
+
         applyThemeMode(settings[THEME_MODE_KEY]);
-        renderContestList(contestsData?.contestList);
+        renderContestList(contestList);
         renderRecentSubmissions(recentData?.recentSubmissions);
     }
 

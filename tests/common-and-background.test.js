@@ -1460,7 +1460,7 @@ describe('background.js controller', () => {
             [],
         );
 
-        // setJoinedContestList strips unsafe hrefs and normalizes fields
+        // setJoinedContestList strips unsafe hrefs, normalizes fields, and writes to storage.local
         await bg.handleMessage(
             {
                 action: 'setJoinedContestList',
@@ -1473,9 +1473,10 @@ describe('background.js controller', () => {
             },
             validSender,
         );
-        assert.deepEqual(extBrowser._sync._store.contestList, [
+        assert.deepEqual(extBrowser._local._store.contestList, [
             { href: '/contest/42/', name: 'Algo', description: 'CS' },
         ]);
+        assert.equal('contestList' in extBrowser._sync._store, false);
 
         // saveContestProblemList strips unsafe hrefs and prototype keys
         await bg.handleMessage(
@@ -1502,5 +1503,77 @@ describe('background.js controller', () => {
             submitHref: undefined,
         });
         assert.equal(Object.hasOwn(savedProblems, 'constructor'), false);
+    });
+
+    it('stores contestList in storage.local with legacy sync fallback and lazily registers optional cookies API', async () => {
+        // Legacy sync fallback when local contestList is empty
+        const legacyBrowser = createMockBrowser({
+            syncInitial: {
+                contestList: [
+                    { href: '/contest/7/', name: 'Legacy Sync Course' },
+                ],
+            },
+        });
+        const legacyBg = createBackground(legacyBrowser);
+        assert.deepEqual(await legacyBg.getJoinedContestList(), [
+            { href: '/contest/7/', name: 'Legacy Sync Course' },
+        ]);
+        await legacyBg.saveJoinedContestList([
+            { href: '/contest/8/', name: 'Local Course', description: '2026' },
+        ]);
+        assert.deepEqual(await legacyBg.getJoinedContestList(), [
+            { href: '/contest/8/', name: 'Local Course', description: '2026' },
+        ]);
+        assert.deepEqual(legacyBrowser._local._store.contestList, [
+            { href: '/contest/8/', name: 'Local Course', description: '2026' },
+        ]);
+
+        // Optional cookies permission: init() must work when browser.cookies is undefined
+        const noCookiesBrowser = createMockBrowser({
+            syncInitial: { [SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY]: '7' },
+        });
+        delete noCookiesBrowser.cookies;
+        const lazyBg = createBackground(noCookiesBrowser);
+        assert.doesNotThrow(() => lazyBg.init());
+        await lazyBg.updateAllExistingCookies();
+
+        // Once optional 'cookies' permission is granted, listener registers once and updates cookies
+        let onChangedRegistrations = 0;
+        const setCookies = [];
+        noCookiesBrowser.cookies = {
+            async getAllCookieStores() {
+                return [{ id: 'firefox-default' }];
+            },
+            async getAll() {
+                return [
+                    {
+                        name: 'satori_token',
+                        value: 'tok-opt',
+                        domain: 'satori.tcs.uj.edu.pl',
+                        path: '/',
+                        secure: true,
+                        httpOnly: true,
+                        hostOnly: true,
+                        storeId: 'firefox-default',
+                    },
+                ];
+            },
+            async set(c) {
+                setCookies.push(c);
+                return c;
+            },
+            onChanged: {
+                addListener() {
+                    onChangedRegistrations++;
+                },
+            },
+        };
+
+        lazyBg.handlePermissionsAdded({ permissions: ['cookies'] });
+        lazyBg.handlePermissionsAdded({ permissions: ['cookies'] });
+        await new Promise((r) => setTimeout(r, 20));
+        assert.equal(onChangedRegistrations, 1);
+        assert.equal(setCookies.length, 2);
+        assert.equal(setCookies[0].value, 'tok-opt');
     });
 });

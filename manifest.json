@@ -26,8 +26,10 @@
         "storage",
         "notifications",
         "declarativeNetRequestWithHostAccess",
-        "cookies",
         "scripting"
+    ],
+    "optional_permissions": [
+        "cookies"
     ],
     "host_permissions": [
         "https://satori.tcs.uj.edu.pl/*"

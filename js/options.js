@@ -28,6 +28,7 @@
     const VALID_STYLES = new Set(HIGHLIGHT_JS_STYLES);
     const VALID_THEME_MODES = new Set(['system', 'light', 'dark']);
     const HOST_PERMISSION = { origins: [SATORI_ORIGIN_PATTERN] };
+    const COOKIES_PERMISSION = { permissions: ['cookies'] };
 
     const LOGO_KEYS = {
         primary: CHOSEN_LOGO_PRIMARY_KEY,
@@ -241,13 +242,38 @@
                 .catch(console.error);
         }
 
-        function saveKeepSignedInDuration() {
+        async function saveKeepSignedInDuration() {
             if (!signedInDurationSelect) {
                 return;
             }
+            const value = signedInDurationSelect.value;
+            if (
+                value !== 'none' &&
+                browser.permissions &&
+                typeof browser.permissions.request === 'function'
+            ) {
+                try {
+                    const granted =
+                        await browser.permissions.request(COOKIES_PERMISSION);
+                    if (!granted) {
+                        signedInDurationSelect.value = 'none';
+                        await storage.set({
+                            [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
+                        });
+                        return;
+                    }
+                } catch (error) {
+                    console.error(
+                        'Failed to request cookies permission:',
+                        error,
+                    );
+                    signedInDurationSelect.value = 'none';
+                    return;
+                }
+            }
             storage
                 .set({
-                    [KEEP_SIGNED_IN_DURATION_KEY]: signedInDurationSelect.value,
+                    [KEEP_SIGNED_IN_DURATION_KEY]: value,
                 })
                 .catch(console.error);
         }

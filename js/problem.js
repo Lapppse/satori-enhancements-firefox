@@ -78,8 +78,8 @@
             return null;
         }
 
+        sanitizeElementTree(remoteTable);
         const table = document.importNode(remoteTable, true);
-        sanitizeElementTree(table);
 
         // Remove the Problem column (redundant on the problem statement page)
         for (const cell of table.querySelectorAll(

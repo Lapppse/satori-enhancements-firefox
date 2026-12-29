@@ -487,6 +487,168 @@ describe('SatoriCommon', () => {
             null,
         );
     });
+
+    it('sanitizes HTML trees with a strict HTML-only tag and attribute allowlist', () => {
+        function createMockElement(tagName, attrs = {}, opts = {}) {
+            const attrMap = new Map(Object.entries(attrs));
+            const el = {
+                tagName: opts.namespaceURI ? tagName : tagName.toUpperCase(),
+                localName: tagName.toLowerCase(),
+                namespaceURI:
+                    opts.namespaceURI ?? 'http://www.w3.org/1999/xhtml',
+                parentNode: null,
+                children: [],
+                removed: false,
+                get attributes() {
+                    return Array.from(attrMap.entries(), ([name, value]) => ({
+                        name,
+                        value,
+                    }));
+                },
+                getAttribute(name) {
+                    return attrMap.has(name) ? attrMap.get(name) : null;
+                },
+                removeAttribute(name) {
+                    attrMap.delete(name);
+                },
+                appendChild(child) {
+                    child.parentNode = el;
+                    el.children.push(child);
+                    return child;
+                },
+                remove() {
+                    el.removed = true;
+                    if (el.parentNode) {
+                        const idx = el.parentNode.children.indexOf(el);
+                        if (idx !== -1) {
+                            el.parentNode.children.splice(idx, 1);
+                        }
+                        el.parentNode = null;
+                    }
+                },
+                querySelectorAll(sel) {
+                    assert.equal(sel, '*');
+                    const out = [];
+                    const walk = (node) => {
+                        for (const child of node.children) {
+                            out.push(child);
+                            walk(child);
+                        }
+                    };
+                    walk(el);
+                    return out;
+                },
+            };
+            return el;
+        }
+
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const table = createMockElement('table', {
+            class: 'results',
+            onclick: 'alert(1)',
+            style: 'background:url(https://evil.com/leak)',
+        });
+        const tbody = createMockElement('tbody');
+        const tr = createMockElement('tr');
+        const td = createMockElement('td', {
+            class: 'status',
+            colspan: '2',
+            rowspan: 'bad',
+            style: 'background-image:url(https://evil.com/x)',
+            'data-se-raw-code': 'evil',
+        });
+
+        // Safe link
+        const goodLink = createMockElement('a', {
+            class: 'stdlink',
+            href: '/contest/1/results/42',
+            onclick: 'evil()',
+            ping: 'https://evil.com/ping',
+        });
+        // Unsafe backslash bypass link
+        const badHrefLink = createMockElement('a', {
+            href: '/\\evil.com',
+            'xlink:href': 'javascript:alert(1)',
+        });
+        // SVG with lowercase style, script, xlink:href, and SMIL set
+        const svg = createMockElement('svg', {}, { namespaceURI: SVG_NS });
+        const svgStyle = createMockElement('style', {}, { namespaceURI: SVG_NS });
+        const svgScript = createMockElement('script', {}, { namespaceURI: SVG_NS });
+        const svgA = createMockElement(
+            'a',
+            { 'xlink:href': 'javascript:alert(1)' },
+            { namespaceURI: SVG_NS },
+        );
+        const smilSet = createMockElement(
+            'set',
+            { attributeName: 'href', to: 'javascript:alert(1)' },
+            { namespaceURI: SVG_NS },
+        );
+        svgA.appendChild(smilSet);
+        svg.appendChild(svgStyle);
+        svg.appendChild(svgScript);
+        svg.appendChild(svgA);
+
+        // Disallowed HTML tags: button formaction, template, img, iframe
+        const button = createMockElement('button', {
+            form: 'f',
+            formaction: 'javascript:alert(1)',
+        });
+        const template = createMockElement('template');
+        const img = createMockElement('img', {
+            src: '/\\evil.com/pixel.png',
+            onerror: 'alert(1)',
+        });
+        const iframe = createMockElement('iframe', {
+            srcdoc: '<script>alert(1)</script>',
+        });
+
+        td.appendChild(goodLink);
+        td.appendChild(badHrefLink);
+        td.appendChild(svg);
+        td.appendChild(button);
+        td.appendChild(template);
+        td.appendChild(img);
+        td.appendChild(iframe);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        table.appendChild(tbody);
+
+        SatoriCommon.sanitizeElementTree(table);
+
+        // Table keeps class only
+        assert.equal(table.getAttribute('class'), 'results');
+        assert.equal(table.getAttribute('onclick'), null);
+        assert.equal(table.getAttribute('style'), null);
+
+        // td keeps class and numeric colspan, strips non-numeric rowspan, style, data-*
+        assert.equal(td.getAttribute('class'), 'status');
+        assert.equal(td.getAttribute('colspan'), '2');
+        assert.equal(td.getAttribute('rowspan'), null);
+        assert.equal(td.getAttribute('style'), null);
+        assert.equal(td.getAttribute('data-se-raw-code'), null);
+
+        // Safe link keeps class + safe href, strips onclick & ping
+        assert.equal(goodLink.getAttribute('class'), 'stdlink');
+        assert.equal(goodLink.getAttribute('href'), '/contest/1/results/42');
+        assert.equal(goodLink.getAttribute('onclick'), null);
+        assert.equal(goodLink.getAttribute('ping'), null);
+
+        // Unsafe link has href and xlink:href stripped
+        assert.equal(badHrefLink.getAttribute('href'), null);
+        assert.equal(badHrefLink.getAttribute('xlink:href'), null);
+
+        // All dangerous/foreign elements removed
+        assert.equal(svg.removed, true);
+        assert.equal(svgStyle.removed, true);
+        assert.equal(svgScript.removed, true);
+        assert.equal(smilSet.removed, true);
+        assert.equal(button.removed, true);
+        assert.equal(template.removed, true);
+        assert.equal(img.removed, true);
+        assert.equal(iframe.removed, true);
+        assert.deepEqual(td.children, [goodLink, badHrefLink]);
+    });
 });
 
 describe('background.js controller', () => {

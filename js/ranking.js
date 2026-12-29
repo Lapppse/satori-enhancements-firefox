@@ -165,14 +165,26 @@
         );
     }
 
+    const CSV_FORMULA_PREFIX_REGEX = /^[\t\r ]*[=+@-]/;
+    const PLAIN_NEGATIVE_NUMBER_REGEX = /^-\d+(?:\.\d+)?$/;
+
     /**
-     * RFC-4180 CSV field escaping.
-     * Quotes fields containing commas, double quotes, CR, or LF.
+     * RFC-4180 CSV field escaping with spreadsheet formula neutralization.
+     * Prefixes formula-triggering values with `'` (exempting standalone "-"
+     * and plain negative numbers) and quotes fields containing commas, quotes,
+     * CR, or LF.
      * @param {string} value
      * @returns {string}
      */
     function escapeCsvField(value) {
-        const str = String(value ?? '');
+        let str = String(value ?? '');
+        if (
+            str !== '-' &&
+            !PLAIN_NEGATIVE_NUMBER_REGEX.test(str) &&
+            CSV_FORMULA_PREFIX_REGEX.test(str)
+        ) {
+            str = "'" + str;
+        }
         if (/[",\r\n]/.test(str)) {
             return '"' + str.replace(/"/g, '""') + '"';
         }

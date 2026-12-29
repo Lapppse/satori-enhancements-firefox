@@ -91,6 +91,41 @@ describe('highlighter.js', () => {
         assert.equal(lines[1][0].type, 'comment');
         assert.equal(lines[2][0].type, 'type');
     });
+
+    it('tokenizes 30,000 # characters in linear time (<100ms) and caps oversized highlightElement input', () => {
+        const hostile = 'a' + '#'.repeat(30000);
+        const start = performance.now();
+        const tokens = SatoriHighlighter.tokenize(hostile, 'cpp');
+        const elapsed = performance.now() - start;
+        assert.ok(
+            elapsed < 100,
+            `Expected O(N) tokenization <100ms, took ${elapsed.toFixed(1)}ms`,
+        );
+        assert.equal(tokens.map((t) => t.value).join(''), hostile);
+
+        // Oversized code block falls back to plain text without building DOM table
+        const huge = 'x'.repeat(SatoriHighlighter.MAX_HIGHLIGHT_CHARS + 10);
+        let removedHljs = false;
+        const mockBlock = {
+            textContent: huge,
+            classList: {
+                remove(cls) {
+                    if (cls === 'hljs') {
+                        removedHljs = true;
+                    }
+                },
+                add() {
+                    throw new Error('Should not highlight oversized block');
+                },
+            },
+            replaceChildren() {
+                throw new Error('Should not build table for oversized block');
+            },
+        };
+        SatoriHighlighter.highlightElement(mockBlock, 'cpp');
+        assert.equal(removedHljs, true);
+        assert.equal(mockBlock.textContent, huge);
+    });
 });
 
 describe('ranking.js', () => {
@@ -310,6 +345,16 @@ describe('results-list.js LCS side-by-side diff', () => {
         assert.equal(pureDelete.removed, 2);
         assert.equal(pureDelete.added, 0);
         assert.ok(pureDelete.rows.every((r) => r.type === 'del'));
+
+        // Diff row cap protects DOM rendering on huge submissions
+        const manyLines = Array.from(
+            { length: SatoriResultsList.MAX_DIFF_ROWS + 500 },
+            (_, i) => ({ type: 'eq', leftNum: i + 1, leftText: 'a' }),
+        );
+        const capped = SatoriResultsList.capDiffRows(manyLines);
+        assert.equal(capped.truncated, true);
+        assert.equal(capped.visibleRows.length, SatoriResultsList.MAX_DIFF_ROWS);
+        assert.equal(capped.totalRows, SatoriResultsList.MAX_DIFF_ROWS + 500);
     });
 });
 
@@ -356,6 +401,16 @@ describe('submit.js helpers', () => {
         assert.equal(
             SatoriSubmit.detectLanguageExtension('just some plain notes'),
             null,
+        );
+
+        // No quadratic ReDoS on 30,000 newlines (<100ms)
+        const hostileNewlines = '\n'.repeat(30000) + 'x';
+        const start = performance.now();
+        assert.equal(SatoriSubmit.detectLanguageExtension(hostileNewlines), null);
+        const elapsed = performance.now() - start;
+        assert.ok(
+            elapsed < 100,
+            `Expected detectLanguageExtension <100ms, took ${elapsed.toFixed(1)}ms`,
         );
     });
 

@@ -38,38 +38,46 @@
         return result.length > 0 ? result : [...DEFAULT_QUICK_EXTENSIONS];
     }
 
+    const MAX_DETECT_CHARS = 8192;
+
     /**
      * Detect a probable source file extension from pasted code content.
+     * Caps inspection to the first 8,192 characters and uses non-overlapping
+     * line-anchored regexes to avoid quadratic backtracking.
      * @param {string} code
      * @returns {string|null}
      */
     function detectLanguageExtension(code) {
-        if (typeof code !== 'string' || code.trim() === '') {
+        if (typeof code !== 'string') {
             return null;
         }
-        if (/#\s*include\b/.test(code)) {
+        const sample = code.slice(0, MAX_DETECT_CHARS);
+        if (sample.trim() === '') {
+            return null;
+        }
+        if (/#[ \t]*include\b/.test(sample)) {
             return 'cpp';
         }
-        if (/\bpublic\s+class\b/.test(code)) {
+        if (/\bpublic[ \t]+class\b/.test(sample)) {
             return 'java';
         }
-        if (/\bfn\s+main\b/.test(code)) {
+        if (/\bfn[ \t]+main\b/.test(sample)) {
             return 'rs';
         }
-        if (/(?:^|\n)\s*package\s+main\b/.test(code)) {
+        if (/^[ \t]*package[ \t]+main\b/m.test(sample)) {
             return 'go';
         }
         if (
-            /(?:^|\n)\s*(?:def\s+\w+|import\s+\w+|from\s+\w+\s+import\b)/.test(
-                code,
+            /^[ \t]*(?:def[ \t]+\w+|import[ \t]+\w+|from[ \t]+\w+[ \t]+import\b)/m.test(
+                sample,
             )
         ) {
             return 'py';
         }
-        if (/(?:^|\n)\s*(?:SELECT\s+|CREATE\s+TABLE\b)/i.test(code)) {
+        if (/^[ \t]*(?:SELECT[ \t]+|CREATE[ \t]+TABLE\b)/im.test(sample)) {
             return 'sql';
         }
-        if (/(?:^|\n)\s*(?:section\s+\.text\b|global\s+\w+)/i.test(code)) {
+        if (/^[ \t]*(?:section[ \t]+\.text\b|global[ \t]+\w+)/im.test(sample)) {
             return 'asm';
         }
         return null;

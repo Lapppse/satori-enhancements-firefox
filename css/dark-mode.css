@@ -323,74 +323,22 @@ html.se-dark-mode #results-sidebar {
     color: #e2e6ee !important;
 }
 
-/* Dialogs (contest switcher, shortcuts, diff modal) */
-html.se-dark-mode dialog,
-html.se-dark-mode #contest-select-dialog,
-html.se-dark-mode #se-shortcuts-dialog,
-html.se-dark-mode #se-diff-dialog,
-html.se-dark-mode .se-diff-dialog {
-    background-color: #1e222b !important;
-    color: #e2e6ee !important;
-    border: 1px solid #3d4558 !important;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
+/* Dialogs (generic fallback; page-specific dialogs define their own dark rules) */
+html.se-dark-mode
+    dialog:not(#se-diff-dialog):not(#se-shortcuts-dialog):not(
+        #contest-select-dialog
+    ) {
+    background-color: #1e222b;
+    color: #e2e6ee;
+    border: 1px solid #3d4558;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
 }
 
-html.se-dark-mode dialog::backdrop,
-html.se-dark-mode .se-diff-dialog::backdrop {
+html.se-dark-mode dialog::backdrop {
     background-color: rgba(8, 10, 14, 0.72);
 }
 
-html.se-dark-mode #contest-select-dialog .stdlink {
-    color: #7cc0ff !important;
-}
-
-/* Side-by-side diff dialog styles */
-html.se-dark-mode .se-diff-dialog .se-diff-header,
-html.se-dark-mode #se-diff-dialog .se-diff-header {
-    background-color: #252b37;
-    border-color: #3a4254;
-    color: #f0f3f8;
-}
-
-html.se-dark-mode .se-diff-dialog table,
-html.se-dark-mode #se-diff-dialog table {
-    background-color: #161920;
-    border-color: #343b4a;
-    color: #e2e6ee;
-}
-
-html.se-dark-mode .se-diff-dialog th,
-html.se-dark-mode #se-diff-dialog th {
-    background-color: #252b37;
-    color: #f0f3f8;
-    border-color: #3a4254;
-}
-
-html.se-dark-mode .se-diff-dialog td,
-html.se-dark-mode #se-diff-dialog td {
-    border-color: #2c3240;
-}
-
-html.se-dark-mode .se-diff-line-num {
-    background-color: #1b1f27;
-    color: #7f899c;
-}
-
-html.se-dark-mode .se-diff-added {
-    background-color: #193824 !important;
-    color: #b7f5ca !important;
-}
-
-html.se-dark-mode .se-diff-removed {
-    background-color: #421c25 !important;
-    color: #fecdd3 !important;
-}
-
-html.se-dark-mode .se-diff-empty {
-    background-color: #1c2029 !important;
-}
-
-/* Keyboard shortcut badges & filter/summary UI */
+/* Keyboard shortcut badges & problem filter/progress defaults */
 html.se-dark-mode kbd {
     background-color: #282e3b;
     color: #edf1f7;
@@ -398,31 +346,20 @@ html.se-dark-mode kbd {
     box-shadow: 0 1px 0 #111318;
 }
 
-html.se-dark-mode .se-filter-bar,
-html.se-dark-mode .se-problems-toolbar {
-    background-color: #1b1f27;
-    border-color: #343b4a;
+html.se-dark-mode .se-problems-filter-bar {
+    background-color: #242632;
+    border-color: #3d4154;
     color: #e2e6ee;
 }
 
-html.se-dark-mode .se-filter-btn.active,
-html.se-dark-mode .se-filter-btn.se-filter-active,
-html.se-dark-mode .se-filter-btn[aria-pressed='true'] {
-    background-color: #2e4a73 !important;
-    color: #ffffff !important;
-    border-color: #5b8fd9 !important;
+html.se-dark-mode .se-problems-progress {
+    color: #9be08a;
 }
 
-html.se-dark-mode .se-solved-badge,
-html.se-dark-mode .se-group-counter {
-    background-color: #252c39;
-    color: #cfd6e4;
-    border-color: #3b4458;
-}
-
-/* Loading spinner dots */
-html.se-dark-mode div.sk-three-bounce.satoriEnhancementsSpinner > .sk-child {
-    background-color: rgba(226, 230, 238, 0.85);
+html.se-dark-mode .se-group-progress-badge {
+    background-color: #243c24;
+    border-color: #3d6b3d;
+    color: #a9e89a;
 }
 
 /* Messages / error boxes on Satori */

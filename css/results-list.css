@@ -1,0 +1,178 @@
+/* Side-by-side submission diff UI & modal */
+
+.se-compare-btn {
+    margin-left: 4px;
+}
+
+#se-diff-dialog.se-diff-dialog {
+    width: min(94vw, 1280px);
+    max-height: 88vh;
+    padding: 0;
+    border: 1px solid #b5b5cc;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #1f2328;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+#se-diff-dialog.se-diff-dialog::backdrop {
+    background-color: rgba(15, 20, 30, 0.55);
+}
+
+.se-diff-container {
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+}
+
+.se-diff-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #d8d8e8;
+    background-color: #f4f4fa;
+}
+
+.se-diff-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.se-diff-stats {
+    font-weight: 500;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.se-diff-close-btn {
+    cursor: pointer;
+}
+
+.se-diff-body {
+    overflow: auto;
+    flex: 1 1 auto;
+    padding: 10px;
+}
+
+.se-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        'Liberation Mono', monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    table-layout: fixed;
+}
+
+.se-diff-table th {
+    text-align: left;
+    padding: 4px 8px;
+    border-bottom: 1px solid #d0d7de;
+    background-color: #f6f8fa;
+}
+
+.se-diff-table th.se-diff-col-ln {
+    width: 42px;
+}
+
+.se-diff-ln {
+    text-align: right;
+    padding: 1px 6px;
+    -moz-user-select: none;
+    user-select: none;
+    opacity: 0.55;
+    border-right: 1px solid #eaeef2;
+    vertical-align: top;
+}
+
+.se-diff-eq,
+.se-diff-del,
+.se-diff-add,
+.se-diff-empty {
+    white-space: pre-wrap;
+    word-break: break-all;
+    padding: 1px 8px;
+    vertical-align: top;
+}
+
+.se-diff-left {
+    border-right: 1px solid #eaeef2;
+}
+
+.se-diff-del,
+.se-diff-ln-del {
+    background-color: #ffebe9;
+}
+
+.se-diff-add,
+.se-diff-ln-add {
+    background-color: #e6ffec;
+}
+
+.se-diff-empty,
+.se-diff-ln-empty {
+    background-color: #f6f8fa;
+}
+
+/* Dark mode */
+html.se-dark-mode #se-diff-dialog.se-diff-dialog {
+    border-color: #454a60;
+    background-color: #1c1e28;
+    color: #e6e8f2;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
+}
+
+html.se-dark-mode #se-diff-dialog.se-diff-dialog::backdrop {
+    background-color: rgba(8, 10, 14, 0.72);
+}
+
+html.se-dark-mode .se-diff-header {
+    border-bottom-color: #383c4e;
+    background-color: #242736;
+    color: #f0f3f8;
+}
+
+html.se-dark-mode .se-diff-table {
+    background-color: #161920;
+    color: #e2e6ee;
+}
+
+html.se-dark-mode .se-diff-table th {
+    border-bottom-color: #383c4e;
+    background-color: #242736;
+    color: #f0f3f8;
+}
+
+html.se-dark-mode .se-diff-ln,
+html.se-dark-mode .se-diff-left {
+    border-right-color: #2e3242;
+}
+
+html.se-dark-mode .se-diff-ln {
+    background-color: #1b1f27;
+    color: #8c96aa;
+}
+
+html.se-dark-mode .se-diff-del,
+html.se-dark-mode .se-diff-ln-del {
+    background-color: rgba(248, 81, 73, 0.22);
+    color: #fecdd3;
+}
+
+html.se-dark-mode .se-diff-add,
+html.se-dark-mode .se-diff-ln-add {
+    background-color: rgba(63, 185, 80, 0.22);
+    color: #b7f5ca;
+}
+
+html.se-dark-mode .se-diff-empty,
+html.se-dark-mode .se-diff-ln-empty {
+    background-color: #222531;
+}

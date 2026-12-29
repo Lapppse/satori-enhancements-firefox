@@ -295,46 +295,71 @@
             (textEntered && !filenameEntered);
     }
 
-    // Draft auto-save / restore in sessionStorage
-    function getDraftKey(problemID) {
-        return `se-draft-${contestID}-${problemID || ''}`;
-    }
-
+    // Draft auto-save / restore in extension-isolated browser.storage.session
     let lastRestoredDraft = '';
     let currentProblemID = problemSelect.value || '';
+    let draftSaveTimer = null;
 
-    function saveDraft(problemID) {
-        try {
-            const key = getDraftKey(problemID);
-            if (codeTextarea.value === '') {
-                sessionStorage.removeItem(key);
-            } else {
-                sessionStorage.setItem(key, codeTextarea.value);
-            }
-        } catch {
-            // sessionStorage may be unavailable in restricted contexts
+    function flushSaveDraft(problemID) {
+        if (draftSaveTimer !== null) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = null;
         }
+        browser.runtime
+            .sendMessage({
+                action: 'saveSubmitDraft',
+                contestID,
+                problemID: problemID || '',
+                code: codeTextarea.value,
+            })
+            .catch(() => {});
+    }
+
+    function saveDraft(problemID, immediate = false) {
+        if (immediate) {
+            flushSaveDraft(problemID);
+            return;
+        }
+        if (draftSaveTimer !== null) {
+            clearTimeout(draftSaveTimer);
+        }
+        const targetProblemID = problemID || '';
+        draftSaveTimer = setTimeout(() => {
+            draftSaveTimer = null;
+            flushSaveDraft(targetProblemID);
+        }, 150);
     }
 
     function clearDraft(problemID) {
-        try {
-            sessionStorage.removeItem(getDraftKey(problemID));
-            sessionStorage.removeItem(getDraftKey(''));
-        } catch {
-            // ignore
+        if (draftSaveTimer !== null) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = null;
         }
+        browser.runtime
+            .sendMessage({
+                action: 'clearSubmitDraft',
+                contestID,
+                problemID: problemID || '',
+            })
+            .catch(() => {});
     }
 
-    function restoreDraftIfAppropriate(problemID) {
+    async function restoreDraftIfAppropriate(problemID) {
         try {
-            const saved = sessionStorage.getItem(getDraftKey(problemID));
+            const saved = await browser.runtime.sendMessage({
+                action: 'getSubmitDraft',
+                contestID,
+                problemID: problemID || '',
+            });
             if (
-                saved &&
+                typeof saved === 'string' &&
+                saved !== '' &&
                 (codeTextarea.value === '' ||
                     codeTextarea.value === lastRestoredDraft)
             ) {
                 codeTextarea.value = saved;
                 lastRestoredDraft = saved;
+                updatePickers();
                 return true;
             }
         } catch {
@@ -343,18 +368,16 @@
         return false;
     }
 
-    // Edit & resubmit intake from results page
-    function consumeResubmitPayload() {
+    // Edit & resubmit intake from results page via isolated extension session storage
+    async function consumeResubmitPayload() {
         try {
-            const raw = sessionStorage.getItem('se-resubmit-payload');
-            if (!raw) {
-                return false;
-            }
-            const payload = JSON.parse(raw);
+            const payload = await browser.runtime.sendMessage({
+                action: 'consumeResubmitPayload',
+                contestID,
+            });
             if (!payload || String(payload.contestID) !== String(contestID)) {
                 return false;
             }
-            sessionStorage.removeItem('se-resubmit-payload');
 
             if (payload.problemID) {
                 const targetVal = String(payload.problemID);
@@ -376,6 +399,7 @@
                 codeFilename.value = payload.filename.trim();
                 filenameManuallyEdited = true;
             }
+            updatePickers();
             return true;
         } catch (error) {
             console.error('Failed to consume resubmit payload:', error);
@@ -383,13 +407,15 @@
         }
     }
 
-    resubmitPayloadConsumed = consumeResubmitPayload();
-    if (!resubmitPayloadConsumed) {
-        restoreDraftIfAppropriate(currentProblemID);
-        if (!hasUrlFilename) {
-            browser.storage.local
-                .get(lastFilenameStorageKey)
-                .then((result) => {
+    async function initializeDraftAndFilename() {
+        resubmitPayloadConsumed = await consumeResubmitPayload();
+        if (!resubmitPayloadConsumed) {
+            await restoreDraftIfAppropriate(currentProblemID);
+            if (!hasUrlFilename) {
+                try {
+                    const result = await browser.storage.local.get(
+                        lastFilenameStorageKey,
+                    );
                     const savedFilename = result?.[lastFilenameStorageKey];
                     if (
                         typeof savedFilename === 'string' &&
@@ -400,10 +426,14 @@
                         codeFilename.value = savedFilename.trim();
                         updatePickers();
                     }
-                })
-                .catch(console.error);
+                } catch (error) {
+                    console.error(error);
+                }
+            }
         }
     }
+
+    initializeDraftAndFilename();
 
     // Tab / Shift+Tab indentation and Ctrl+Enter / Cmd+Enter submit
     codeTextarea.addEventListener('keydown', (event) => {
@@ -573,12 +603,13 @@
         updatePickers();
     });
 
-    problemSelect.addEventListener('change', () => {
+    problemSelect.addEventListener('change', async () => {
         const nextProblemID = problemSelect.value || '';
-        saveDraft(currentProblemID);
+        saveDraft(currentProblemID, true);
         currentProblemID = nextProblemID;
-        if (!restoreDraftIfAppropriate(nextProblemID) && codeTextarea.value !== '') {
-            saveDraft(nextProblemID);
+        const restored = await restoreDraftIfAppropriate(nextProblemID);
+        if (!restored && codeTextarea.value !== '') {
+            saveDraft(nextProblemID, true);
         }
         updatePickers();
     });

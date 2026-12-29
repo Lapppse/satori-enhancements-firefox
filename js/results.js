@@ -404,18 +404,16 @@
                 editResubmitButton.className = 'button se-edit-resubmit-btn';
                 editResubmitButton.setAttribute('href', resubmitUrl.href);
                 editResubmitButton.textContent = 'Edit & resubmit';
-                editResubmitButton.addEventListener('click', (event) => {
+                editResubmitButton.addEventListener('click', async (event) => {
                     event.preventDefault();
                     try {
-                        sessionStorage.setItem(
-                            'se-resubmit-payload',
-                            JSON.stringify({
-                                contestID,
-                                problemID,
-                                code: rawCode,
-                                filename: editFilename,
-                            }),
-                        );
+                        await browser.runtime.sendMessage({
+                            action: 'setResubmitPayload',
+                            contestID,
+                            problemID,
+                            code: rawCode,
+                            filename: editFilename,
+                        });
                     } catch (error) {
                         console.error(
                             'Failed to store resubmit payload:',

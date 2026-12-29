@@ -1025,4 +1025,103 @@ describe('background.js controller', () => {
         assert.equal(after.includes('P10'), true);
         assert.equal(after.length, 9);
     });
+
+    it('isolates submit drafts and resubmit payloads in browser.storage.session and cleans up on tab close', async () => {
+        const extBrowser = createMockBrowser();
+        const bg = createBackground(extBrowser);
+        const sender = {
+            tab: { id: 77 },
+            url: 'https://satori.tcs.uj.edu.pl/contest/42/submit',
+        };
+
+        // Save, read, and clear submit draft scoped by tab/contest/problem
+        await bg.handleMessage(
+            {
+                action: 'saveSubmitDraft',
+                contestID: '42',
+                problemID: '101',
+                code: 'int main() { return 0; }',
+            },
+            sender,
+        );
+        assert.equal(
+            await bg.handleMessage(
+                { action: 'getSubmitDraft', contestID: '42', problemID: '101' },
+                sender,
+            ),
+            'int main() { return 0; }',
+        );
+        // Different tab cannot read tab 77's draft
+        assert.equal(
+            await bg.handleMessage(
+                { action: 'getSubmitDraft', contestID: '42', problemID: '101' },
+                { tab: { id: 88 }, url: sender.url },
+            ),
+            '',
+        );
+
+        // Resubmit payload set -> single-consume -> null on second consume
+        await bg.handleMessage(
+            {
+                action: 'setResubmitPayload',
+                contestID: '42',
+                problemID: '101',
+                code: 'print(42)',
+                filename: 'sol.py',
+            },
+            sender,
+        );
+        // Wrong contest returns null without consuming
+        assert.equal(
+            await bg.handleMessage(
+                { action: 'consumeResubmitPayload', contestID: '99' },
+                sender,
+            ),
+            null,
+        );
+        const consumed = await bg.handleMessage(
+            { action: 'consumeResubmitPayload', contestID: '42' },
+            sender,
+        );
+        assert.deepEqual(consumed, {
+            contestID: '42',
+            problemID: '101',
+            code: 'print(42)',
+            filename: 'sol.py',
+        });
+        assert.equal(
+            await bg.handleMessage(
+                { action: 'consumeResubmitPayload', contestID: '42' },
+                sender,
+            ),
+            null,
+        );
+
+        // Re-save payload & draft, then close tab -> both must be cleaned up
+        await bg.handleMessage(
+            {
+                action: 'setResubmitPayload',
+                contestID: '42',
+                problemID: '101',
+                code: 'secret()',
+                filename: 'a.py',
+            },
+            sender,
+        );
+        bg.handleTabRemoved(77);
+        assert.equal(
+            await bg.handleMessage(
+                { action: 'getSubmitDraft', contestID: '42', problemID: '101' },
+                sender,
+            ),
+            '',
+        );
+        assert.equal(
+            await bg.handleMessage(
+                { action: 'consumeResubmitPayload', contestID: '42' },
+                sender,
+            ),
+            null,
+        );
+    });
 });

@@ -242,8 +242,7 @@
 
     /**
      * Build and display the accessible side-by-side diff dialog.
-     * Uses safe DOM APIs and lightweight element.style defaults so it renders
-     * cleanly even without a dedicated results-list stylesheet.
+     * Styled via css/results-list.css so live dark-mode toggles restyle cleanly.
      * @param {{ submitId: string, href: string, status: string }} leftItem
      * @param {{ submitId: string, href: string, status: string }} rightItem
      */
@@ -253,45 +252,18 @@
             existing.remove();
         }
 
-        const isDark = document.documentElement.classList.contains('se-dark-mode');
-
         const dialog = document.createElement('dialog');
         dialog.id = 'se-diff-dialog';
         dialog.className = 'se-diff-dialog';
-        dialog.style.width = 'min(94vw, 1280px)';
-        dialog.style.maxHeight = '88vh';
-        dialog.style.padding = '0';
-        dialog.style.border = isDark ? '1px solid #454a60' : '1px solid #b5b5cc';
-        dialog.style.borderRadius = '6px';
-        dialog.style.backgroundColor = isDark ? '#1c1e28' : '#ffffff';
-        dialog.style.color = isDark ? '#e6e8f2' : '#1f2328';
-        dialog.style.overflow = 'hidden';
 
         const container = document.createElement('div');
         container.className = 'se-diff-container';
-        container.style.display = 'flex';
-        container.style.flexDirection = 'column';
-        container.style.maxHeight = '88vh';
 
         const header = document.createElement('div');
         header.className = 'se-diff-header';
-        header.style.display = 'flex';
-        header.style.alignItems = 'center';
-        header.style.justifyContent = 'space-between';
-        header.style.gap = '12px';
-        header.style.padding = '10px 14px';
-        header.style.borderBottom = isDark
-            ? '1px solid #383c4e'
-            : '1px solid #d8d8e8';
-        header.style.backgroundColor = isDark ? '#242736' : '#f4f4fa';
 
         const titleWrap = document.createElement('div');
-        titleWrap.style.display = 'flex';
-        titleWrap.style.flexWrap = 'wrap';
-        titleWrap.style.alignItems = 'center';
-        titleWrap.style.gap = '8px';
-        titleWrap.style.fontWeight = '600';
-        titleWrap.style.fontSize = '13px';
+        titleWrap.className = 'se-diff-title';
 
         const makeLink = (item) => {
             const a = document.createElement('a');
@@ -305,9 +277,6 @@
         vsSpan.textContent = 'vs';
         const statsSpan = document.createElement('span');
         statsSpan.className = 'se-diff-stats';
-        statsSpan.style.fontWeight = '500';
-        statsSpan.style.fontSize = '12px';
-        statsSpan.style.opacity = '0.85';
         statsSpan.textContent = 'Loading...';
 
         titleWrap.append(
@@ -322,7 +291,6 @@
         closeBtn.type = 'button';
         closeBtn.className = 'button se-diff-close-btn';
         closeBtn.textContent = 'Close';
-        closeBtn.style.cursor = 'pointer';
         closeBtn.addEventListener('click', () => {
             dialog.close();
         });
@@ -331,9 +299,6 @@
 
         const body = document.createElement('div');
         body.className = 'se-diff-body';
-        body.style.overflow = 'auto';
-        body.style.flex = '1 1 auto';
-        body.style.padding = '10px';
 
         const loadingNotice = document.createElement('p');
         loadingNotice.textContent = 'Loading submission source code...';
@@ -381,113 +346,68 @@
 
             const diffTable = document.createElement('table');
             diffTable.className = 'se-diff-table';
-            diffTable.style.width = '100%';
-            diffTable.style.borderCollapse = 'collapse';
-            diffTable.style.fontFamily =
-                "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace";
-            diffTable.style.fontSize = '12px';
-            diffTable.style.lineHeight = '1.4';
-            diffTable.style.tableLayout = 'fixed';
 
             const thead = document.createElement('thead');
             const headTr = document.createElement('tr');
-            const makeHeadCell = (text, width) => {
+            const makeHeadCell = (text, isLineNum) => {
                 const th = document.createElement('th');
                 th.textContent = text;
-                th.style.textAlign = 'left';
-                th.style.padding = '4px 8px';
-                th.style.borderBottom = isDark
-                    ? '1px solid #383c4e'
-                    : '1px solid #d0d7de';
-                th.style.backgroundColor = isDark ? '#242736' : '#f6f8fa';
-                if (width) {
-                    th.style.width = width;
+                if (isLineNum) {
+                    th.className = 'se-diff-col-ln';
                 }
                 return th;
             };
             headTr.append(
-                makeHeadCell('', '42px'),
-                makeHeadCell(`#${leftItem.submitId}`),
-                makeHeadCell('', '42px'),
-                makeHeadCell(`#${rightItem.submitId}`),
+                makeHeadCell('', true),
+                makeHeadCell(`#${leftItem.submitId}`, false),
+                makeHeadCell('', true),
+                makeHeadCell(`#${rightItem.submitId}`, false),
             );
             thead.appendChild(headTr);
             diffTable.appendChild(thead);
 
             const tbody = document.createElement('tbody');
-            const delBg = isDark ? 'rgba(248, 81, 73, 0.22)' : '#ffebe9';
-            const addBg = isDark ? 'rgba(63, 185, 80, 0.22)' : '#e6ffec';
-            const emptyBg = isDark ? '#222531' : '#f6f8fa';
-            const borderCol = isDark ? '#2e3242' : '#eaeef2';
 
             for (const row of rows) {
                 const tr = document.createElement('tr');
                 tr.className = `se-diff-row se-diff-${row.type}`;
 
+                const isDel = row.type === 'del' || row.type === 'mod';
+                const isAdd = row.type === 'add' || row.type === 'mod';
+
                 const leftLn = document.createElement('td');
-                leftLn.className = 'se-diff-ln';
+                leftLn.className = isDel
+                    ? 'se-diff-ln se-diff-ln-del'
+                    : row.leftNum === null
+                      ? 'se-diff-ln se-diff-ln-empty'
+                      : 'se-diff-ln';
                 leftLn.textContent =
                     row.leftNum !== null ? String(row.leftNum) : '';
-                leftLn.style.textAlign = 'right';
-                leftLn.style.padding = '1px 6px';
-                leftLn.style.userSelect = 'none';
-                leftLn.style.opacity = '0.55';
-                leftLn.style.borderRight = `1px solid ${borderCol}`;
-                leftLn.style.verticalAlign = 'top';
 
                 const leftCode = document.createElement('td');
-                leftCode.className =
-                    row.type === 'del' || row.type === 'mod'
-                        ? 'se-diff-del'
-                        : row.leftNum === null
-                          ? 'se-diff-empty'
-                          : 'se-diff-eq';
+                leftCode.className = isDel
+                    ? 'se-diff-del se-diff-left'
+                    : row.leftNum === null
+                      ? 'se-diff-empty se-diff-left'
+                      : 'se-diff-eq se-diff-left';
                 leftCode.textContent = row.leftText;
-                leftCode.style.whiteSpace = 'pre-wrap';
-                leftCode.style.wordBreak = 'break-all';
-                leftCode.style.padding = '1px 8px';
-                leftCode.style.borderRight = `1px solid ${borderCol}`;
-                leftCode.style.verticalAlign = 'top';
 
                 const rightLn = document.createElement('td');
-                rightLn.className = 'se-diff-ln';
+                rightLn.className = isAdd
+                    ? 'se-diff-ln se-diff-ln-add'
+                    : row.rightNum === null
+                      ? 'se-diff-ln se-diff-ln-empty'
+                      : 'se-diff-ln';
                 rightLn.textContent =
                     row.rightNum !== null ? String(row.rightNum) : '';
-                rightLn.style.textAlign = 'right';
-                rightLn.style.padding = '1px 6px';
-                rightLn.style.userSelect = 'none';
-                rightLn.style.opacity = '0.55';
-                rightLn.style.borderRight = `1px solid ${borderCol}`;
-                rightLn.style.verticalAlign = 'top';
 
                 const rightCode = document.createElement('td');
-                rightCode.className =
-                    row.type === 'add' || row.type === 'mod'
-                        ? 'se-diff-add'
-                        : row.rightNum === null
-                          ? 'se-diff-empty'
-                          : 'se-diff-eq';
+                rightCode.className = isAdd
+                    ? 'se-diff-add'
+                    : row.rightNum === null
+                      ? 'se-diff-empty'
+                      : 'se-diff-eq';
                 rightCode.textContent = row.rightText;
-                rightCode.style.whiteSpace = 'pre-wrap';
-                rightCode.style.wordBreak = 'break-all';
-                rightCode.style.padding = '1px 8px';
-                rightCode.style.verticalAlign = 'top';
-
-                if (row.type === 'del' || row.type === 'mod') {
-                    leftLn.style.backgroundColor = delBg;
-                    leftCode.style.backgroundColor = delBg;
-                } else if (row.leftNum === null) {
-                    leftLn.style.backgroundColor = emptyBg;
-                    leftCode.style.backgroundColor = emptyBg;
-                }
-
-                if (row.type === 'add' || row.type === 'mod') {
-                    rightLn.style.backgroundColor = addBg;
-                    rightCode.style.backgroundColor = addBg;
-                } else if (row.rightNum === null) {
-                    rightLn.style.backgroundColor = emptyBg;
-                    rightCode.style.backgroundColor = emptyBg;
-                }
 
                 tr.append(leftLn, leftCode, rightLn, rightCode);
                 tbody.appendChild(tr);
@@ -584,7 +504,6 @@
         compareBtn.className = 'button se-compare-btn';
         compareBtn.disabled = true;
         compareBtn.textContent = 'Compare selected (0/2)';
-        compareBtn.style.marginLeft = '4px';
 
         function updateSelectionState() {
             const selected = entries.filter((e) => e.checkbox.checked);

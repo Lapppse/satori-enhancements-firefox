@@ -156,7 +156,10 @@
                 "js/common.js",
                 "js/results-list.js"
             ],
-            "run_at": "document_end"
+            "run_at": "document_end",
+            "css": [
+                "css/results-list.css"
+            ]
         },
         {
             "matches": [

@@ -108,6 +108,8 @@
                 "*://satori.tcs.uj.edu.pl/*/ranking/*"
             ],
             "js": [
+                "js/config.js",
+                "js/common.js",
                 "js/ranking.js"
             ],
             "run_at": "document_end",

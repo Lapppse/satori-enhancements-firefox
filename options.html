@@ -147,6 +147,48 @@ int main(int argc, char **argv) {
             >
         </div>
 
+        <h2>Submit quick extensions</h2>
+        <form class="field-group">
+            <label for="submitQuickExtensions">Quick extension buttons</label>
+            <input
+                type="text"
+                id="submitQuickExtensions"
+                placeholder="c, cpp, py, asm, sql, java, rs, go"
+            />
+            <p class="hint">
+                Comma-separated file extensions shown as quick buttons on the
+                submit page (e.g. c, cpp, py, asm, sql, java, rs, go).
+            </p>
+        </form>
+
+        <h2>Features</h2>
+        <form class="feature-toggles">
+            <label class="feature-toggle">
+                <input type="checkbox" id="featureRemoveEuLogos" />
+                <span>Remove EU logos from pages</span>
+            </label>
+            <label class="feature-toggle">
+                <input type="checkbox" id="featureLastContestRedirect" />
+                <span>Redirect Satori home/news to last visited contest</span>
+            </label>
+            <label class="feature-toggle">
+                <input type="checkbox" id="featureNotifications" />
+                <span>Show desktop notifications when submission status updates</span>
+            </label>
+            <label class="feature-toggle">
+                <input type="checkbox" id="featureRankingEnhancer" />
+                <span>Enhance ranking tables (sorting, search, pinning, CSV export)</span>
+            </label>
+            <label class="feature-toggle">
+                <input type="checkbox" id="featureProblemSidebar" />
+                <span>Show recent submissions sidebar on problem pages</span>
+            </label>
+            <label class="feature-toggle">
+                <input type="checkbox" id="featureKeyboardShortcuts" />
+                <span>Enable keyboard shortcuts (Alt+Shift+C, g+c/p/s/r, ?)</span>
+            </label>
+        </form>
+
         <h2>Keep signed in</h2>
         <form class="field-group">
             <label for="keepSignedInDuration">Sign in duration</label>

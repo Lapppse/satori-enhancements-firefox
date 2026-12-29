@@ -24,3 +24,14 @@
 #contest-select-dialog h3 {
     margin: 8px 0;
 }
+
+html.se-dark-mode #contest-select-dialog {
+    background-color: #161b22;
+    color: #e6edf3;
+    border-color: #30363d;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+html.se-dark-mode #contest-select-dialog .stdlink {
+    color: #79c0ff !important;
+}

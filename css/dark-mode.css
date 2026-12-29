@@ -1,0 +1,435 @@
+/* Dark mode stylesheet for Satori Online Judge (scoped under html.se-dark-mode) */
+
+html.se-dark-mode {
+    color-scheme: dark;
+    background-color: #16181d !important;
+    color: #e2e6ee !important;
+}
+
+html.se-dark-mode body {
+    background-color: #16181d !important;
+    background-image: none !important;
+    color: #e2e6ee !important;
+}
+
+/* Main layout containers */
+html.se-dark-mode #container,
+html.se-dark-mode #container > .colmask,
+html.se-dark-mode #container > .colmask > .colmid,
+html.se-dark-mode #container > .colmask > .colmid > .colleft,
+html.se-dark-mode #container > .colmask > .colmid > .colleft > .col1,
+html.se-dark-mode #container > .colmask > .colmid > .colleft > .col2,
+html.se-dark-mode #content,
+html.se-dark-mode #footer {
+    background-color: #1c1f26 !important;
+    background-image: none !important;
+    color: #e2e6ee !important;
+    border-color: #303644 !important;
+}
+
+/* Header & navigation */
+html.se-dark-mode #header {
+    background-color: #13151a !important;
+    background-image: none !important;
+    color: #e2e6ee !important;
+    border-bottom: 1px solid #303644 !important;
+}
+
+html.se-dark-mode #header a,
+html.se-dark-mode #header a:visited {
+    color: #7cc0ff !important;
+}
+
+html.se-dark-mode #header a:hover {
+    color: #a8d5ff !important;
+}
+
+html.se-dark-mode #navigationPanel {
+    background-color: #181b21 !important;
+    background-image: none !important;
+    border-color: #303644 !important;
+    color: #d4dae6 !important;
+}
+
+html.se-dark-mode #navigationPanel ul,
+html.se-dark-mode #navigationPanel li {
+    background-color: transparent !important;
+    border-color: #2b303c !important;
+}
+
+html.se-dark-mode #navigationPanel a,
+html.se-dark-mode #navigationPanel a:visited {
+    color: #cfd6e4 !important;
+    background-color: transparent !important;
+}
+
+html.se-dark-mode #navigationPanel a:hover,
+html.se-dark-mode #navigationPanel li.active > a,
+html.se-dark-mode #navigationPanel li.selected > a {
+    background-color: #272d3a !important;
+    color: #ffffff !important;
+}
+
+html.se-dark-mode #satoriEnhancementsTCSLogo > img {
+    filter: invert(1) opacity(0.28);
+}
+
+/* Typography & links */
+html.se-dark-mode h1,
+html.se-dark-mode h2,
+html.se-dark-mode h3,
+html.se-dark-mode h4,
+html.se-dark-mode h5,
+html.se-dark-mode h6 {
+    color: #f0f3f8 !important;
+    border-color: #343b4a !important;
+}
+
+html.se-dark-mode hr {
+    border-color: #343b4a !important;
+}
+
+html.se-dark-mode a,
+html.se-dark-mode a.stdlink,
+html.se-dark-mode body .mainsphinx a {
+    color: #74b9ff !important;
+}
+
+html.se-dark-mode a:visited,
+html.se-dark-mode a.stdlink:visited,
+html.se-dark-mode body .mainsphinx a:visited {
+    color: #b197fc !important;
+}
+
+html.se-dark-mode a:hover,
+html.se-dark-mode a.stdlink:hover,
+html.se-dark-mode body .mainsphinx a:hover {
+    color: #a5d8ff !important;
+}
+
+/* Sphinx / problem statement content */
+html.se-dark-mode .mainsphinx {
+    background-color: transparent !important;
+    color: #e2e6ee !important;
+}
+
+html.se-dark-mode .mainsphinx blockquote,
+html.se-dark-mode .mainsphinx .admonition,
+html.se-dark-mode .mainsphinx .note,
+html.se-dark-mode .mainsphinx .warning {
+    background-color: #232833 !important;
+    border-color: #3a4254 !important;
+    color: #dce1eb !important;
+}
+
+html.se-dark-mode .mainsphinx table.docutils,
+html.se-dark-mode .mainsphinx table.docutils th,
+html.se-dark-mode .mainsphinx table.docutils td {
+    border-color: #384052 !important;
+    color: #e2e6ee !important;
+}
+
+html.se-dark-mode .mainsphinx table.docutils th {
+    background-color: #262c38 !important;
+}
+
+html.se-dark-mode .mainsphinx table.docutils td {
+    background-color: #1e222b !important;
+}
+
+/* Code blocks & inline code (leave .hljs theme backgrounds intact) */
+html.se-dark-mode code,
+html.se-dark-mode tt,
+html.se-dark-mode .mainsphinx tt.literal {
+    background-color: #252b37 !important;
+    color: #e6edf5 !important;
+    border-color: #384052 !important;
+}
+
+html.se-dark-mode pre:not(.hljs),
+html.se-dark-mode pre.literal-block:not(.hljs),
+html.se-dark-mode .mainsphinx pre:not(.hljs) {
+    background-color: #14171e !important;
+    color: #e4e8f0 !important;
+    border: 1px solid #323949 !important;
+}
+
+html.se-dark-mode pre.hljs,
+html.se-dark-mode pre.literal-block.hljs {
+    border: 1px solid #323949;
+}
+
+html.se-dark-mode .hljs-ln td.hljs-ln-numbers {
+    color: #8b95a7;
+}
+
+/* Copy code button */
+html.se-dark-mode .se-copy-code-btn {
+    background-color: #2a3140;
+    color: #e2e6ee;
+    border: 1px solid #434d64;
+}
+
+html.se-dark-mode .se-copy-code-btn:hover {
+    background-color: #374054;
+    color: #ffffff;
+    border-color: #5b6885;
+}
+
+html.se-dark-mode .se-copy-code-btn.se-copied {
+    background-color: #1f462c;
+    color: #a3f0ba;
+    border-color: #2f6f44;
+}
+
+/* Results & problems tables */
+html.se-dark-mode table.results {
+    background-color: #1e222a !important;
+    border-color: #353c4c !important;
+    color: #e2e6ee !important;
+}
+
+html.se-dark-mode table.results th {
+    background-color: #272d3a !important;
+    background-image: none !important;
+    color: #f0f3f8 !important;
+    border-color: #3a4254 !important;
+}
+
+html.se-dark-mode table.results td {
+    border-color: #313746 !important;
+    color: #e2e6ee !important;
+}
+
+html.se-dark-mode table.results tr:nth-child(odd) {
+    background-color: #1e222b !important;
+}
+
+html.se-dark-mode table.results tr:nth-child(even) {
+    background-color: #242934 !important;
+}
+
+html.se-dark-mode table.results tr.satoriEnhancementsEven {
+    background-color: #1e222b !important;
+}
+
+html.se-dark-mode table.results tr.satoriEnhancementsOdd {
+    background-color: #252b37 !important;
+}
+
+html.se-dark-mode table.results tbody tr:hover {
+    background-color: #2d3444 !important;
+}
+
+/* Problem status cell tints */
+html.se-dark-mode table.results td.satori-enhancements-status-ok {
+    background-color: #1b3b26 !important;
+    color: #a7f3be !important;
+}
+
+html.se-dark-mode table.results td.satori-enhancements-status-que {
+    background-color: #3f3114 !important;
+    color: #fde68a !important;
+}
+
+html.se-dark-mode table.results td.satori-enhancements-status-int {
+    background-color: #133645 !important;
+    color: #99e9f2 !important;
+}
+
+html.se-dark-mode table.results td.satori-enhancements-status-err {
+    background-color: #441d28 !important;
+    color: #fda4af !important;
+}
+
+/* Forms, inputs, selects, textareas */
+html.se-dark-mode form,
+html.se-dark-mode fieldset,
+html.se-dark-mode legend {
+    border-color: #343b4a !important;
+    color: #e2e6ee !important;
+}
+
+html.se-dark-mode input,
+html.se-dark-mode textarea,
+html.se-dark-mode select {
+    background-color: #14171d !important;
+    color: #e4e8f0 !important;
+    border: 1px solid #3c4456 !important;
+    border-radius: 3px;
+}
+
+html.se-dark-mode input::placeholder,
+html.se-dark-mode textarea::placeholder {
+    color: #8892a6 !important;
+}
+
+html.se-dark-mode input:focus,
+html.se-dark-mode textarea:focus,
+html.se-dark-mode select:focus {
+    outline: 1px solid #74b9ff;
+    border-color: #74b9ff !important;
+}
+
+html.se-dark-mode .se-drop-active {
+    outline: 2px dashed #74b9ff !important;
+    background-color: rgba(116, 185, 255, 0.1) !important;
+}
+
+/* Buttons */
+html.se-dark-mode .button,
+html.se-dark-mode a.button,
+html.se-dark-mode input[type='submit'],
+html.se-dark-mode input[type='button'],
+html.se-dark-mode
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-filter-btn
+    ) {
+    background: #2b3242 !important;
+    background-image: none !important;
+    color: #edf1f7 !important;
+    border: 1px solid #444f66 !important;
+}
+
+html.se-dark-mode .button:hover,
+html.se-dark-mode a.button:hover,
+html.se-dark-mode input[type='submit']:hover,
+html.se-dark-mode input[type='button']:hover,
+html.se-dark-mode
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-filter-btn
+    ):hover {
+    background: #374056 !important;
+    color: #ffffff !important;
+    border-color: #5b6a88 !important;
+}
+
+html.se-dark-mode .button[disabled],
+html.se-dark-mode .button[disabled]:hover,
+html.se-dark-mode
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-filter-btn
+    ):disabled,
+html.se-dark-mode input[type='submit']:disabled {
+    background: #21252f !important;
+    color: #6d768a !important;
+    border-color: #303644 !important;
+}
+
+/* Problem page results sidebar */
+html.se-dark-mode #results-sidebar {
+    background-color: #1a1d24 !important;
+    border-color: #343b4a !important;
+    color: #e2e6ee !important;
+}
+
+/* Dialogs (contest switcher, shortcuts, diff modal) */
+html.se-dark-mode dialog,
+html.se-dark-mode #contest-select-dialog,
+html.se-dark-mode #se-shortcuts-dialog,
+html.se-dark-mode #se-diff-dialog,
+html.se-dark-mode .se-diff-dialog {
+    background-color: #1e222b !important;
+    color: #e2e6ee !important;
+    border: 1px solid #3d4558 !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.se-dark-mode dialog::backdrop,
+html.se-dark-mode .se-diff-dialog::backdrop {
+    background-color: rgba(8, 10, 14, 0.72);
+}
+
+html.se-dark-mode #contest-select-dialog .stdlink {
+    color: #7cc0ff !important;
+}
+
+/* Side-by-side diff dialog styles */
+html.se-dark-mode .se-diff-dialog .se-diff-header,
+html.se-dark-mode #se-diff-dialog .se-diff-header {
+    background-color: #252b37;
+    border-color: #3a4254;
+    color: #f0f3f8;
+}
+
+html.se-dark-mode .se-diff-dialog table,
+html.se-dark-mode #se-diff-dialog table {
+    background-color: #161920;
+    border-color: #343b4a;
+    color: #e2e6ee;
+}
+
+html.se-dark-mode .se-diff-dialog th,
+html.se-dark-mode #se-diff-dialog th {
+    background-color: #252b37;
+    color: #f0f3f8;
+    border-color: #3a4254;
+}
+
+html.se-dark-mode .se-diff-dialog td,
+html.se-dark-mode #se-diff-dialog td {
+    border-color: #2c3240;
+}
+
+html.se-dark-mode .se-diff-line-num {
+    background-color: #1b1f27;
+    color: #7f899c;
+}
+
+html.se-dark-mode .se-diff-added {
+    background-color: #193824 !important;
+    color: #b7f5ca !important;
+}
+
+html.se-dark-mode .se-diff-removed {
+    background-color: #421c25 !important;
+    color: #fecdd3 !important;
+}
+
+html.se-dark-mode .se-diff-empty {
+    background-color: #1c2029 !important;
+}
+
+/* Keyboard shortcut badges & filter/summary UI */
+html.se-dark-mode kbd {
+    background-color: #282e3b;
+    color: #edf1f7;
+    border: 1px solid #454f64;
+    box-shadow: 0 1px 0 #111318;
+}
+
+html.se-dark-mode .se-filter-bar,
+html.se-dark-mode .se-problems-toolbar {
+    background-color: #1b1f27;
+    border-color: #343b4a;
+    color: #e2e6ee;
+}
+
+html.se-dark-mode .se-filter-btn.active,
+html.se-dark-mode .se-filter-btn.se-filter-active,
+html.se-dark-mode .se-filter-btn[aria-pressed='true'] {
+    background-color: #2e4a73 !important;
+    color: #ffffff !important;
+    border-color: #5b8fd9 !important;
+}
+
+html.se-dark-mode .se-solved-badge,
+html.se-dark-mode .se-group-counter {
+    background-color: #252c39;
+    color: #cfd6e4;
+    border-color: #3b4458;
+}
+
+/* Loading spinner dots */
+html.se-dark-mode div.sk-three-bounce.satoriEnhancementsSpinner > .sk-child {
+    background-color: rgba(226, 230, 238, 0.85);
+}
+
+/* Messages / error boxes on Satori */
+html.se-dark-mode .message,
+html.se-dark-mode .errorlist,
+html.se-dark-mode .notice {
+    background-color: #262c38 !important;
+    border-color: #3d4558 !important;
+    color: #f0f3f8 !important;
+}

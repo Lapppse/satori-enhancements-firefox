@@ -8,14 +8,16 @@ body {
 
 body {
     margin: 1em;
+    max-width: 760px;
 }
 
 h2 {
     font-weight: 400;
+    margin-bottom: 0.5em;
 }
 
 h2:not(:first-child) {
-    margin-top: 35px;
+    margin-top: 28px;
 }
 
 .permission-box {
@@ -44,6 +46,14 @@ h2:not(:first-child) {
     padding: 6px 12px;
     font: inherit;
     cursor: pointer;
+    border: 1px solid #8c959f;
+    border-radius: 4px;
+    background-color: #fff;
+    color: #24292f;
+}
+
+#grant-host-permission:hover {
+    background-color: #f3f4f6;
 }
 
 .image-chooser > .image-chooser-tile {
@@ -66,9 +76,52 @@ h2:not(:first-child) {
     margin: auto;
 }
 
-select {
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.style-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+select,
+input[type='text'] {
     width: 100%;
-    padding: 4px 6px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font: inherit;
+    color: #24292f;
+    background-color: #fff;
+    border: 1px solid #c5cdd4;
+    border-radius: 4px;
+}
+
+.hint {
+    margin: 4px 0 6px;
+    font-size: 0.875em;
+    color: #57606a;
+}
+
+.feature-toggles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.feature-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.feature-toggle input[type='checkbox'] {
+    margin: 0;
+    flex-shrink: 0;
 }
 
 .mainsphinx pre {
@@ -76,4 +129,55 @@ select {
     padding: 0.5em;
     overflow-x: auto;
     border-radius: 3px;
+}
+
+/* Dark mode */
+html.se-dark-mode,
+html.se-dark-mode body {
+    color: #e6edf3;
+    background-color: #0d1117;
+}
+
+html.se-dark-mode .permission-box {
+    border-color: #30363d;
+    background-color: #161b22;
+}
+
+html.se-dark-mode .permission-box.permission-missing {
+    border-color: #9e6a03;
+    background-color: #2d220a;
+    color: #f8e3a1;
+}
+
+html.se-dark-mode .permission-box.permission-granted {
+    border-color: #238636;
+    background-color: #0f2918;
+    color: #aff5b4;
+}
+
+html.se-dark-mode #grant-host-permission {
+    background-color: #21262d;
+    color: #e6edf3;
+    border-color: #30363d;
+}
+
+html.se-dark-mode #grant-host-permission:hover {
+    background-color: #30363d;
+}
+
+html.se-dark-mode select,
+html.se-dark-mode input[type='text'] {
+    color: #e6edf3;
+    background-color: #161b22;
+    border-color: #30363d;
+}
+
+html.se-dark-mode .hint {
+    color: #8b949e;
+}
+
+html.se-dark-mode .mainsphinx pre:not(.hljs) {
+    background-color: #161b22;
+    color: #e6edf3;
+    border: 1px solid #30363d;
 }

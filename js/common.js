@@ -9,6 +9,35 @@
         root.SatoriConfig ||
         (typeof require === 'function' ? require('./config.js') : null);
 
+    function getExtBrowser() {
+        if (typeof browser !== 'undefined' && browser) {
+            return browser;
+        }
+        return root.browser || null;
+    }
+
+    async function getSettings(defaults) {
+        const base = Object.assign(
+            {},
+            defaults || (config ? config.DEFAULT_SETTINGS : {}),
+        );
+        try {
+            const extBrowser = getExtBrowser();
+            const storage =
+                extBrowser &&
+                extBrowser.storage &&
+                (extBrowser.storage.sync || extBrowser.storage.local);
+            if (!storage || typeof storage.get !== 'function') {
+                return base;
+            }
+            const stored = await storage.get(base);
+            return Object.assign({}, base, stored || {});
+        } catch (error) {
+            console.error('Failed to read settings:', error);
+            return base;
+        }
+    }
+
     function getContestID(url) {
         if (typeof url !== 'string') {
             return null;
@@ -181,7 +210,7 @@
     }
 
     const common = Object.freeze({
-        
+        getSettings,
         getContestID,
         getContestAndProblemID,
         isSafeSatoriHref,

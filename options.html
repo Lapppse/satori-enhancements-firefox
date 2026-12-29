@@ -17,14 +17,31 @@
             </button>
         </div>
 
+        <h2>Theme</h2>
+        <form class="field-group">
+            <label for="themeMode">Theme mode</label>
+            <select id="themeMode">
+                <option value="system">System (follow browser)</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+            </select>
+        </form>
+
         <h2>Primary logo</h2>
         <form class="image-chooser">
             <div class="image-chooser-tile">
                 <label>
                     <div class="image-chooser-content">
-                        <img src="images/satori_banner.png" alt="Satori Premium logo" />
+                        <img
+                            src="images/satori_banner.png"
+                            alt="Satori Premium logo"
+                        />
                     </div>
-                    <input type="radio" name="primary-logo-chooser" value="satoriPremium" />
+                    <input
+                        type="radio"
+                        name="primary-logo-chooser"
+                        value="satoriPremium"
+                    />
                 </label>
             </div>
             <div class="image-chooser-tile">
@@ -32,15 +49,26 @@
                     <div class="image-chooser-content">
                         <img src="images/tcslogo.svg" alt="TCS logo" />
                     </div>
-                    <input type="radio" name="primary-logo-chooser" value="tcs" />
+                    <input
+                        type="radio"
+                        name="primary-logo-chooser"
+                        value="tcs"
+                    />
                 </label>
             </div>
             <div class="image-chooser-tile">
                 <label>
                     <div class="image-chooser-content">
-                        <img src="images/alttcslogo.png" alt="Alternative TCS logo" />
+                        <img
+                            src="images/alttcslogo.png"
+                            alt="Alternative TCS logo"
+                        />
                     </div>
-                    <input type="radio" name="primary-logo-chooser" value="alternative" />
+                    <input
+                        type="radio"
+                        name="primary-logo-chooser"
+                        value="alternative"
+                    />
                 </label>
             </div>
         </form>
@@ -50,7 +78,11 @@
             <div class="image-chooser-tile">
                 <label>
                     <div class="image-chooser-content">None</div>
-                    <input type="radio" name="secondary-logo-chooser" value="none" />
+                    <input
+                        type="radio"
+                        name="secondary-logo-chooser"
+                        value="none"
+                    />
                 </label>
             </div>
             <div class="image-chooser-tile">
@@ -58,25 +90,46 @@
                     <div class="image-chooser-content">
                         <img src="images/tcslogo.svg" alt="TCS logo" />
                     </div>
-                    <input type="radio" name="secondary-logo-chooser" value="tcs" />
+                    <input
+                        type="radio"
+                        name="secondary-logo-chooser"
+                        value="tcs"
+                    />
                 </label>
             </div>
             <div class="image-chooser-tile">
                 <label>
                     <div class="image-chooser-content">
-                        <img src="images/alttcslogo.png" alt="Alternative TCS logo" />
+                        <img
+                            src="images/alttcslogo.png"
+                            alt="Alternative TCS logo"
+                        />
                     </div>
-                    <input type="radio" name="secondary-logo-chooser" value="alternative" />
+                    <input
+                        type="radio"
+                        name="secondary-logo-chooser"
+                        value="alternative"
+                    />
                 </label>
             </div>
         </form>
 
         <h2>Syntax highlighter style</h2>
-        <form>
-            <select id="hjsstyle">
-                <option value="none">None (disable highlighter)</option>
-            </select>
+        <form class="style-grid">
+            <div class="field-group">
+                <label for="hjsstyle">Light theme style</label>
+                <select id="hjsstyle">
+                    <option value="none">None (disable highlighter)</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="hjsstyle-dark">Dark theme style</label>
+                <select id="hjsstyle-dark">
+                    <option value="none">None (disable highlighter)</option>
+                </select>
+            </div>
         </form>
+        <p id="syntax-preview-mode" class="hint"></p>
         <div class="mainsphinx">
             <pre id="syntax-highlighter-example" class="lang-cpp">
 #include &lt;bits/stdc++.h&gt;
@@ -90,11 +143,13 @@ int main(int argc, char **argv) {
     std::cout &lt;&lt; "Hello world!" &lt;&lt; (4e2 + 0xFF) * -1l &lt;&lt; '\n';
 
     return 0b1110 /* 14 */;
-}</pre>
+}</pre
+            >
         </div>
 
         <h2>Keep signed in</h2>
-        <form>
+        <form class="field-group">
+            <label for="keepSignedInDuration">Sign in duration</label>
             <select id="keepSignedInDuration">
                 <option value="none">Disable</option>
                 <option value="1">1 day</option>

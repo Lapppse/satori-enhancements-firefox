@@ -1,19 +1,56 @@
 (function () {
     'use strict';
 
-    const {
-        SATORI_HOST,
-        CHOSEN_LOGO_PRIMARY_KEY,
-        CHOSEN_LOGO_SECONDARY_KEY,
-        HIGHLIGHT_JS_STYLE_KEY,
-        KEEP_SIGNED_IN_DURATION_KEY,
-        DEFAULT_SETTINGS,
-        HIGHLIGHT_JS_STYLES,
-    } = globalThis.SatoriConfig;
+    const cfg = globalThis.SatoriConfig || {};
+    const SATORI_HOST = cfg.SATORI_HOST || 'satori.tcs.uj.edu.pl';
+    const CHOSEN_LOGO_PRIMARY_KEY =
+        cfg.CHOSEN_LOGO_PRIMARY_KEY || 'chosenLogo_primary';
+    const CHOSEN_LOGO_SECONDARY_KEY =
+        cfg.CHOSEN_LOGO_SECONDARY_KEY || 'chosenLogo_secondary';
+    const HIGHLIGHT_JS_STYLE_KEY =
+        cfg.HIGHLIGHT_JS_STYLE_KEY || 'highlightJsStyle';
+    const HIGHLIGHT_JS_STYLE_DARK_KEY =
+        cfg.HIGHLIGHT_JS_STYLE_DARK_KEY || 'highlightJsStyleDark';
+    const KEEP_SIGNED_IN_DURATION_KEY =
+        cfg.KEEP_SIGNED_IN_DURATION_KEY || 'keepSignedInDuration';
+    const THEME_MODE_KEY = cfg.THEME_MODE_KEY || 'themeMode';
+    const SUBMIT_QUICK_EXTENSIONS_KEY =
+        cfg.SUBMIT_QUICK_EXTENSIONS_KEY || 'submitQuickExtensions';
+    const FEATURE_REMOVE_EU_LOGOS_KEY =
+        cfg.FEATURE_REMOVE_EU_LOGOS_KEY || 'featureRemoveEuLogos';
+    const FEATURE_LAST_CONTEST_REDIRECT_KEY =
+        cfg.FEATURE_LAST_CONTEST_REDIRECT_KEY || 'featureLastContestRedirect';
+    const FEATURE_NOTIFICATIONS_KEY =
+        cfg.FEATURE_NOTIFICATIONS_KEY || 'featureNotifications';
+    const FEATURE_RANKING_ENHANCER_KEY =
+        cfg.FEATURE_RANKING_ENHANCER_KEY || 'featureRankingEnhancer';
+    const FEATURE_PROBLEM_SIDEBAR_KEY =
+        cfg.FEATURE_PROBLEM_SIDEBAR_KEY || 'featureProblemSidebar';
+    const FEATURE_KEYBOARD_SHORTCUTS_KEY =
+        cfg.FEATURE_KEYBOARD_SHORTCUTS_KEY || 'featureKeyboardShortcuts';
+    const HIGHLIGHT_JS_STYLES = cfg.HIGHLIGHT_JS_STYLES || [];
+
+    const SETTINGS_DEFAULTS = {
+        [CHOSEN_LOGO_PRIMARY_KEY]: 'satoriPremium',
+        [CHOSEN_LOGO_SECONDARY_KEY]: 'tcs',
+        [HIGHLIGHT_JS_STYLE_KEY]: 'atom-one-light',
+        [HIGHLIGHT_JS_STYLE_DARK_KEY]: 'atom-one-dark',
+        [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
+        [THEME_MODE_KEY]: 'system',
+        [SUBMIT_QUICK_EXTENSIONS_KEY]: 'c, cpp, py, asm, sql, java, rs, go',
+        [FEATURE_REMOVE_EU_LOGOS_KEY]: true,
+        [FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
+        [FEATURE_NOTIFICATIONS_KEY]: true,
+        [FEATURE_RANKING_ENHANCER_KEY]: true,
+        [FEATURE_PROBLEM_SIDEBAR_KEY]: true,
+        [FEATURE_KEYBOARD_SHORTCUTS_KEY]: true,
+        ...(cfg.DEFAULT_SETTINGS || {}),
+    };
 
     const highlighter = globalThis.SatoriHighlighter;
     const storage = browser.storage.sync || browser.storage.local;
     const VALID_STYLES = new Set(HIGHLIGHT_JS_STYLES);
+    const VALID_THEME_MODES = new Set(['system', 'light', 'dark']);
     const HOST_PERMISSION = { origins: [`*://${SATORI_HOST}/*`] };
 
     const LOGO_KEYS = {
@@ -21,7 +58,20 @@
         secondary: CHOSEN_LOGO_SECONDARY_KEY,
     };
 
+    const FEATURE_TOGGLES = [
+        { id: 'featureRemoveEuLogos', key: FEATURE_REMOVE_EU_LOGOS_KEY },
+        {
+            id: 'featureLastContestRedirect',
+            key: FEATURE_LAST_CONTEST_REDIRECT_KEY,
+        },
+        { id: 'featureNotifications', key: FEATURE_NOTIFICATIONS_KEY },
+        { id: 'featureRankingEnhancer', key: FEATURE_RANKING_ENHANCER_KEY },
+        { id: 'featureProblemSidebar', key: FEATURE_PROBLEM_SIDEBAR_KEY },
+        { id: 'featureKeyboardShortcuts', key: FEATURE_KEYBOARD_SHORTCUTS_KEY },
+    ];
+
     function init() {
+        const themeModeSelect = document.getElementById('themeMode');
         const logoChoosers = {
             primary: Array.from(
                 document.querySelectorAll('input[name="primary-logo-chooser"]'),
@@ -33,8 +83,13 @@
             ),
         };
         const styleSelect = document.getElementById('hjsstyle');
+        const darkStyleSelect = document.getElementById('hjsstyle-dark');
+        const previewModeLabel = document.getElementById('syntax-preview-mode');
         const sampleBlock = document.getElementById(
             'syntax-highlighter-example',
+        );
+        const submitQuickExtensionsInput = document.getElementById(
+            'submitQuickExtensions',
         );
         const signedInDurationSelect = document.getElementById(
             'keepSignedInDuration',
@@ -46,11 +101,32 @@
         const grantPermissionButton = document.getElementById(
             'grant-host-permission',
         );
+        const featureInputs = FEATURE_TOGGLES.map(({ id, key }) => ({
+            key,
+            input: document.getElementById(id),
+        })).filter(({ input }) => input !== null);
 
         const originalSampleCode = sampleBlock ? sampleBlock.textContent : '';
+        const darkMediaQuery =
+            typeof window.matchMedia === 'function'
+                ? window.matchMedia('(prefers-color-scheme: dark)')
+                : null;
 
-        function populateHighlightJsStyles() {
-            if (!styleSelect) {
+        let extensionsSaveTimer = null;
+
+        function isDarkModeActive() {
+            const mode = themeModeSelect ? themeModeSelect.value : 'system';
+            if (mode === 'dark') {
+                return true;
+            }
+            if (mode === 'light') {
+                return false;
+            }
+            return Boolean(darkMediaQuery && darkMediaQuery.matches);
+        }
+
+        function populateStyleSelect(selectEl) {
+            if (!selectEl) {
                 return;
             }
             const fragment = document.createDocumentFragment();
@@ -60,19 +136,32 @@
                 option.textContent = style;
                 fragment.appendChild(option);
             }
-            styleSelect.appendChild(fragment);
+            selectEl.appendChild(fragment);
         }
 
         function refreshHighlighterPreview() {
-            if (!styleSelect || !sampleBlock) {
+            if (!sampleBlock) {
                 return;
             }
-            const selectedStyle = styleSelect.value;
+            const darkActive = isDarkModeActive();
+            const activeSelect = darkActive ? darkStyleSelect : styleSelect;
+            if (!activeSelect) {
+                return;
+            }
+
+            const selectedStyle = activeSelect.value;
             const prevLinks = Array.from(
                 document.head.querySelectorAll(
                     'link[data-hljs-preview="true"]',
                 ),
             );
+
+            if (previewModeLabel) {
+                const modeText = darkActive ? 'dark' : 'light';
+                const styleText =
+                    selectedStyle === 'none' ? 'disabled' : selectedStyle;
+                previewModeLabel.textContent = `Previewing ${modeText} theme style (${styleText}).`;
+            }
 
             if (selectedStyle === 'none') {
                 for (const link of prevLinks) {
@@ -83,11 +172,14 @@
                 return;
             }
 
+            const fallbackStyle = darkActive
+                ? SETTINGS_DEFAULTS[HIGHLIGHT_JS_STYLE_DARK_KEY]
+                : SETTINGS_DEFAULTS[HIGHLIGHT_JS_STYLE_KEY];
             const style = VALID_STYLES.has(selectedStyle)
                 ? selectedStyle
-                : DEFAULT_SETTINGS[HIGHLIGHT_JS_STYLE_KEY];
+                : fallbackStyle;
 
-            if (!sampleBlock.classList.contains('hljs')) {
+            if (!sampleBlock.classList.contains('hljs') && highlighter) {
                 sampleBlock.textContent = originalSampleCode;
                 highlighter.highlightElement(sampleBlock, 'cpp');
             }
@@ -115,6 +207,29 @@
             document.head.appendChild(newLink);
         }
 
+        function applyTheme() {
+            const darkActive = isDarkModeActive();
+            document.documentElement.classList.toggle(
+                'se-dark-mode',
+                darkActive,
+            );
+            refreshHighlighterPreview();
+        }
+
+        function saveThemeMode() {
+            if (!themeModeSelect) {
+                return;
+            }
+            const value = VALID_THEME_MODES.has(themeModeSelect.value)
+                ? themeModeSelect.value
+                : SETTINGS_DEFAULTS[THEME_MODE_KEY];
+            storage
+                .set({
+                    [THEME_MODE_KEY]: value,
+                })
+                .catch(console.error);
+        }
+
         function saveLogo(chooserName) {
             const checked = logoChoosers[chooserName].find(
                 (input) => input.checked,
@@ -129,17 +244,29 @@
                 .catch(console.error);
         }
 
-        function saveStyle() {
-            if (!styleSelect) {
+        function saveStyle(selectEl, storageKey) {
+            if (!selectEl) {
                 return;
             }
-            const value = styleSelect.value;
+            const value = selectEl.value;
             if (value !== 'none' && !VALID_STYLES.has(value)) {
                 return;
             }
             storage
                 .set({
-                    [HIGHLIGHT_JS_STYLE_KEY]: value,
+                    [storageKey]: value,
+                })
+                .catch(console.error);
+        }
+
+        function saveSubmitQuickExtensions() {
+            if (!submitQuickExtensionsInput) {
+                return;
+            }
+            storage
+                .set({
+                    [SUBMIT_QUICK_EXTENSIONS_KEY]:
+                        submitQuickExtensionsInput.value.trim(),
                 })
                 .catch(console.error);
         }
@@ -156,26 +283,58 @@
         }
 
         async function restoreOptions() {
-            const items = await storage.get(DEFAULT_SETTINGS);
+            const items = await storage.get(SETTINGS_DEFAULTS);
+
+            if (themeModeSelect) {
+                const savedTheme = items[THEME_MODE_KEY];
+                themeModeSelect.value = VALID_THEME_MODES.has(savedTheme)
+                    ? savedTheme
+                    : SETTINGS_DEFAULTS[THEME_MODE_KEY];
+            }
+
             for (const chooserName of Object.keys(logoChoosers)) {
                 const savedValue = items[LOGO_KEYS[chooserName]];
                 for (const input of logoChoosers[chooserName]) {
                     input.checked = input.value === savedValue;
                 }
             }
+
             if (styleSelect) {
                 const savedStyle = items[HIGHLIGHT_JS_STYLE_KEY];
                 styleSelect.value =
                     savedStyle === 'none' || VALID_STYLES.has(savedStyle)
                         ? savedStyle
-                        : DEFAULT_SETTINGS[HIGHLIGHT_JS_STYLE_KEY];
+                        : SETTINGS_DEFAULTS[HIGHLIGHT_JS_STYLE_KEY];
             }
+
+            if (darkStyleSelect) {
+                const savedDarkStyle = items[HIGHLIGHT_JS_STYLE_DARK_KEY];
+                darkStyleSelect.value =
+                    savedDarkStyle === 'none' ||
+                    VALID_STYLES.has(savedDarkStyle)
+                        ? savedDarkStyle
+                        : SETTINGS_DEFAULTS[HIGHLIGHT_JS_STYLE_DARK_KEY];
+            }
+
+            if (submitQuickExtensionsInput) {
+                const savedExts = items[SUBMIT_QUICK_EXTENSIONS_KEY];
+                submitQuickExtensionsInput.value =
+                    typeof savedExts === 'string'
+                        ? savedExts
+                        : SETTINGS_DEFAULTS[SUBMIT_QUICK_EXTENSIONS_KEY];
+            }
+
+            for (const { key, input } of featureInputs) {
+                input.checked = items[key] !== false;
+            }
+
             if (signedInDurationSelect) {
                 signedInDurationSelect.value =
                     items[KEEP_SIGNED_IN_DURATION_KEY] ??
-                    DEFAULT_SETTINGS[KEEP_SIGNED_IN_DURATION_KEY];
+                    SETTINGS_DEFAULTS[KEEP_SIGNED_IN_DURATION_KEY];
             }
-            refreshHighlighterPreview();
+
+            applyTheme();
         }
 
         function renderPermissionState(granted, extraNote) {
@@ -238,6 +397,36 @@
             }
         }
 
+        if (themeModeSelect) {
+            themeModeSelect.addEventListener('change', () => {
+                applyTheme();
+                saveThemeMode();
+            });
+        }
+
+        if (darkMediaQuery) {
+            darkMediaQuery.addEventListener('change', () => {
+                if (!themeModeSelect || themeModeSelect.value === 'system') {
+                    applyTheme();
+                }
+            });
+        }
+
+        if (browser.storage && browser.storage.onChanged) {
+            browser.storage.onChanged.addListener((changes) => {
+                if (THEME_MODE_KEY in changes && themeModeSelect) {
+                    const nextTheme = changes[THEME_MODE_KEY].newValue;
+                    if (
+                        VALID_THEME_MODES.has(nextTheme) &&
+                        themeModeSelect.value !== nextTheme
+                    ) {
+                        themeModeSelect.value = nextTheme;
+                        applyTheme();
+                    }
+                }
+            });
+        }
+
         for (const chooserName of Object.keys(logoChoosers)) {
             for (const input of logoChoosers[chooserName]) {
                 input.addEventListener('change', () => saveLogo(chooserName));
@@ -247,7 +436,38 @@
         if (styleSelect) {
             styleSelect.addEventListener('change', () => {
                 refreshHighlighterPreview();
-                saveStyle();
+                saveStyle(styleSelect, HIGHLIGHT_JS_STYLE_KEY);
+            });
+        }
+
+        if (darkStyleSelect) {
+            darkStyleSelect.addEventListener('change', () => {
+                refreshHighlighterPreview();
+                saveStyle(darkStyleSelect, HIGHLIGHT_JS_STYLE_DARK_KEY);
+            });
+        }
+
+        if (submitQuickExtensionsInput) {
+            submitQuickExtensionsInput.addEventListener('change', () => {
+                clearTimeout(extensionsSaveTimer);
+                saveSubmitQuickExtensions();
+            });
+            submitQuickExtensionsInput.addEventListener('input', () => {
+                clearTimeout(extensionsSaveTimer);
+                extensionsSaveTimer = setTimeout(
+                    saveSubmitQuickExtensions,
+                    300,
+                );
+            });
+        }
+
+        for (const { key, input } of featureInputs) {
+            input.addEventListener('change', () => {
+                storage
+                    .set({
+                        [key]: input.checked,
+                    })
+                    .catch(console.error);
             });
         }
 
@@ -258,7 +478,8 @@
             );
         }
 
-        populateHighlightJsStyles();
+        populateStyleSelect(styleSelect);
+        populateStyleSelect(darkStyleSelect);
         restoreOptions().catch(console.error);
         refreshPermissionState();
     }

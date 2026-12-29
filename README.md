@@ -1,29 +1,110 @@
 # Satori Enhancements (Firefox Edition)
 
-A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** fork and rewrite of [m4tx/satori-enhancements](https://github.com/m4tx/satori-enhancements) for Jagiellonian University's [Satori Online Judge](https://satori.tcs.uj.edu.pl).
+A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fork and rewrite of [m4tx/satori-enhancements](https://github.com/m4tx/satori-enhancements) for Jagiellonian University's [Satori Online Judge](https://satori.tcs.uj.edu.pl).
 
 ## Highlights
 
 - **Zero dependencies & no build step**: No jQuery, DataTables, highlight.js, `browser-polyfill.js`, Gulp, Sass, or Node build pipeline — load this repository directly into Firefox.
 - **Native Firefox MV3 APIs**: Uses Firefox's native Promise-based `browser.*` APIs, `background.scripts` event page, `declarativeNetRequest` session rules, `scripting.insertCSS`, `storage`, `cookies`, and `notifications`.
-- **Privacy-first**: Declares `data_collection_permissions.required: ["none"]`, makes zero external network requests, and leaves Private Browsing cookies untouched.
+- **Privacy-first**: Declares `data_collection_permissions.required: ["none"]` (for AMO / Firefox 140+), makes zero external network requests, and leaves Private Browsing cookies untouched.
+- **Minimum Firefox version**: Firefox **128.0+** (`browser_specific_settings.gecko.strict_min_version`, with `data_collection_permissions` included for AMO / Firefox 140+).
 
-## Features (v1.0.0)
+## Releases & Features
 
-- **General**: UI cleanup, custom primary/secondary logos, form `tabindex` ordering, last-contest auto-redirect, and optional `satori_token` cookie extension.
-- **Contests & Problems**: Inline contest selector popup, direct Results links, status highlighting with local caching, and problem hiding.
-- **Submit**: Direct code textarea submission and automatic redirect to latest results.
-- **Results**: Pending submission auto-refresh, desktop notifications, and built-in Vanilla JS syntax highlighter with 18 bundled themes.
-- **Ranking**: Native sortable/searchable sticky ranking table with Satori score parsing and Polish locale collation.
+- **v1.0.0 — Zero-Dependency Firefox MV3 Rewrite**
+  - Clean Vanilla JS rewrite of all content scripts, options page, MV3 event page, native sticky-column ranking table, and built-in syntax highlighter with 18 bundled color themes (`css/hjsstyles/*.css`).
+  - Inline contest selector popup, direct problem **Results** links, status highlighting with local caching, problem hiding, direct code paste submission, last-contest auto-redirect, and optional `satori_token` cookie extension (skipping Private Browsing containers).
+- **v1.1.0 — Dark Mode, Toolbar Popup, Clickable Notifications & Keyboard Shortcuts**
+  - Full Satori **Dark Mode** (`System` / `Light` / `Dark`) reacting live to OS theme and settings changes, plus separate light and dark syntax highlighter themes (`highlightJsStyle` & `highlightJsStyleDark`) with live theme-aware preview in Options.
+  - **Toolbar Popup** (`popup.html`) with MV3 host permission banner & one-click grant button, quick theme toggle, **Quick Contest Switcher**, **Recent Submissions** list with status badges, and **Options** shortcut.
+  - **Clickable desktop notifications** focusing the submission tab (or reopening it if closed) when a `QUE` submission finishes.
+  - Granular **per-feature toggles** in Options (EU logo removal, last-contest redirect, desktop notifications, ranking enhancer, problem sidebar, keyboard shortcuts) and configurable submit quick extensions.
+  - **Keyboard shortcuts** (ignored inside editable fields): `Alt+Shift+C` or `g` → `c` (contest switcher), `g` → `p` / `s` / `r` (Problems / Submit / Results), and `?` (accessible shortcuts help dialog).
+  - Lowered minimum supported Firefox version to **128.0+**.
+- **v1.2.0 — Submit Editor, Results Copy/Resubmit/Diff & Problems UX**
+  - **Submit**: drag-and-drop file upload, paste language auto-detection (`.cpp`, `.py`, `.java`, `.rs`, `.go`, `.sql`, `.asm`), per-contest remembered filename, configurable quick-extension buttons, monospace editor with `Tab` / `Shift+Tab` 4-space indentation, `Ctrl/Cmd+Enter` submit, and `sessionStorage` draft auto-save/restore.
+  - **Results**: one-click **Copy** buttons for raw source code, **Edit & resubmit** button pre-filling the Submit form, dynamic tab title (`[QUE]` → `[<STATUS>]`), and capped polling backoff.
+  - **Results list**: **side-by-side LCS submission diff** modal comparing any two submissions line-by-line.
+  - **Problem & Problems list**: one-click sample input/output **Copy** buttons, auto-refreshing `#results-sidebar` while any row is `QUE`, quick status filter bar (`All`, `Unsolved`, `Solved`, `Attempted`), Polish diacritic-insensitive problem search (`ł`/`Ł`), and overall + per-group solved counters.
+- **v1.3.0 — Ranking Enhancements**
+  - **Self-row highlight & "Jump to me"** button detecting the logged-in user and smoothly scrolling to + flashing their row.
+  - **Pin favorite/friend rows** (`★` / `☆`) persisted per ranking page, keeping pinned rows grouped at the top while respecting the active sort order.
+  - **Remembered sort column & direction** per ranking page, full dark mode styling, and one-click **Export CSV** (RFC-4180) of currently visible filtered & sorted rows.
 
 ## Loading Temporarily in Firefox
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…** and select `manifest.json` at the root of this repository.
-3. Grant host permission for `*://satori.tcs.uj.edu.pl/*` if prompted.
+Because there is no build step, you can load this repository directly into Firefox:
+
+1. Open `about:debugging#/runtime/this-firefox` in Firefox (version 128 or newer).
+2. Click **Load Temporary Add-on…**.
+3. Navigate to this repository and select `manifest.json`.
+4. Grant host permission for `*://satori.tcs.uj.edu.pl/*` if prompted (see below).
+
+## Granting Host Permission in Firefox MV3
+
+In Firefox Manifest V3, host permissions (`*://satori.tcs.uj.edu.pl/*`) are not always granted automatically upon installation. If Satori Enhancements does not appear active on `satori.tcs.uj.edu.pl`, grant site access using any of these methods:
+
+1. **Via the Toolbar Popup or Options Page**
+   - Click the **Satori Enhancements** toolbar icon (or open **Options**) and click the **Grant Satori access** button in the permission banner.
+2. **Via `about:addons`**
+   - Open `about:addons` → **Extensions** → **Satori Enhancements** → **Permissions**.
+   - Enable **Access your data for sites in the satori.tcs.uj.edu.pl domain**.
+3. **Via the Firefox Toolbar**
+   - Visit `https://satori.tcs.uj.edu.pl`, click the **Extensions** (puzzle piece) button in the toolbar, click the gear icon next to **Satori Enhancements**, and select **Always Allow on satori.tcs.uj.edu.pl**.
 
 ## Packaging as `.xpi`
 
+Since no bundling or compilation is required, packaging the extension is just zipping the runtime files with `manifest.json` at the root of the archive:
+
 ```bash
-zip -r satori-enhancements-firefox.xpi manifest.json options.html css icons images js
+zip -r satori-enhancements-firefox.xpi manifest.json options.html popup.html css icons images js
 ```
+
+Notes for installing the `.xpi`:
+- **Standard Firefox Release** requires `.xpi` packages to be signed by Mozilla (via [AMO](https://addons.mozilla.org/developers/) or `web-ext sign` for unlisted self-distribution).
+- **Firefox Developer Edition / Nightly / ESR** can install unsigned `.xpi` files when `xpinstall.signatures.required` is set to `false` in `about:config`.
+
+## Directory Structure
+
+```text
+.
+├── manifest.json          # Firefox MV3 manifest (strict_min_version 128.0)
+├── options.html           # Extension preferences, feature toggles & host permission UI
+├── popup.html             # Toolbar popup (theme toggle, contests, recent submissions)
+├── LICENSE                # MIT License
+├── README.md              # This file
+├── css/                   # Page stylesheets, dark mode, popup & 18 syntax themes (hjsstyles/)
+│   ├── contest.css
+│   ├── dark-mode.css
+│   ├── general.css
+│   ├── options.css
+│   ├── popup.css
+│   ├── problem.css
+│   ├── problems.css
+│   ├── ranking.css
+│   ├── results.css
+│   ├── submit.css
+│   └── hjsstyles/         # 18 bundled syntax highlighter color themes
+├── icons/                 # Extension toolbar/store icons (16, 48, 128 px)
+├── images/                # Bundled Satori/TCS logo assets
+└── js/                    # Pure Vanilla JS background, popup & content scripts
+    ├── background.js      # MV3 event page (redirects, cookies, clickable notifications, dark CSS)
+    ├── common.js          # Shared settings, URL/HTML parsing, clipboard & submission history helpers
+    ├── config.js          # Shared constants, feature keys & default settings
+    ├── contest-select.js  # Joined contest list tracking
+    ├── contest.js         # Contest navigation & popup selector
+    ├── general.js         # Dark mode wiring, logos, tab-order & keyboard shortcuts
+    ├── highlighter.js     # Zero-dependency syntax highlighter
+    ├── options.js         # Options page logic, feature toggles & host permission grant button
+    ├── popup.js           # Toolbar popup controller
+    ├── problem.js         # Sample copy buttons & auto-refreshing results sidebar
+    ├── problems.js        # Problem statuses, status filter bar, solved counters & hiding
+    ├── ranking.js         # Sortable/searchable sticky ranking table, pinning, jump-to-me & CSV export
+    ├── results-list.js    # Results list links & side-by-side submission diff viewer
+    ├── results.js         # Live auto-refresh, dynamic title, copy, edit & resubmit, syntax highlighting
+    └── submit.js          # Drag-drop, auto-detect, Tab/drafts, quick extensions & submission redirect
+```
+
+## Attribution & License
+
+Forked from [m4tx/satori-enhancements](https://github.com/m4tx/satori-enhancements) (upstream history preserved on `master`) and rewritten as a standalone Firefox Manifest V3 add-on. Licensed under the [MIT License](LICENSE).

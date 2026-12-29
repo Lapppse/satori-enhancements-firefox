@@ -74,6 +74,13 @@
             }
         });
 
+        document.addEventListener('se:open-contest-dialog', (event) => {
+            event.preventDefault();
+            if (!dialog.open) {
+                dialog.show();
+            }
+        });
+
         link.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();

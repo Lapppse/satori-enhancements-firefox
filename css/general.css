@@ -26,3 +26,138 @@ body .mainsphinx a:visited {
     color: #eee;
     cursor: default;
 }
+
+/* Copy code button inside code blocks */
+.se-code-block-wrapper {
+    position: relative;
+}
+
+pre.literal-block[data-se-copy-attached='1'] {
+    position: relative;
+}
+
+.se-copy-code-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    padding: 3px 8px;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #24292f;
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 1px solid #c5cdd4;
+    border-radius: 3px;
+    cursor: pointer;
+    opacity: 0.78;
+    transition:
+        opacity 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.se-copy-code-btn:hover,
+.se-copy-code-btn:focus-visible {
+    opacity: 1;
+    background-color: #ffffff;
+}
+
+/* Keyboard shortcuts help dialog */
+#se-shortcuts-dialog {
+    padding: 16px 20px;
+    border: 1px solid #c5cdd4;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    background-color: #ffffff;
+    color: #24292f;
+    max-width: 440px;
+    width: calc(100% - 32px);
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+#se-shortcuts-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+#se-shortcuts-dialog .se-shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+#se-shortcuts-dialog h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#se-shortcuts-dialog .se-shortcuts-close {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    padding: 2px 6px;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+#se-shortcuts-dialog .se-shortcuts-close:hover {
+    background-color: rgba(0, 0, 0, 0.08);
+}
+
+#se-shortcuts-dialog .se-shortcuts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+#se-shortcuts-dialog .se-shortcuts-table tr {
+    border-top: 1px solid #e1e4e8;
+}
+
+#se-shortcuts-dialog .se-shortcuts-table td {
+    padding: 6px 4px;
+    vertical-align: middle;
+}
+
+#se-shortcuts-dialog .se-shortcuts-table td:first-child {
+    white-space: nowrap;
+    padding-right: 16px;
+}
+
+#se-shortcuts-dialog kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.2;
+    color: #24292f;
+    background-color: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 4px;
+    box-shadow: inset 0 -1px 0 #d0d7de;
+}
+
+html.se-dark-mode #se-shortcuts-dialog {
+    background-color: #161b22;
+    color: #e6edf3;
+    border-color: #30363d;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+}
+
+html.se-dark-mode #se-shortcuts-dialog .se-shortcuts-close:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+html.se-dark-mode #se-shortcuts-dialog .se-shortcuts-table tr {
+    border-top-color: #30363d;
+}
+
+html.se-dark-mode #se-shortcuts-dialog kbd {
+    color: #e6edf3;
+    background-color: #21262d;
+    border-color: #30363d;
+    box-shadow: inset 0 -1px 0 #30363d;
+}

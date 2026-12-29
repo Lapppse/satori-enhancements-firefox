@@ -8,6 +8,8 @@
     }
 
     const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
+    const FEATURE_PROBLEM_SIDEBAR_KEY =
+        config.FEATURE_PROBLEM_SIDEBAR_KEY || 'featureProblemSidebar';
     const {
         getContestAndProblemID,
         parseHtmlDocument,
@@ -26,6 +28,68 @@
             : SATORI_URL_HTTPS;
     const resultsUrl = `${satoriBaseUrl}contest/${contestID}/results?results_filter_problem=${problemID}`;
 
+    const SIDEBAR_POLL_INTERVAL_MS = 5000;
+    const SIDEBAR_MAX_POLL_MS = 15 * 60 * 1000;
+
+    async function getSettingsSafe() {
+        if (typeof common.getSettings === 'function') {
+            return common.getSettings();
+        }
+        const storage = browser.storage.sync || browser.storage.local;
+        try {
+            return await storage.get({ [FEATURE_PROBLEM_SIDEBAR_KEY]: true });
+        } catch {
+            return { [FEATURE_PROBLEM_SIDEBAR_KEY]: true };
+        }
+    }
+
+    function attachSampleCopyButtons() {
+        const blocks = document.querySelectorAll('#content pre.literal-block');
+        for (const block of blocks) {
+            if (!block.dataset.seRawCode) {
+                block.dataset.seRawCode = block.textContent;
+            }
+        }
+        if (typeof common.addCopyButtonsToCodeBlocks === 'function') {
+            common.addCopyButtonsToCodeBlocks(
+                document,
+                '#content pre.literal-block',
+            );
+            return;
+        }
+
+        // Local fallback if shared helper is unavailable
+        for (const block of blocks) {
+            if (block.dataset.seCopyAttached === '1') {
+                continue;
+            }
+            block.dataset.seCopyAttached = '1';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'se-code-block-wrapper';
+            block.before(wrapper);
+            wrapper.appendChild(block);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'se-copy-code-btn';
+            btn.textContent = 'Copy';
+            btn.addEventListener('click', async () => {
+                const text = block.dataset.seRawCode ?? block.textContent ?? '';
+                try {
+                    await navigator.clipboard.writeText(text);
+                    btn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        btn.textContent = 'Copy';
+                    }, 1500);
+                } catch (error) {
+                    console.error('Failed to copy code block:', error);
+                }
+            });
+            wrapper.appendChild(btn);
+        }
+    }
+
+    // Note: Satori uses the misspelled class `.buttton_bar` on problem pages
     const buttonBar = document.querySelector('#content > .buttton_bar');
     if (buttonBar) {
         const resultsButton = document.createElement('a');
@@ -35,26 +99,39 @@
         buttonBar.appendChild(resultsButton);
     }
 
-    async function loadResults() {
+    attachSampleCopyButtons();
+
+    /**
+     * Fetch and build the sanitized recent-submissions table for the sidebar.
+     * @returns {Promise<{ table: HTMLTableElement, hasQue: boolean } | null>}
+     */
+    async function fetchSidebarTable() {
         const response = await fetch(`${resultsUrl}&results_limit=20`, {
             credentials: 'same-origin',
         });
         if (!response.ok) {
-            throw new Error(`HTTP status ${response.status}`);
+            throw new Error(
+                `Results request failed with HTTP status code ${response.status}`,
+            );
         }
 
         const doc = parseHtmlDocument(await response.text());
         const remoteContent = doc.querySelector('#content');
-        const remoteTable = remoteContent?.querySelector(
+        if (!remoteContent) {
+            return null;
+        }
+
+        const remoteTable = remoteContent.querySelector(
             ':scope > table.results',
         );
         if (!remoteTable) {
-            return;
+            return null;
         }
 
         const table = document.importNode(remoteTable, true);
         sanitizeElementTree(table);
 
+        // Remove the Problem column (redundant on the problem statement page)
         for (const cell of table.querySelectorAll(
             'td:nth-child(2), th:nth-child(2)',
         )) {
@@ -62,7 +139,19 @@
         }
 
         const targetBody = table.tBodies[0] || table;
-        const dataRows = table.querySelectorAll('tr:not(:first-child)');
+        const dataRows = Array.from(table.querySelectorAll('tr:not(:first-child)'));
+        let hasQue = false;
+
+        for (const row of dataRows) {
+            const statusCell =
+                row.querySelector('td.status') ||
+                row.querySelector('td:last-child');
+            if (statusCell && statusCell.textContent.trim().includes('QUE')) {
+                hasQue = true;
+                break;
+            }
+        }
+
         if (dataRows.length === 0) {
             const emptyRow = document.createElement('tr');
             const emptyTd = document.createElement('td');
@@ -73,6 +162,7 @@
             targetBody.appendChild(emptyRow);
         }
 
+        // Page selector has more than one page - show link to see all submissions
         if (remoteContent.querySelector(':scope > .wheel > a.wheelitem')) {
             const moreRow = document.createElement('tr');
             const moreTd = document.createElement('td');
@@ -87,6 +177,26 @@
             targetBody.appendChild(moreRow);
         }
 
+        return { table, hasQue };
+    }
+
+    async function loadResults() {
+        const settings = await getSettingsSafe();
+        const col1 = document.querySelector(
+            '#container > .colmask > .colmid > .colleft > .col1',
+        );
+        if (settings[FEATURE_PROBLEM_SIDEBAR_KEY] === false) {
+            if (col1) {
+                col1.classList.add('se-no-sidebar');
+            }
+            return;
+        }
+
+        const initial = await fetchSidebarTable();
+        if (!initial) {
+            return;
+        }
+
         const contentEl = document.querySelector('#content');
         if (!contentEl) {
             return;
@@ -96,9 +206,53 @@
         sidebar.id = 'results-sidebar';
         const heading = document.createElement('h3');
         heading.textContent = 'Recent submission results';
-        sidebar.append(heading, table);
+
+        let currentTable = initial.table;
+        sidebar.append(heading, currentTable);
         contentEl.after(sidebar);
+
+        if (!initial.hasQue) {
+            return;
+        }
+
+        const pollStartTime = Date.now();
+        let consecutiveErrors = 0;
+
+        async function pollSidebar() {
+            if (Date.now() - pollStartTime >= SIDEBAR_MAX_POLL_MS) {
+                return;
+            }
+            try {
+                const updated = await fetchSidebarTable();
+                consecutiveErrors = 0;
+                if (updated && currentTable.isConnected) {
+                    currentTable.replaceWith(updated.table);
+                    currentTable = updated.table;
+                    if (!updated.hasQue) {
+                        return;
+                    }
+                } else {
+                    return;
+                }
+            } catch (error) {
+                consecutiveErrors++;
+                console.error('Failed to refresh recent submissions:', error);
+            }
+
+            if (Date.now() - pollStartTime >= SIDEBAR_MAX_POLL_MS) {
+                return;
+            }
+            const delay = Math.min(
+                SIDEBAR_POLL_INTERVAL_MS * Math.pow(2, consecutiveErrors),
+                30000,
+            );
+            setTimeout(pollSidebar, delay);
+        }
+
+        setTimeout(pollSidebar, SIDEBAR_POLL_INTERVAL_MS);
     }
 
-    loadResults().catch(console.error);
+    loadResults().catch((error) => {
+        console.error('Failed to load recent submissions', error);
+    });
 })();

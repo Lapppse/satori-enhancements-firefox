@@ -12,6 +12,7 @@
     const SATORI_TAB_QUERY_PATTERN = config.SATORI_ORIGIN_PATTERN;
     const CONTEST_ID_REGEX = /^\d+$/;
     const VALID_STYLES = new Set(config.HIGHLIGHT_JS_STYLES);
+    const VALID_ITEM_LISTS = new Set(['hiddenProblems', 'hiddenGroups']);
     const REDIRECT_RULE_IDS = [1, 2];
     const NOTIFICATION_TABS_KEY = 'notificationTabs';
     const INJECTED_CSS_KEY = 'injectedHighlightCss';
@@ -19,6 +20,14 @@
     const RESUBMIT_PAYLOADS_KEY = 'resubmitPayloads';
     const MAX_NOTIFICATION_ENTRIES = 50;
     const MAX_DRAFT_CHARS = 512 * 1024;
+    const MAX_ITEM_LIST_ENTRIES = 1000;
+    const MAX_CONTEST_LIST_ENTRIES = 200;
+    const MAX_PROBLEM_LIST_ENTRIES = 500;
+    const DISALLOWED_OBJECT_KEYS = new Set([
+        '__proto__',
+        'constructor',
+        'prototype',
+    ]);
     const PROBLEM_ID_REGEX = /^\d*$/;
 
     /**
@@ -80,6 +89,29 @@
             );
         }
 
+        function isExtensionPageUrl(url) {
+            if (
+                typeof url !== 'string' ||
+                !extBrowser.runtime ||
+                typeof extBrowser.runtime.getURL !== 'function'
+            ) {
+                return false;
+            }
+            const prefix = extBrowser.runtime.getURL('');
+            return typeof prefix === 'string' && prefix !== '' && url.startsWith(prefix);
+        }
+
+        function isTrustedSender(sender) {
+            if (!sender || typeof sender !== 'object') {
+                return false;
+            }
+            const expectedId = extBrowser.runtime?.id;
+            if (expectedId !== undefined && sender.id !== expectedId) {
+                return false;
+            }
+            return true;
+        }
+
         async function readNotificationTabsMap() {
             if (sessionStorage && typeof sessionStorage.get === 'function') {
                 try {
@@ -138,10 +170,16 @@
                 return null;
             }
 
+            const safeSubmitID = String(submitID ?? '').trim().slice(0, 64);
+            const safeProblemCode = String(problemCode ?? '')
+                .trim()
+                .slice(0, 64);
+            const safeStatus = String(status ?? '').trim().slice(0, 64);
+
             const notificationId = await extBrowser.notifications.create({
                 type: 'basic',
-                title: `Submit ${submitID} (${problemCode}) status`,
-                message: `New problem status: ${status}`,
+                title: `Submit ${safeSubmitID} (${safeProblemCode}) status`,
+                message: `New problem status: ${safeStatus}`,
                 iconUrl: extBrowser.runtime.getURL('icons/icon48.png'),
             });
 
@@ -299,7 +337,10 @@
          * @param {number[]} excludedIds
          */
         function buildRedirectRules(contestID, excludedIds) {
-            if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
+            if (
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
                 return [];
             }
             const redirectUrl = `${SATORI_URL_CONTEST}${contestID}/`;
@@ -360,7 +401,10 @@
         const scheduleRedirectRulesUpdate = updateLastContestRedirectRules;
 
         async function saveLastContestID(contestID) {
-            if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
+            if (
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
                 return;
             }
             await storage.set({ lastContestID: contestID });
@@ -368,7 +412,17 @@
         }
 
         function modifyContestItemList(listName, contestID, value, add) {
-            if (!contestID || typeof listName !== 'string') {
+            if (
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID) ||
+                typeof listName !== 'string' ||
+                !VALID_ITEM_LISTS.has(listName) ||
+                typeof value !== 'string'
+            ) {
+                return Promise.resolve();
+            }
+            const cleanValue = value.trim().slice(0, 200);
+            if (!cleanValue) {
                 return Promise.resolve();
             }
             return enqueueItemListOp(async () => {
@@ -379,9 +433,11 @@
                     : [];
                 const set = new Set(current);
                 if (add) {
-                    set.add(value);
+                    if (set.size < MAX_ITEM_LIST_ENTRIES) {
+                        set.add(cleanValue);
+                    }
                 } else {
-                    set.delete(value);
+                    set.delete(cleanValue);
                 }
                 list[contestID] = [...set];
                 await storage.set({ [listName]: list });
@@ -389,7 +445,12 @@
         }
 
         async function getContestItemList(listName, contestID) {
-            if (!contestID || typeof listName !== 'string') {
+            if (
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID) ||
+                typeof listName !== 'string' ||
+                !VALID_ITEM_LISTS.has(listName)
+            ) {
                 return [];
             }
             const items = await storage.get({ [listName]: {} });
@@ -611,17 +672,59 @@
             }
         }
 
+        function sanitizeProblemListPayload(problems) {
+            if (
+                !problems ||
+                typeof problems !== 'object' ||
+                Array.isArray(problems)
+            ) {
+                return null;
+            }
+            const sanitized = {};
+            let count = 0;
+            for (const [rawCode, entry] of Object.entries(problems)) {
+                if (count >= MAX_PROBLEM_LIST_ENTRIES) {
+                    break;
+                }
+                const code = String(rawCode).trim().slice(0, 128);
+                if (!code || DISALLOWED_OBJECT_KEYS.has(code)) {
+                    continue;
+                }
+                if (!entry || typeof entry !== 'object') {
+                    continue;
+                }
+                sanitized[code] = {
+                    title: String(entry.title ?? '').trim().slice(0, 300),
+                    href: common.isSafeSatoriHref(entry.href)
+                        ? entry.href.trim().slice(0, 512)
+                        : undefined,
+                    pdfHref: common.isSafeSatoriHref(entry.pdfHref)
+                        ? entry.pdfHref.trim().slice(0, 512)
+                        : undefined,
+                    submitHref: common.isSafeSatoriHref(entry.submitHref)
+                        ? entry.submitHref.trim().slice(0, 512)
+                        : undefined,
+                };
+                count++;
+            }
+            return sanitized;
+        }
+
         async function saveContestProblemList(contestID, problems) {
-            if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
+            if (
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
                 return;
             }
-            if (!problems || typeof problems !== 'object') {
+            const sanitized = sanitizeProblemListPayload(problems);
+            if (!sanitized) {
                 return;
             }
-            memoryProblemCache.set(contestID, problems);
+            memoryProblemCache.set(contestID, sanitized);
             if (sessionStorage) {
                 await sessionStorage.set({
-                    [`problemList:${contestID}`]: problems,
+                    [`problemList:${contestID}`]: sanitized,
                 });
             }
         }
@@ -642,7 +745,10 @@
         }
 
         async function getProblemList(contestID, options = {}) {
-            if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
+            if (
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
                 return {};
             }
             const skipCache = Boolean(options && options.skipCache);
@@ -676,7 +782,27 @@
             if (!Array.isArray(contestList)) {
                 return;
             }
-            await storage.set({ contestList });
+            const sanitized = [];
+            for (const item of contestList) {
+                if (sanitized.length >= MAX_CONTEST_LIST_ENTRIES) {
+                    break;
+                }
+                if (
+                    !item ||
+                    typeof item !== 'object' ||
+                    !common.isSafeSatoriHref(item.href)
+                ) {
+                    continue;
+                }
+                sanitized.push({
+                    href: item.href.trim().slice(0, 512),
+                    name: String(item.name ?? '').trim().slice(0, 200),
+                    description: String(item.description ?? '')
+                        .trim()
+                        .slice(0, 500),
+                });
+            }
+            await storage.set({ contestList: sanitized });
         }
 
         async function getJoinedContestList() {
@@ -986,7 +1112,20 @@
         }
 
         function handleMessage(request, sender) {
-            if (!request || typeof request.action !== 'string') {
+            if (
+                !request ||
+                typeof request.action !== 'string' ||
+                !isTrustedSender(sender)
+            ) {
+                return undefined;
+            }
+            const senderFromSatori = isSatoriUrl(sender?.url);
+            const senderFromExtPage = isExtensionPageUrl(sender?.url);
+            if (
+                request.action === 'getJoinedContestList'
+                    ? !senderFromSatori && !senderFromExtPage
+                    : !senderFromSatori
+            ) {
                 return undefined;
             }
             const isIncognito = Boolean(sender?.tab?.incognito);

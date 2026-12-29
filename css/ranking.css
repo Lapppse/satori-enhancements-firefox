@@ -1,0 +1,96 @@
+div.ranking .mainsphinx table.docutils {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+div.ranking .se-ranking-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+div.ranking .se-ranking-info {
+    font-size: 0.9em;
+    color: #333;
+}
+
+div.ranking #table-search-container {
+    margin-left: auto;
+}
+
+div.ranking #table-search-input {
+    padding: 3px 6px;
+    border: 1px solid #aaa;
+    border-radius: 2px;
+}
+
+div.ranking .se-ranking-scroll {
+    overflow: auto;
+    position: relative;
+    max-width: 100%;
+    border-bottom: 1px solid #ccc;
+}
+
+div.ranking table.se-ranking-table {
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+div.ranking table.se-ranking-table thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #d8d8d8;
+    cursor: pointer;
+    user-select: none;
+    padding-right: 22px;
+    white-space: nowrap;
+}
+
+div.ranking table.se-ranking-table th:nth-child(1),
+div.ranking table.se-ranking-table td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+
+div.ranking table.se-ranking-table th:nth-child(2),
+div.ranking table.se-ranking-table td:nth-child(2) {
+    position: sticky;
+    left: var(--se-col1-width, 0px);
+    z-index: 1;
+    box-shadow: 2px 0 3px -1px rgba(0, 0, 0, 0.12);
+}
+
+div.ranking table.se-ranking-table thead th:nth-child(1),
+div.ranking table.se-ranking-table thead th:nth-child(2) {
+    z-index: 4;
+}
+
+div.ranking table.se-ranking-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background-color: #ede !important;
+    padding: 1px 0.5em !important;
+    border-bottom: none !important;
+}
+
+div.ranking table.se-ranking-table tbody tr.se-hidden {
+    display: none;
+}
+
+div.ranking table.se-ranking-table tbody tr.se-odd > td {
+    background-color: #e8e8e8 !important;
+}
+
+div.ranking table.se-ranking-table tbody tr.se-even > td {
+    background-color: #f8f8f8 !important;
+}
+
+div.ranking table.se-ranking-table tbody tr:hover > td {
+    background-color: #deffcc !important;
+}

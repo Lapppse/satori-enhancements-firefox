@@ -1,5 +1,77 @@
 div#content {
+    /* Avoid adding a vertical scrollbar after using visibility: collapse */
     overflow-y: hidden;
+}
+
+#se-problems-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px 0;
+    padding: 8px 10px;
+    border: 1px solid #c8c8dc;
+    border-radius: 4px;
+    background-color: #f6f6fc;
+}
+
+.se-filter-buttons {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.se-filter-btn {
+    padding: 4px 10px;
+    border: 1px solid #b5b5cc;
+    border-radius: 3px;
+    background-color: #ffffff;
+    color: #222233;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.se-filter-btn:hover {
+    background-color: #ececfa;
+}
+
+.se-filter-btn.se-filter-active {
+    background-color: #3b5998;
+    border-color: #2d4373;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.se-problems-search {
+    flex: 1 1 180px;
+    min-width: 150px;
+    max-width: 280px;
+    padding: 4px 8px;
+    border: 1px solid #b5b5cc;
+    border-radius: 3px;
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.se-problems-progress {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2e5e2e;
+    white-space: nowrap;
+}
+
+.se-group-progress-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background-color: #e6f4dc;
+    border: 1px solid #b6dc9e;
+    color: #265922;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: middle;
 }
 
 table.results td.satoriEnhancementsProblemHide {
@@ -10,7 +82,8 @@ table.results td.satoriEnhancementsProblemHide > a:hover {
     cursor: pointer;
 }
 
-table.results .satori-enhancements-collapsed {
+table.results .satori-enhancements-collapsed,
+table.results .se-problem-filtered-out {
     visibility: collapse;
 }
 
@@ -36,4 +109,50 @@ table.results td.satori-enhancements-status-int {
 
 table.results td.satori-enhancements-status-err {
     background-color: #f8c3d2;
+}
+
+/* Dark mode overrides */
+html.se-dark-mode #se-problems-filter-bar {
+    background-color: #242632;
+    border-color: #3d4154;
+}
+
+html.se-dark-mode .se-filter-btn {
+    background-color: #2d3040;
+    border-color: #4a4f66;
+    color: #e2e4f0;
+}
+
+html.se-dark-mode .se-filter-btn:hover {
+    background-color: #383c50;
+}
+
+html.se-dark-mode .se-filter-btn.se-filter-active {
+    background-color: #4b74c9;
+    border-color: #5e88df;
+    color: #ffffff;
+}
+
+html.se-dark-mode .se-problems-search {
+    background-color: #1c1e28;
+    border-color: #4a4f66;
+    color: #e6e8f2;
+}
+
+html.se-dark-mode .se-problems-progress {
+    color: #9be08a;
+}
+
+html.se-dark-mode .se-group-progress-badge {
+    background-color: #243c24;
+    border-color: #3d6b3d;
+    color: #a9e89a;
+}
+
+html.se-dark-mode table.results tr.satoriEnhancementsEven {
+    background-color: #222530 !important;
+}
+
+html.se-dark-mode table.results tr.satoriEnhancementsOdd {
+    background-color: #2a2e3c !important;
 }

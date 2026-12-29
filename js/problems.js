@@ -1,25 +1,6 @@
 (function () {
     'use strict';
 
-    const config = globalThis.SatoriConfig;
-    const common = globalThis.SatoriCommon;
-    if (!config || !common) {
-        return;
-    }
-
-    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
-    const {
-        getContestID,
-        parseHtmlDocument,
-        parseProblemListFromDocument,
-        isSafeSatoriHref,
-    } = common;
-
-    const contestID = getContestID(document.location.href);
-    if (!contestID) {
-        return;
-    }
-
     const STATUS_ERR = 4;
     const STATUS_INT = 3;
     const STATUS_OK = 2;
@@ -32,14 +13,32 @@
         [STATUS_QUE]: 'que',
         [STATUS_NONE]: 'none',
     };
+    const ALL_STATUS_CLASSES = Object.values(STATUS_MAP).map(
+        (suffix) => `satori-enhancements-status-${suffix}`,
+    );
+
     const TEST_NUMBER_REGEX = /^(\d+) \/ \1$/;
     const ACCURACY_REGEX = /^\d\.\d+$/;
 
-    const satoriBaseUrl =
-        window.location.protocol === 'http:'
-            ? SATORI_URL_HTTP
-            : SATORI_URL_HTTPS;
+    /**
+     * Normalize text for diacritic-insensitive search (including Polish ł/Ł).
+     * @param {string} text
+     * @returns {string}
+     */
+    function normalizeSearchText(text) {
+        return String(text ?? '')
+            .replace(/[łŁ]/g, 'l')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+    }
 
+    /**
+     * Classify a Satori submission status string into numeric priority.
+     * Lower number wins when combining multiple submissions for one problem.
+     * @param {string} statusText
+     * @returns {number}
+     */
     function classifyStatus(statusText) {
         const status = String(statusText ?? '').trim();
         if (status.includes('QUE')) {
@@ -59,197 +58,822 @@
         return STATUS_ERR;
     }
 
-    function applyStriping(table) {
-        const rows = table.querySelectorAll('tbody > tr:not(:first-child)');
-        let visibleIndex = 0;
-        for (const row of rows) {
-            row.classList.remove(
-                'satoriEnhancementsEven',
-                'satoriEnhancementsOdd',
-            );
-            if (!row.classList.contains('satori-enhancements-collapsed')) {
-                row.classList.add(
-                    visibleIndex % 2 === 0
-                        ? 'satoriEnhancementsEven'
-                        : 'satoriEnhancementsOdd',
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = {
+            STATUS_ERR,
+            STATUS_INT,
+            STATUS_OK,
+            STATUS_QUE,
+            STATUS_NONE,
+            normalizeSearchText,
+            classifyStatus,
+        };
+    }
+
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+        return;
+    }
+
+    const config = globalThis.SatoriConfig;
+    const common = globalThis.SatoriCommon;
+    if (!config || !common) {
+        return;
+    }
+
+    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
+    const {
+        getContestID,
+        parseProblemListFromDocument,
+        parseHtmlDocument,
+    } = common;
+
+    const contestID = getContestID(document.location.href);
+    if (!contestID) {
+        return;
+    }
+
+    const satoriBaseUrl =
+        window.location.protocol === 'http:'
+            ? SATORI_URL_HTTP
+            : SATORI_URL_HTTPS;
+    const resultsURL = `${satoriBaseUrl}contest/${contestID}/results`;
+
+    /** @type {Array<() => void>} */
+    const groupStripeUpdaters = [];
+
+    /**
+     * Track metadata for each problem row and each group for filtering & progress.
+     * @type {Array<{ tr: HTMLTableRowElement, code: string, searchKey: string, groupIndex: number }>}
+     */
+    const problemEntries = [];
+
+    /**
+     * @type {Array<{ table: HTMLTableElement, badgeEl: HTMLSpanElement | null, total: number }>}
+     */
+    const groupMeta = [];
+
+    /** @type {Record<string, number>} */
+    let currentStatuses = {};
+    let activeStatusFilter = 'all';
+    let currentSearchQuery = '';
+    /** @type {HTMLSpanElement | null} */
+    let overallProgressEl = null;
+
+    function updateAllGroupStripes() {
+        for (const updater of groupStripeUpdaters) {
+            updater();
+        }
+    }
+
+    /**
+     * Check whether a problem matches the active status filter.
+     * @param {string} code
+     * @returns {boolean}
+     */
+    function matchesStatusFilter(code) {
+        const status = Object.prototype.hasOwnProperty.call(
+            currentStatuses,
+            code,
+        )
+            ? currentStatuses[code]
+            : STATUS_NONE;
+
+        switch (activeStatusFilter) {
+            case 'solved':
+                return status === STATUS_OK;
+            case 'unsolved':
+                return status !== STATUS_OK;
+            case 'attempted':
+                return (
+                    status === STATUS_ERR ||
+                    status === STATUS_INT ||
+                    status === STATUS_QUE
                 );
-                visibleIndex++;
-            }
+            case 'all':
+            default:
+                return true;
         }
     }
 
-    function saveProblemList() {
-        const problems = parseProblemListFromDocument(document);
-        if (Object.keys(problems).length > 0) {
-            browser.runtime
-                .sendMessage({
-                    action: 'saveContestProblemList',
-                    contestID,
-                    problems,
-                })
-                .catch(console.error);
-        }
-    }
+    /**
+     * Apply current status filter and search query to all problem rows,
+     * preserving independent user-hidden row state and updating row striping.
+     */
+    function applyFilters() {
+        const normalizedQuery = normalizeSearchText(currentSearchQuery).trim();
+        const tokens = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
 
-    function addResultsLinks() {
-        const tables = document.querySelectorAll('#content table.results');
-        for (const table of tables) {
-            const rows = table.querySelectorAll('tr');
-            if (rows.length === 0) {
-                continue;
-            }
-            const resultsTh = document.createElement('th');
-            resultsTh.textContent = 'Results';
-            rows[0].appendChild(resultsTh);
-
-            for (let i = 1; i < rows.length; i++) {
-                const tr = rows[i];
-                const submitLink = tr.querySelector('a[href*="submit?select="]');
-                const td = document.createElement('td');
-                td.className = 'centered small';
-                if (submitLink) {
-                    const match = /select=(\d+)/.exec(
-                        submitLink.getAttribute('href') || '',
-                    );
-                    if (match) {
-                        const a = document.createElement('a');
-                        a.className = 'stdlink';
-                        const href = `${satoriBaseUrl}contest/${contestID}/results?results_filter_problem=${match[1]}`;
-                        if (isSafeSatoriHref(href)) {
-                            a.setAttribute('href', href);
-                            a.textContent = 'Results';
-                            td.appendChild(a);
-                        }
-                    }
-                }
-                tr.appendChild(td);
-            }
-        }
-    }
-
-    async function highlightStatuses() {
-        const statusKey = `problemStatus-${contestID}`;
-        const codeToCell = new Map();
-        for (const table of document.querySelectorAll('#content table.results')) {
-            const rows = table.querySelectorAll('tr');
-            for (let i = 1; i < rows.length; i++) {
-                const codeCell = rows[i].querySelector('td:first-child');
-                if (codeCell) {
-                    const code = codeCell.textContent.trim();
-                    if (code) {
-                        codeToCell.set(code, codeCell);
+        for (const entry of problemEntries) {
+            const statusMatch = matchesStatusFilter(entry.code);
+            let searchMatch = true;
+            if (tokens.length > 0) {
+                for (const token of tokens) {
+                    if (!entry.searchKey.includes(token)) {
+                        searchMatch = false;
+                        break;
                     }
                 }
             }
+            const visible = statusMatch && searchMatch;
+            entry.tr.classList.toggle('se-problem-filtered-out', !visible);
         }
 
-        function applyStatusMap(statuses) {
-            for (const [code, cell] of codeToCell.entries()) {
-                const val = statuses[code];
-                const suffix = STATUS_MAP[val];
-                if (suffix && suffix !== 'none') {
-                    cell.classList.add(`satori-enhancements-status-${suffix}`);
+        updateAllGroupStripes();
+    }
+
+    /**
+     * Update overall solved counter and per-group solved badges.
+     */
+    function updateProgressCounters() {
+        let totalSolved = 0;
+        const groupSolved = new Array(groupMeta.length).fill(0);
+
+        for (const entry of problemEntries) {
+            if (
+                Object.prototype.hasOwnProperty.call(
+                    currentStatuses,
+                    entry.code,
+                ) &&
+                currentStatuses[entry.code] === STATUS_OK
+            ) {
+                totalSolved++;
+                if (
+                    entry.groupIndex >= 0 &&
+                    entry.groupIndex < groupSolved.length
+                ) {
+                    groupSolved[entry.groupIndex]++;
                 }
             }
         }
 
-        try {
-            const cached = await browser.storage.local.get({ [statusKey]: {} });
-            applyStatusMap(cached[statusKey] || {});
-        } catch (error) {
-            console.error('Failed to read cached problem statuses:', error);
+        if (overallProgressEl) {
+            overallProgressEl.textContent = `${totalSolved} / ${problemEntries.length} solved`;
         }
 
-        try {
-            const response = await fetch(
-                `${satoriBaseUrl}contest/${contestID}/results?results_limit=1000`,
-                { credentials: 'same-origin' },
+        for (let i = 0; i < groupMeta.length; i++) {
+            const meta = groupMeta[i];
+            if (meta.badgeEl) {
+                meta.badgeEl.textContent = `${groupSolved[i]} / ${meta.total} solved`;
+            }
+        }
+    }
+
+    /**
+     * Locate the group heading (<h4>) associated with a problem table, if any.
+     * @param {HTMLTableElement} table
+     * @returns {HTMLElement | null}
+     */
+    function findGroupHeading(table) {
+        const prev = table.previousElementSibling;
+        if (prev && prev.tagName === 'H4') {
+            return prev;
+        }
+        const wrapper = table.parentElement;
+        if (wrapper && wrapper.tagName === 'DIV') {
+            const wrapperPrev = wrapper.previousElementSibling;
+            if (wrapperPrev && wrapperPrev.tagName === 'H4') {
+                return wrapperPrev;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Build and insert the quick filter bar and progress summary above tables.
+     * @param {NodeListOf<HTMLTableElement>} tables
+     */
+    function buildFilterBar(tables) {
+        if (tables.length === 0) {
+            return;
+        }
+
+        const filterBar = document.createElement('div');
+        filterBar.id = 'se-problems-filter-bar';
+        filterBar.className = 'se-problems-filter-bar';
+
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'se-filter-buttons';
+        btnGroup.setAttribute('role', 'group');
+        btnGroup.setAttribute('aria-label', 'Filter problems by status');
+
+        const filterDefs = [
+            { id: 'all', label: 'All' },
+            { id: 'unsolved', label: 'Unsolved' },
+            { id: 'solved', label: 'Solved' },
+            { id: 'attempted', label: 'Attempted' },
+        ];
+
+        /** @type {HTMLButtonElement[]} */
+        const filterButtons = [];
+
+        for (const def of filterDefs) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'se-filter-btn';
+            btn.dataset.filter = def.id;
+            btn.textContent = def.label;
+            const isActive = def.id === activeStatusFilter;
+            btn.classList.toggle('se-filter-active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+
+            btn.addEventListener('click', () => {
+                activeStatusFilter = def.id;
+                for (const other of filterButtons) {
+                    const active = other.dataset.filter === activeStatusFilter;
+                    other.classList.toggle('se-filter-active', active);
+                    other.setAttribute('aria-pressed', String(active));
+                }
+                applyFilters();
+            });
+
+            filterButtons.push(btn);
+            btnGroup.appendChild(btn);
+        }
+
+        const searchInput = document.createElement('input');
+        searchInput.type = 'search';
+        searchInput.id = 'se-problems-search';
+        searchInput.className = 'se-problems-search';
+        searchInput.placeholder = 'Filter by code or title...';
+        searchInput.setAttribute('aria-label', 'Filter problems by code or title');
+        searchInput.addEventListener('input', () => {
+            currentSearchQuery = searchInput.value;
+            applyFilters();
+        });
+        searchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+            }
+        });
+
+        overallProgressEl = document.createElement('span');
+        overallProgressEl.id = 'se-problems-progress';
+        overallProgressEl.className = 'se-problems-progress';
+
+        filterBar.append(btnGroup, searchInput, overallProgressEl);
+
+        const contentForm = document.querySelector('div#content > form');
+        if (contentForm) {
+            contentForm.before(filterBar);
+        } else {
+            const firstHeading = findGroupHeading(tables[0]);
+            if (firstHeading) {
+                firstHeading.before(filterBar);
+            } else {
+                tables[0].before(filterBar);
+            }
+        }
+    }
+
+    /**
+     * Set up "Hide problem" feature for a given problem group table.
+     * @param {HTMLTableElement} problemTable
+     */
+    function processProblemGroup(problemTable) {
+        const tbody =
+            problemTable.tBodies[0] || problemTable.querySelector('tbody');
+        if (!tbody) {
+            return;
+        }
+
+        /** @type {HiddenProblemsController | undefined} */
+        let hiddenProblemsController;
+        /** @type {HTMLTableRowElement[]} */
+        const hiddenProblemTrs = [];
+
+        function setTrVisibility(tr, visible) {
+            tr.classList.toggle('satori-enhancements-collapsed', !visible);
+        }
+
+        /**
+         * Top table row showing "n problems hidden, unhide" / "n problems can be hidden".
+         */
+        class HiddenProblemsController {
+            /**
+             * @param {() => void} toggleHiddenCallback
+             * @param {number} colSpan
+             */
+            constructor(toggleHiddenCallback, colSpan) {
+                this.toggleProblemsHiddenCallback = toggleHiddenCallback;
+                // true if "unhide" link wasn't clicked yet
+                this._problemsHidden = true;
+
+                this.hiddenProblemsNumEl = document.createElement('span');
+                this.textSpan = document.createElement('span');
+                this.showLink = document.createElement('a');
+                this.showLink.className = 'stdlink';
+                this.showLink.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    this._toggleProblemsHidden();
+                });
+
+                this.td = document.createElement('td');
+                this.td.colSpan = colSpan;
+                this.td.className = 'satoriEnhancementsProblemHide';
+                this.td.append(
+                    this.hiddenProblemsNumEl,
+                    this.textSpan,
+                    this.showLink,
+                );
+
+                this.tr = document.createElement('tr');
+                this.tr.appendChild(this.td);
+
+                this.updateHiddenProblemsNum(0);
+                this._updateTexts();
+            }
+
+            /**
+             * @returns {boolean}
+             */
+            get problemsHidden() {
+                return this._problemsHidden;
+            }
+
+            /**
+             * @returns {HTMLTableRowElement}
+             */
+            get element() {
+                return this.tr;
+            }
+
+            /**
+             * Update displayed number of hidden problems and toggle row visibility.
+             * @param {number} problemsNum
+             */
+            updateHiddenProblemsNum(problemsNum) {
+                const count = Number.isFinite(problemsNum) ? problemsNum : 0;
+                this.hiddenProblemsNumEl.textContent = String(count);
+                setTrVisibility(this.tr, count !== 0);
+            }
+
+            _updateTexts() {
+                this.textSpan.textContent = this._problemsHidden
+                    ? ' problems hidden, '
+                    : ' problems ';
+                this.showLink.textContent = this._problemsHidden
+                    ? 'unhide'
+                    : 'can be hidden';
+            }
+
+            _toggleProblemsHidden() {
+                this._problemsHidden = !this._problemsHidden;
+                this._updateTexts();
+                this.toggleProblemsHiddenCallback();
+            }
+        }
+
+        /**
+         * Toggle whether a problem row is hidden and persist via background.
+         * @param {HTMLTableRowElement} tr
+         * @param {boolean} [initial=false]
+         */
+        function toggleProblemHidden(tr, initial = false) {
+            const idx = hiddenProblemTrs.indexOf(tr);
+            let hide = idx === -1;
+            if (initial) {
+                hide = !hide;
+            } else if (hide) {
+                hiddenProblemTrs.push(tr);
+            } else {
+                hiddenProblemTrs.splice(idx, 1);
+            }
+
+            if (hide && hiddenProblemsController.problemsHidden) {
+                setTrVisibility(tr, false);
+            }
+
+            const hideBtn = tr.querySelector(
+                'td > a.satori_enhancements_hide_btn',
             );
-            if (!response.ok) {
+            if (hideBtn) {
+                hideBtn.textContent = hide ? 'Show' : 'Hide';
+            }
+
+            hiddenProblemsController.updateHiddenProblemsNum(
+                hiddenProblemTrs.length,
+            );
+
+            if (!initial) {
+                const firstTd = tr.querySelector('td');
+                if (firstTd) {
+                    browser.runtime
+                        .sendMessage({
+                            action: 'modifyContestItemList',
+                            listName: 'hiddenProblems',
+                            value: firstTd.textContent.trim(),
+                            add: hide,
+                        })
+                        .catch(console.error);
+                }
+            }
+        }
+
+        /**
+         * Add alternating odd/even classes to visible (non-collapsed, non-filtered) rows.
+         */
+        function updateEvenTrs() {
+            const visibleRows = Array.from(
+                tbody.querySelectorAll(
+                    ':scope > tr:not(.satori-enhancements-collapsed):not(.se-problem-filtered-out)',
+                ),
+            ).slice(1);
+            visibleRows.forEach((row, index) => {
+                row.classList.toggle('satoriEnhancementsOdd', index % 2 === 1);
+                row.classList.toggle('satoriEnhancementsEven', index % 2 === 0);
+            });
+        }
+
+        groupStripeUpdaters.push(updateEvenTrs);
+
+        /**
+         * Temporarily reveal or re-hide rows marked as hidden.
+         */
+        function toggleProblemsHidden() {
+            for (const tr of hiddenProblemTrs) {
+                setTrVisibility(tr, !hiddenProblemsController.problemsHidden);
+            }
+            updateEvenTrs();
+        }
+
+        const headerRow = tbody.querySelector(':scope > tr');
+        const headerThs = headerRow
+            ? headerRow.querySelectorAll(':scope > th')
+            : [];
+        if (headerThs.length > 0) {
+            headerThs[headerThs.length - 1].before(
+                document.createElement('th'),
+            );
+        }
+
+        browser.runtime
+            .sendMessage({
+                action: 'getContestItemList',
+                listName: 'hiddenProblems',
+            })
+            .then((response) => {
+                const hiddenList = Array.isArray(response) ? response : [];
+                const colCount =
+                    headerRow && headerRow.children.length > 0
+                        ? headerRow.children.length
+                        : 7;
+
+                hiddenProblemsController = new HiddenProblemsController(
+                    toggleProblemsHidden,
+                    colCount,
+                );
+
+                // Add "Hide"/"Show" button to each problem row
+                const firstCells = tbody.querySelectorAll(
+                    ':scope > tr > td:first-child',
+                );
+                for (const firstTd of firstCells) {
+                    const tr = firstTd.parentElement;
+                    if (!tr) {
+                        continue;
+                    }
+                    const rawCode = firstTd.textContent;
+                    const code = rawCode.trim();
+                    if (
+                        hiddenList.includes(code) ||
+                        hiddenList.includes(rawCode)
+                    ) {
+                        hiddenProblemTrs.push(tr);
+                    }
+
+                    const btn = document.createElement('a');
+                    btn.className =
+                        'button button_small satori_enhancements_hide_btn';
+                    btn.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        toggleProblemHidden(tr);
+                        updateEvenTrs();
+                    });
+
+                    const td = document.createElement('td');
+                    td.className = 'centered small';
+                    td.appendChild(btn);
+
+                    const rowCells = tr.querySelectorAll(':scope > td');
+                    const lastTd =
+                        rowCells.length > 0
+                            ? rowCells[rowCells.length - 1]
+                            : null;
+                    if (lastTd) {
+                        lastTd.before(td);
+                    } else {
+                        tr.appendChild(td);
+                    }
+
+                    toggleProblemHidden(tr, true);
+                }
+
+                if (headerRow) {
+                    headerRow.after(hiddenProblemsController.element);
+                } else {
+                    tbody.prepend(hiddenProblemsController.element);
+                }
+                updateEvenTrs();
+            })
+            .catch(console.error);
+    }
+
+    /**
+     * Restore "hidden" state of problem groups from extension storage.
+     */
+    async function hideProblemGroups() {
+        try {
+            const response = await browser.runtime.sendMessage({
+                action: 'getContestItemList',
+                listName: 'hiddenGroups',
+            });
+            if (!Array.isArray(response)) {
                 return;
             }
-            const doc = parseHtmlDocument(await response.text());
-            const rows = doc.querySelectorAll('#content table.results tr');
-            const computed = {};
-            for (let i = 1; i < rows.length; i++) {
-                const cells = rows[i].querySelectorAll('td');
-                if (cells.length < 4) {
+            for (const id of response) {
+                if (typeof id !== 'string' || id === '') {
                     continue;
                 }
-                const code = cells[1].textContent.trim();
-                const status = classifyStatus(
-                    cells[cells.length - 1].textContent.trim(),
-                );
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.remove('unhidden');
+                    el.classList.add('hidden');
+                }
+            }
+        } catch (error) {
+            console.error('Failed to restore hidden problem groups:', error);
+        }
+    }
+
+    /**
+     * Persist problem group visibility toggle.
+     * @param {string} id
+     */
+    function toggleProblemGroup(id) {
+        if (!id) {
+            return;
+        }
+        const el = document.getElementById(id);
+        if (!el) {
+            return;
+        }
+        // Click runs before href="javascript:unhide(...)", so if our div has
+        // class 'unhidden', it is being hidden now.
+        const hidden = el.classList.contains('unhidden');
+        browser.runtime
+            .sendMessage({
+                action: 'modifyContestItemList',
+                listName: 'hiddenGroups',
+                value: id,
+                add: hidden,
+            })
+            .catch(console.error);
+    }
+
+    /**
+     * Attach click listeners to problem group "Hide" links.
+     */
+    function connectGroupHideLinks() {
+        const links = document.querySelectorAll(
+            'div#content > form > h4 > a[href^="javascript:unhide"]',
+        );
+        for (const link of links) {
+            link.addEventListener('click', () => {
+                const href = link.getAttribute('href') || '';
+                const firstQuote = href.indexOf("'");
+                const lastQuote = href.lastIndexOf("'");
+                if (firstQuote !== -1 && lastQuote > firstQuote) {
+                    toggleProblemGroup(
+                        href.substring(firstQuote + 1, lastQuote),
+                    );
+                }
+            });
+        }
+    }
+
+    // Save problem list BEFORE mutating table columns
+    browser.runtime
+        .sendMessage({
+            action: 'saveContestProblemList',
+            contestID,
+            problems: parseProblemListFromDocument(document),
+        })
+        .catch(console.error);
+
+    hideProblemGroups();
+    connectGroupHideLinks();
+
+    const tables = document.querySelectorAll('table.results');
+
+    // Index problem rows & attach per-group solved badges before adding columns
+    tables.forEach((table, groupIndex) => {
+        const tbody = table.tBodies[0] || table.querySelector('tbody');
+        let groupCount = 0;
+        if (tbody) {
+            const firstCells = tbody.querySelectorAll(
+                ':scope > tr > td:first-child',
+            );
+            for (const firstCell of firstCells) {
+                const tr = firstCell.parentElement;
+                if (!tr) {
+                    continue;
+                }
+                const cells = tr.querySelectorAll(':scope > td');
+                const code = cells[0] ? cells[0].textContent.trim() : '';
+                const title = cells[1] ? cells[1].textContent.trim() : '';
                 if (!code) {
                     continue;
                 }
-                if (!(code in computed) || status < computed[code]) {
-                    computed[code] = status;
-                }
+                problemEntries.push({
+                    tr,
+                    code,
+                    searchKey: normalizeSearchText(`${code} ${title}`),
+                    groupIndex,
+                });
+                groupCount++;
             }
-            applyStatusMap(computed);
-            await browser.storage.local.set({ [statusKey]: computed });
-        } catch (error) {
-            console.error('Failed to fetch problem statuses:', error);
         }
+
+        let badgeEl = null;
+        const heading = findGroupHeading(table);
+        if (heading) {
+            badgeEl = document.createElement('span');
+            badgeEl.className = 'se-group-progress-badge';
+            badgeEl.textContent = `0 / ${groupCount} solved`;
+            heading.appendChild(badgeEl);
+        }
+
+        groupMeta.push({ table, badgeEl, total: groupCount });
+    });
+
+    buildFilterBar(tables);
+    updateProgressCounters();
+
+    for (const table of tables) {
+        processProblemGroup(table);
     }
 
-    async function setupHideProblems() {
-        const hiddenProblems = new Set(
-            (await browser.runtime
-                .sendMessage({
-                    action: 'getContestItemList',
-                    listName: 'hiddenProblems',
-                })
-                .catch(() => [])) || [],
-        );
+    // "Results" button column
+    const submitUrlRegex = /submit\?select=(\d+)/;
+    const pdfUrlRegex = /view\/ProblemMapping\/(\d+)\//;
 
-        for (const table of document.querySelectorAll('#content table.results')) {
-            const rows = table.querySelectorAll('tr');
-            if (rows.length === 0) {
+    for (const table of tables) {
+        const tbody = table.tBodies[0] || table.querySelector('tbody');
+        if (!tbody) {
+            continue;
+        }
+
+        const firstCells = tbody.querySelectorAll(
+            ':scope > tr > td:first-child',
+        );
+        for (const firstCell of firstCells) {
+            const tr = firstCell.parentElement;
+            if (!tr) {
                 continue;
             }
-            const hideTh = document.createElement('th');
-            hideTh.textContent = 'Hide';
-            rows[0].appendChild(hideTh);
-
-            for (let i = 1; i < rows.length; i++) {
-                const row = rows[i];
-                const codeCell = row.querySelector('td:first-child');
-                const code = codeCell ? codeCell.textContent.trim() : '';
-                const td = document.createElement('td');
-                td.className = 'satoriEnhancementsProblemHide';
-
-                if (code) {
-                    const link = document.createElement('a');
-                    link.className = 'stdlink';
-                    link.textContent = '×';
-                    link.title = 'Hide problem';
-                    link.addEventListener('click', () => {
-                        row.classList.add('satori-enhancements-collapsed');
-                        applyStriping(table);
-                        browser.runtime
-                            .sendMessage({
-                                action: 'modifyContestItemList',
-                                listName: 'hiddenProblems',
-                                value: code,
-                                add: true,
-                            })
-                            .catch(console.error);
-                    });
-                    td.appendChild(link);
-                    if (hiddenProblems.has(code)) {
-                        row.classList.add('satori-enhancements-collapsed');
-                    }
-                }
-                row.appendChild(td);
+            const cells = tr.querySelectorAll(':scope > td');
+            if (cells.length === 0) {
+                continue;
             }
-            applyStriping(table);
+            const lastTd = cells[cells.length - 1];
+            const submitUrl = lastTd.querySelector('a')?.getAttribute('href');
+            const pdfUrl = cells[2]?.querySelector('a')?.getAttribute('href');
+
+            const newTd = document.createElement('td');
+            newTd.className = 'centered small';
+
+            let problemId = null;
+            if (submitUrl) {
+                const match = submitUrlRegex.exec(submitUrl);
+                if (match) {
+                    problemId = match[1];
+                }
+            }
+            if (problemId === null && pdfUrl) {
+                const match = pdfUrlRegex.exec(pdfUrl);
+                if (match) {
+                    problemId = match[1];
+                }
+            }
+
+            if (problemId !== null) {
+                const btn = document.createElement('a');
+                btn.setAttribute(
+                    'href',
+                    `${resultsURL}?results_filter_problem=${problemId}`,
+                );
+                btn.className = 'button button_small';
+                btn.textContent = 'Results';
+                newTd.appendChild(btn);
+            }
+
+            lastTd.before(newTd);
+        }
+
+        const headerRow = tbody.querySelector(':scope > tr:first-child');
+        const headerThs = headerRow
+            ? headerRow.querySelectorAll(':scope > th')
+            : [];
+        if (headerThs.length > 0) {
+            headerThs[headerThs.length - 1].before(
+                document.createElement('th'),
+            );
         }
     }
 
-    saveProblemList();
-    addResultsLinks();
-    setupHideProblems().catch(console.error);
-    highlightStatuses().catch(console.error);
+    const statusesStorageKey = `statuses-${contestID}`;
+
+    /**
+     * Parse results page HTML into a map of problem code -> best status priority.
+     * @param {string} html
+     * @returns {Record<string, number>}
+     */
+    function parseResultsStatuses(html) {
+        const doc = parseHtmlDocument(html);
+        const trs = doc.querySelectorAll('table.results tbody tr');
+        const statuses = {};
+
+        for (const tr of trs) {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length < 2) {
+                continue;
+            }
+            const problemName = cells[1].textContent.trim();
+            if (problemName === '') {
+                continue;
+            }
+
+            const statusCell = tr.querySelector('td.status');
+            const status = statusCell ? statusCell.textContent.trim() : '';
+            const statusInt = classifyStatus(status);
+
+            statuses[problemName] = Math.min(
+                statuses[problemName] ?? STATUS_NONE,
+                statusInt,
+            );
+        }
+
+        return statuses;
+    }
+
+    /**
+     * Apply status highlight CSS classes to matching problem code cells and
+     * refresh filter visibility and solved counters.
+     * @param {Record<string, number>|undefined} statuses
+     */
+    function annotateProblems(statuses) {
+        if (!statuses || typeof statuses !== 'object') {
+            return;
+        }
+        currentStatuses = statuses;
+
+        const tableTds = document.querySelectorAll(
+            'table.results tbody tr td:first-child',
+        );
+        for (const td of tableTds) {
+            if (td.classList.contains('satoriEnhancementsProblemHide')) {
+                continue;
+            }
+            const problemName = td.textContent.trim();
+            if (!Object.prototype.hasOwnProperty.call(statuses, problemName)) {
+                continue;
+            }
+            const cssClassSuffix = STATUS_MAP[statuses[problemName]];
+            if (!cssClassSuffix) {
+                continue;
+            }
+            td.classList.remove(...ALL_STATUS_CLASSES);
+            td.classList.add(`satori-enhancements-status-${cssClassSuffix}`);
+        }
+
+        updateProgressCounters();
+        applyFilters();
+    }
+
+    // Apply cached statuses immediately
+    browser.storage.local
+        .get(statusesStorageKey)
+        .then((result) => annotateProblems(result?.[statusesStorageKey]))
+        .catch(console.error);
+
+    // Fetch fresh statuses and batch-persist once
+    fetch(`${resultsURL}?results_limit=10000`, {
+        credentials: 'same-origin',
+    })
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error(`HTTP Status ${response.status}`);
+            }
+            return response.text();
+        })
+        .then((html) => {
+            const statuses = parseResultsStatuses(html);
+            browser.storage.local
+                .set({ [statusesStorageKey]: statuses })
+                .catch(console.error);
+            annotateProblems(statuses);
+        })
+        .catch((error) => {
+            console.error('Failed to load problem statuses:', error);
+        });
 })();

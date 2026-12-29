@@ -55,8 +55,27 @@ describe('manifest.json and extension assets', () => {
         assert.equal(manifest.options_ui?.page, 'options.html');
         assert.equal(manifest.action?.default_popup, 'popup.html');
         assert.deepEqual(manifest.host_permissions, [
-            '*://satori.tcs.uj.edu.pl/*',
+            'https://satori.tcs.uj.edu.pl/*',
         ]);
+        for (const war of manifest.web_accessible_resources || []) {
+            for (const pattern of war.matches || []) {
+                assert.ok(
+                    pattern.startsWith('https://satori.tcs.uj.edu.pl/'),
+                    `web_accessible_resources match must be HTTPS-only: ${pattern}`,
+                );
+            }
+        }
+        for (const cs of manifest.content_scripts || []) {
+            for (const pattern of [
+                ...(cs.matches || []),
+                ...(cs.exclude_matches || []),
+            ]) {
+                assert.ok(
+                    pattern.startsWith('https://satori.tcs.uj.edu.pl/'),
+                    `content_scripts pattern must be HTTPS-only: ${pattern}`,
+                );
+            }
+        }
         assert.ok(
             Array.isArray(manifest.background?.scripts) &&
                 manifest.background.scripts.includes('js/background.js'),

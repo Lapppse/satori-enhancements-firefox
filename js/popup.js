@@ -7,8 +7,13 @@
         return;
     }
 
-    const { SATORI_HOST, SATORI_URL_HTTPS, THEME_MODE_KEY, DEFAULT_SETTINGS } =
-        config;
+    const {
+        SATORI_HOST,
+        SATORI_ORIGIN_PATTERN,
+        SATORI_URL_HTTPS,
+        THEME_MODE_KEY,
+        DEFAULT_SETTINGS,
+    } = config;
     const {
         getSettings,
         isSafeSatoriHref,
@@ -18,7 +23,7 @@
 
     const storage = browser.storage.sync || browser.storage.local;
     const localStorage = browser.storage.local;
-    const HOST_PERMISSION = { origins: [`*://${SATORI_HOST}/*`] };
+    const HOST_PERMISSION = { origins: [SATORI_ORIGIN_PATTERN] };
     const VALID_THEMES = new Set(['system', 'light', 'dark']);
 
     const darkMediaQuery =

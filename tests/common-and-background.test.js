@@ -184,6 +184,10 @@ describe('SatoriConfig', () => {
         assert.ok(Object.isFrozen(SatoriConfig.HIGHLIGHT_JS_STYLES));
         assert.equal(SatoriConfig.SATORI_HOST, 'satori.tcs.uj.edu.pl');
         assert.equal(
+            SatoriConfig.SATORI_ORIGIN_PATTERN,
+            'https://satori.tcs.uj.edu.pl/*',
+        );
+        assert.equal(
             SatoriConfig.DEFAULT_SETTINGS[SatoriConfig.THEME_MODE_KEY],
             'system',
         );
@@ -320,7 +324,7 @@ describe('SatoriCommon', () => {
 
         assert.equal(
             SatoriCommon.getSatoriBaseUrl({ protocol: 'http:' }),
-            SatoriConfig.SATORI_URL_HTTP,
+            SatoriConfig.SATORI_URL_HTTPS,
         );
         assert.equal(
             SatoriCommon.getSatoriBaseUrl({ protocol: 'https:' }),
@@ -507,6 +511,124 @@ describe('background.js controller', () => {
             storeId: 'firefox-private',
         });
         assert.equal(extBrowser._calls.cookiesSet.length, 2);
+
+        // Non-Secure cookie must NEVER be extended
+        await bg.updateCookie({
+            name: 'satori_token',
+            value: 'plaintext-tok',
+            domain: 'satori.tcs.uj.edu.pl',
+            path: '/',
+            secure: false,
+            httpOnly: true,
+            hostOnly: true,
+            storeId: 'firefox-default',
+        });
+        assert.equal(extBrowser._calls.cookiesSet.length, 2);
+
+        // Parent-domain cookie must NEVER be extended
+        await bg.updateCookie({
+            name: 'satori_token',
+            value: 'parent-tok',
+            domain: '.tcs.uj.edu.pl',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            hostOnly: false,
+            storeId: 'firefox-default',
+        });
+        assert.equal(extBrowser._calls.cookiesSet.length, 2);
+    });
+
+    it('rejects non-Secure and parent-domain cookies in updateAllExistingCookies and handleCookieChanged', async () => {
+        const extBrowser = createMockBrowser({
+            syncInitial: { [SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY]: '30' },
+            cookies: [
+                {
+                    name: 'satori_token',
+                    value: 'good-host-secure',
+                    domain: 'satori.tcs.uj.edu.pl',
+                    path: '/',
+                    secure: true,
+                    httpOnly: true,
+                    hostOnly: true,
+                    storeId: 'firefox-default',
+                },
+                {
+                    name: 'satori_token',
+                    value: 'bad-non-secure',
+                    domain: 'satori.tcs.uj.edu.pl',
+                    path: '/',
+                    secure: false,
+                    httpOnly: true,
+                    hostOnly: true,
+                    storeId: 'firefox-default',
+                },
+                {
+                    name: 'satori_token',
+                    value: 'bad-parent-domain',
+                    domain: '.tcs.uj.edu.pl',
+                    path: '/',
+                    secure: true,
+                    httpOnly: true,
+                    hostOnly: false,
+                    storeId: 'firefox-default',
+                },
+                {
+                    name: 'satori_token',
+                    value: 'bad-subdomain-wildcard',
+                    domain: '.satori.tcs.uj.edu.pl',
+                    path: '/',
+                    secure: true,
+                    httpOnly: true,
+                    hostOnly: false,
+                    storeId: 'firefox-default',
+                },
+            ],
+        });
+        const bg = createBackground(extBrowser);
+
+        await bg.updateAllExistingCookies();
+        assert.equal(extBrowser._calls.cookiesSet.length, 1);
+        assert.equal(extBrowser._calls.cookiesSet[0].value, 'good-host-secure');
+        assert.equal(extBrowser._calls.cookiesSet[0].secure, true);
+        assert.equal(
+            extBrowser._calls.cookiesSet[0].url,
+            SatoriConfig.SATORI_URL_HTTPS,
+        );
+
+        // handleCookieChanged must also reject non-Secure and non-hostOnly cookies
+        bg.handleCookieChanged({
+            removed: false,
+            cookie: {
+                name: 'satori_token',
+                value: 'non-secure-event',
+                domain: 'satori.tcs.uj.edu.pl',
+                path: '/',
+                secure: false,
+                hostOnly: true,
+                storeId: 'firefox-default',
+            },
+        });
+        bg.handleCookieChanged({
+            removed: false,
+            cookie: {
+                name: 'satori_token',
+                value: 'parent-event',
+                domain: '.tcs.uj.edu.pl',
+                path: '/',
+                secure: true,
+                hostOnly: false,
+                storeId: 'firefox-default',
+            },
+        });
+        await new Promise((r) => setTimeout(r, 15));
+        assert.equal(extBrowser._calls.cookiesSet.length, 1);
+
+        // handleTabUpdated should ignore http:// tabs and track https:// tabs only
+        bg.handleTabUpdated(101, {}, { url: 'http://satori.tcs.uj.edu.pl/' });
+        assert.equal(bg._satoriTabs.has(101), false);
+        bg.handleTabUpdated(102, {}, { url: 'https://satori.tcs.uj.edu.pl/' });
+        assert.equal(bg._satoriTabs.has(102), true);
     });
 
     it('re-runs redirect rules and cookie updates on permissions.onAdded for Satori only', async () => {
@@ -537,7 +659,9 @@ describe('background.js controller', () => {
         assert.equal(extBrowser._calls.cookiesSet.length, 0);
 
         // Satori origin granted: should update DNR rules and cookies
-        bg.handlePermissionsAdded({ origins: ['*://satori.tcs.uj.edu.pl/*'] });
+        bg.handlePermissionsAdded({
+            origins: ['https://satori.tcs.uj.edu.pl/*'],
+        });
         await new Promise((r) => setTimeout(r, 20));
         assert.equal(extBrowser._calls.dnrUpdates.length, 1);
         assert.equal(extBrowser._calls.dnrUpdates[0].addRules.length, 2);

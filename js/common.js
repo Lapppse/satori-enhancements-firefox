@@ -131,16 +131,11 @@
     }
 
     /**
-     * Return Satori base URL matching the given Location protocol (or window.location).
-     * @param {{ protocol?: string }|null|undefined} [loc]
+     * Return the HTTPS Satori base URL (HTTPS-only).
      * @returns {string}
      */
-    function getSatoriBaseUrl(loc) {
-        const locationObj =
-            loc || (typeof window !== 'undefined' ? window.location : null);
-        return locationObj && locationObj.protocol === 'http:'
-            ? config.SATORI_URL_HTTP
-            : config.SATORI_URL_HTTPS;
+    function getSatoriBaseUrl() {
+        return config.SATORI_URL_HTTPS;
     }
 
     /**

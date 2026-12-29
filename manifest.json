@@ -30,7 +30,7 @@
         "scripting"
     ],
     "host_permissions": [
-        "*://satori.tcs.uj.edu.pl/*"
+        "https://satori.tcs.uj.edu.pl/*"
     ],
     "action": {
         "default_icon": {
@@ -55,14 +55,14 @@
                 "images/*.svg"
             ],
             "matches": [
-                "*://satori.tcs.uj.edu.pl/*"
+                "https://satori.tcs.uj.edu.pl/*"
             ]
         }
     ],
     "content_scripts": [
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/*"
+                "https://satori.tcs.uj.edu.pl/*"
             ],
             "js": [
                 "js/config.js",
@@ -77,7 +77,7 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/select"
+                "https://satori.tcs.uj.edu.pl/contest/select"
             ],
             "js": [
                 "js/config.js",
@@ -88,10 +88,10 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/*/*"
+                "https://satori.tcs.uj.edu.pl/contest/*/*"
             ],
             "exclude_matches": [
-                "*://satori.tcs.uj.edu.pl/contest/apply/*"
+                "https://satori.tcs.uj.edu.pl/contest/apply/*"
             ],
             "js": [
                 "js/config.js",
@@ -105,7 +105,7 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/*/ranking/*"
+                "https://satori.tcs.uj.edu.pl/*/ranking/*"
             ],
             "js": [
                 "js/config.js",
@@ -119,8 +119,8 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/*/problems",
-                "*://satori.tcs.uj.edu.pl/contest/*/problems?*"
+                "https://satori.tcs.uj.edu.pl/contest/*/problems",
+                "https://satori.tcs.uj.edu.pl/contest/*/problems?*"
             ],
             "js": [
                 "js/config.js",
@@ -134,7 +134,7 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/*/problems/*"
+                "https://satori.tcs.uj.edu.pl/contest/*/problems/*"
             ],
             "js": [
                 "js/config.js",
@@ -148,8 +148,8 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/*/results",
-                "*://satori.tcs.uj.edu.pl/contest/*/results?*"
+                "https://satori.tcs.uj.edu.pl/contest/*/results",
+                "https://satori.tcs.uj.edu.pl/contest/*/results?*"
             ],
             "js": [
                 "js/config.js",
@@ -163,7 +163,7 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/*/results/*"
+                "https://satori.tcs.uj.edu.pl/contest/*/results/*"
             ],
             "js": [
                 "js/config.js",
@@ -178,7 +178,7 @@
         },
         {
             "matches": [
-                "*://satori.tcs.uj.edu.pl/contest/*/submit*"
+                "https://satori.tcs.uj.edu.pl/contest/*/submit*"
             ],
             "js": [
                 "js/config.js",

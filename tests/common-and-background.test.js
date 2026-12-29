@@ -1,0 +1,704 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const SatoriConfig = require(path.join(ROOT, 'js/config.js'));
+const SatoriCommon = require(path.join(ROOT, 'js/common.js'));
+const { createBackground } = require(path.join(ROOT, 'js/background.js'));
+
+function createMockStorageArea(initial = {}, delayMs = 0) {
+    const store = Object.assign({}, initial);
+    const maybeDelay = () =>
+        delayMs > 0
+            ? new Promise((resolve) => setTimeout(resolve, delayMs))
+            : Promise.resolve();
+
+    return {
+        _store: store,
+        async get(keys) {
+            await maybeDelay();
+            if (keys == null) {
+                return Object.assign({}, store);
+            }
+            if (typeof keys === 'string') {
+                return keys in store ? { [keys]: store[keys] } : {};
+            }
+            if (Array.isArray(keys)) {
+                const out = {};
+                for (const k of keys) {
+                    if (k in store) {
+                        out[k] = store[k];
+                    }
+                }
+                return out;
+            }
+            const out = {};
+            for (const [k, defVal] of Object.entries(keys)) {
+                out[k] = k in store ? store[k] : defVal;
+            }
+            return out;
+        },
+        async set(items) {
+            await maybeDelay();
+            Object.assign(store, items);
+        },
+    };
+}
+
+function createMockBrowser(options = {}) {
+    const syncStorage = createMockStorageArea(
+        options.syncInitial || {},
+        options.storageDelayMs || 0,
+    );
+    const localStorage = createMockStorageArea(
+        options.localInitial || {},
+        options.storageDelayMs || 0,
+    );
+    const sessionStorage = createMockStorageArea(
+        options.sessionInitial || {},
+        options.storageDelayMs || 0,
+    );
+
+    const calls = {
+        dnrUpdates: [],
+        notificationsCreated: [],
+        notificationsCleared: [],
+        tabsUpdated: [],
+        tabsCreated: [],
+        windowsUpdated: [],
+        cssInserted: [],
+        cssRemoved: [],
+        cookiesSet: [],
+    };
+
+    let nextNotificationId = 1;
+    const listeners = {};
+    const makeEvent = (name) => ({
+        addListener(fn) {
+            listeners[name] = fn;
+        },
+    });
+
+    const extBrowser = {
+        _calls: calls,
+        _listeners: listeners,
+        _sync: syncStorage,
+        _local: localStorage,
+        _session: sessionStorage,
+        storage: {
+            sync: syncStorage,
+            local: localStorage,
+            session: sessionStorage,
+            onChanged: makeEvent('storage.onChanged'),
+        },
+        runtime: {
+            getURL: (p) => `moz-extension://test-uuid/${p}`,
+            onMessage: makeEvent('runtime.onMessage'),
+            onInstalled: makeEvent('runtime.onInstalled'),
+            onStartup: makeEvent('runtime.onStartup'),
+        },
+        notifications: {
+            async create(opts) {
+                const id = `notif-${nextNotificationId++}`;
+                calls.notificationsCreated.push({ id, opts });
+                return id;
+            },
+            async clear(id) {
+                calls.notificationsCleared.push(id);
+                return true;
+            },
+            onClicked: makeEvent('notifications.onClicked'),
+            onClosed: makeEvent('notifications.onClosed'),
+        },
+        tabs: {
+            async query() {
+                return options.satoriTabs || [];
+            },
+            async update(tabId, props) {
+                calls.tabsUpdated.push({ tabId, props });
+                if (options.failTabUpdate) {
+                    throw new Error('Tab not found');
+                }
+                return { id: tabId, windowId: options.tabWindowId ?? 10 };
+            },
+            async create(props) {
+                calls.tabsCreated.push(props);
+                return { id: 999, ...props };
+            },
+            onUpdated: makeEvent('tabs.onUpdated'),
+            onRemoved: makeEvent('tabs.onRemoved'),
+        },
+        windows: {
+            async update(windowId, props) {
+                calls.windowsUpdated.push({ windowId, props });
+            },
+        },
+        declarativeNetRequest: {
+            async updateSessionRules(update) {
+                calls.dnrUpdates.push(update);
+            },
+        },
+        scripting: {
+            async insertCSS(details) {
+                calls.cssInserted.push(details);
+            },
+            async removeCSS(details) {
+                calls.cssRemoved.push(details);
+            },
+        },
+        cookies: {
+            async getAllCookieStores() {
+                return (
+                    options.cookieStores || [
+                        { id: 'firefox-default' },
+                        { id: 'firefox-private' },
+                    ]
+                );
+            },
+            async getAll(query) {
+                return (options.cookies || []).filter(
+                    (c) => !query.storeId || c.storeId === query.storeId,
+                );
+            },
+            async set(cookie) {
+                calls.cookiesSet.push(cookie);
+                return cookie;
+            },
+            onChanged: makeEvent('cookies.onChanged'),
+        },
+        permissions: {
+            onAdded: makeEvent('permissions.onAdded'),
+        },
+    };
+
+    return extBrowser;
+}
+
+describe('SatoriConfig', () => {
+    it('exports frozen settings defaults and highlight.js styles', () => {
+        assert.ok(Object.isFrozen(SatoriConfig));
+        assert.ok(Object.isFrozen(SatoriConfig.DEFAULT_SETTINGS));
+        assert.ok(Object.isFrozen(SatoriConfig.HIGHLIGHT_JS_STYLES));
+        assert.equal(SatoriConfig.SATORI_HOST, 'satori.tcs.uj.edu.pl');
+        assert.equal(
+            SatoriConfig.DEFAULT_SETTINGS[SatoriConfig.THEME_MODE_KEY],
+            'system',
+        );
+        assert.equal(
+            SatoriConfig.DEFAULT_SETTINGS[
+                SatoriConfig.HIGHLIGHT_JS_STYLE_DARK_KEY
+            ],
+            'atom-one-dark',
+        );
+        assert.equal(
+            SatoriConfig.DEFAULT_SETTINGS[
+                SatoriConfig.FEATURE_LAST_CONTEST_REDIRECT_KEY
+            ],
+            true,
+        );
+        assert.equal(SatoriConfig.HIGHLIGHT_JS_STYLES.length, 18);
+    });
+});
+
+describe('SatoriCommon', () => {
+    it('parses contest and problem IDs safely', () => {
+        assert.equal(
+            SatoriCommon.getContestID(
+                'https://satori.tcs.uj.edu.pl/contest/42/problems',
+            ),
+            '42',
+        );
+        assert.equal(
+            SatoriCommon.getContestID(
+                'http://satori.tcs.uj.edu.pl/contest/7/results/100',
+            ),
+            '7',
+        );
+        assert.equal(
+            SatoriCommon.getContestID('https://satori.tcs.uj.edu.pl/news'),
+            null,
+        );
+        assert.equal(SatoriCommon.getContestID(null), null);
+
+        assert.deepEqual(
+            SatoriCommon.getContestAndProblemID(
+                'https://satori.tcs.uj.edu.pl/contest/12/problems/345',
+            ),
+            { contestID: '12', problemID: '345' },
+        );
+        assert.equal(
+            SatoriCommon.getContestAndProblemID(
+                'https://satori.tcs.uj.edu.pl/contest/12/problems',
+            ),
+            null,
+        );
+    });
+
+    it('validates safe Satori hrefs and rejects unsafe schemes or external hosts', () => {
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref('/contest/1/problems/2'),
+            true,
+        );
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref(
+                'https://satori.tcs.uj.edu.pl/contest/1/results',
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref(
+                'http://satori.tcs.uj.edu.pl/contest/1/results',
+            ),
+            true,
+        );
+        assert.equal(SatoriCommon.isSafeSatoriHref('//evil.example/x'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('javascript:alert(1)'), false);
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref('data:text/html,<h1>x</h1>'),
+            false,
+        );
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref('https://example.com/contest/1'),
+            false,
+        );
+        assert.equal(SatoriCommon.isSafeSatoriHref(''), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref(undefined), false);
+    });
+
+    it('normalizes Polish and European diacritics for search', () => {
+        assert.equal(
+            SatoriCommon.normalizeSearchText('Łódź Żółć ĄĆĘŁŃÓŚŹŻ'),
+            'lodz zolc acelnoszz',
+        );
+        assert.equal(
+            SatoriCommon.normalizeSearchText('Straße Æther Œuvre Øresund Đ'),
+            'strasse aether oeuvre oresund d',
+        );
+    });
+
+    it('classifies Satori submission statuses consistently', () => {
+        assert.equal(SatoriCommon.classifyStatus('QUE'), 'que');
+        assert.equal(SatoriCommon.classifyStatus('OK'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('ANS'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('100'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('100 / 100'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('12 / 12'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('0.98'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('INT'), 'int');
+        assert.equal(SatoriCommon.classifyStatus('TLE'), 'err');
+        assert.equal(SatoriCommon.classifyStatus('WA'), 'err');
+        assert.equal(SatoriCommon.classifyStatus('4 / 10'), 'err');
+        assert.equal(SatoriCommon.classifyStatus(''), 'none');
+        assert.equal(SatoriCommon.classifyStatus(null), 'none');
+    });
+
+    it('resolves dark mode and Satori base URL accurately', () => {
+        assert.equal(SatoriCommon.resolveIsDarkMode('dark'), true);
+        assert.equal(SatoriCommon.resolveIsDarkMode('light'), false);
+        assert.equal(SatoriCommon.resolveIsDarkMode('system'), false);
+
+        const prevWindow = globalThis.window;
+        try {
+            globalThis.window = {
+                matchMedia: () => ({ matches: true }),
+            };
+            assert.equal(SatoriCommon.resolveIsDarkMode('system'), true);
+            globalThis.window = {
+                matchMedia: () => ({ matches: false }),
+            };
+            assert.equal(SatoriCommon.resolveIsDarkMode('system'), false);
+        } finally {
+            if (prevWindow === undefined) {
+                delete globalThis.window;
+            } else {
+                globalThis.window = prevWindow;
+            }
+        }
+
+        assert.equal(
+            SatoriCommon.getSatoriBaseUrl({ protocol: 'http:' }),
+            SatoriConfig.SATORI_URL_HTTP,
+        );
+        assert.equal(
+            SatoriCommon.getSatoriBaseUrl({ protocol: 'https:' }),
+            SatoriConfig.SATORI_URL_HTTPS,
+        );
+        assert.equal(
+            SatoriCommon.getSatoriBaseUrl(null),
+            SatoriConfig.SATORI_URL_HTTPS,
+        );
+    });
+
+    it('records, deduplicates, and caps recentSubmissions in local storage', async () => {
+        const mockLocal = createMockStorageArea();
+        const prevBrowser = globalThis.browser;
+        globalThis.browser = { storage: { local: mockLocal } };
+
+        try {
+            for (let i = 1; i <= 12; i++) {
+                await SatoriCommon.recordRecentSubmission({
+                    submitID: String(i),
+                    contestID: '5',
+                    problemCode: `P${i}`,
+                    status: 'QUE',
+                    url: `https://satori.tcs.uj.edu.pl/contest/5/results/${i}`,
+                    timestamp: 1000 + i,
+                });
+            }
+
+            // Update existing submitID 12 from QUE to OK and reject unsafe URL
+            const updated = await SatoriCommon.recordRecentSubmission({
+                submitID: '12',
+                contestID: '5',
+                problemCode: 'P12',
+                status: 'OK',
+                url: 'javascript:alert(1)',
+                timestamp: 2000,
+            });
+
+            assert.equal(updated.length, 10);
+            assert.equal(updated[0].submitID, '12');
+            assert.equal(updated[0].status, 'OK');
+            // Retains previous safe URL when new URL is unsafe
+            assert.equal(
+                updated[0].url,
+                'https://satori.tcs.uj.edu.pl/contest/5/results/12',
+            );
+            assert.equal(updated[updated.length - 1].submitID, '3');
+        } finally {
+            if (prevBrowser === undefined) {
+                delete globalThis.browser;
+            } else {
+                globalThis.browser = prevBrowser;
+            }
+        }
+    });
+
+    it('extracts logged-in username from Satori header DOM patterns', () => {
+        const makeMockDoc = ({ textContent, childNodes, profileLinks }) => ({
+            querySelector(sel) {
+                if (sel !== '#header') {
+                    return null;
+                }
+                return {
+                    textContent: textContent || '',
+                    childNodes: childNodes || [],
+                    querySelectorAll() {
+                        return profileLinks || [];
+                    },
+                };
+            },
+        });
+
+        // Inline text match (English)
+        assert.equal(
+            SatoriCommon.getLoggedInUsername(
+                makeMockDoc({
+                    childNodes: [
+                        {
+                            nodeType: 3,
+                            nodeValue: 'Logged in as Jan Kowalski | Logout',
+                        },
+                    ],
+                }),
+            ),
+            'Jan Kowalski',
+        );
+
+        // Polish label followed by element sibling
+        const siblingEl = { nodeType: 1, textContent: 'Anna Nowak' };
+        assert.equal(
+            SatoriCommon.getLoggedInUsername(
+                makeMockDoc({
+                    childNodes: [
+                        {
+                            nodeType: 3,
+                            nodeValue: 'Zalogowany jako: ',
+                            nextSibling: siblingEl,
+                        },
+                        siblingEl,
+                    ],
+                }),
+            ),
+            'Anna Nowak',
+        );
+
+        // Profile link fallback skipping generic labels
+        assert.equal(
+            SatoriCommon.getLoggedInUsername(
+                makeMockDoc({
+                    profileLinks: [
+                        { textContent: 'Profile' },
+                        { textContent: 'pkaczmarek' },
+                    ],
+                }),
+            ),
+            'pkaczmarek',
+        );
+
+        // Missing header
+        assert.equal(
+            SatoriCommon.getLoggedInUsername({ querySelector: () => null }),
+            null,
+        );
+    });
+});
+
+describe('background.js controller', () => {
+    it('handles unpartitioned host-only, partitioned domain, and private cookies safely', async () => {
+        const extBrowser = createMockBrowser({
+            syncInitial: { [SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY]: '7' },
+        });
+        const bg = createBackground(extBrowser);
+
+        // Unpartitioned host-only cookie: omit partitionKey, firstPartyDomain, and domain
+        await bg.updateCookie({
+            name: 'satori_token',
+            value: 'tok1',
+            domain: 'satori.tcs.uj.edu.pl',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            sameSite: 'lax',
+            hostOnly: true,
+            storeId: 'firefox-default',
+            firstPartyDomain: '',
+            partitionKey: null,
+        });
+        assert.equal(extBrowser._calls.cookiesSet.length, 1);
+        const set1 = extBrowser._calls.cookiesSet[0];
+        assert.equal('partitionKey' in set1, false);
+        assert.equal('firstPartyDomain' in set1, false);
+        assert.equal('domain' in set1, false);
+        assert.equal(set1.url, SatoriConfig.SATORI_URL_HTTPS);
+
+        // Non-host-only cookie with FPI + partitionKey object: preserve all three
+        await bg.updateCookie({
+            name: 'satori_token',
+            value: 'tok2',
+            domain: '.satori.tcs.uj.edu.pl',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            sameSite: 'lax',
+            hostOnly: false,
+            storeId: 'firefox-default',
+            firstPartyDomain: 'satori.tcs.uj.edu.pl',
+            partitionKey: { topLevelSite: 'https://satori.tcs.uj.edu.pl' },
+        });
+        assert.equal(extBrowser._calls.cookiesSet.length, 2);
+        const set2 = extBrowser._calls.cookiesSet[1];
+        assert.equal(set2.domain, '.satori.tcs.uj.edu.pl');
+        assert.equal(set2.firstPartyDomain, 'satori.tcs.uj.edu.pl');
+        assert.deepEqual(set2.partitionKey, {
+            topLevelSite: 'https://satori.tcs.uj.edu.pl',
+        });
+
+        // Private browsing cookie must be skipped
+        await bg.updateCookie({
+            name: 'satori_token',
+            value: 'secret',
+            domain: 'satori.tcs.uj.edu.pl',
+            path: '/',
+            secure: true,
+            storeId: 'firefox-private',
+        });
+        assert.equal(extBrowser._calls.cookiesSet.length, 2);
+    });
+
+    it('re-runs redirect rules and cookie updates on permissions.onAdded for Satori only', async () => {
+        const extBrowser = createMockBrowser({
+            syncInitial: {
+                lastContestID: '99',
+                [SatoriConfig.KEEP_SIGNED_IN_DURATION_KEY]: '30',
+            },
+            cookies: [
+                {
+                    name: 'satori_token',
+                    value: 'abc',
+                    domain: 'satori.tcs.uj.edu.pl',
+                    path: '/',
+                    secure: true,
+                    hostOnly: true,
+                    storeId: 'firefox-default',
+                    partitionKey: null,
+                },
+            ],
+        });
+        const bg = createBackground(extBrowser);
+
+        // Unrelated origin: should do nothing
+        bg.handlePermissionsAdded({ origins: ['*://example.com/*'] });
+        await new Promise((r) => setTimeout(r, 10));
+        assert.equal(extBrowser._calls.dnrUpdates.length, 0);
+        assert.equal(extBrowser._calls.cookiesSet.length, 0);
+
+        // Satori origin granted: should update DNR rules and cookies
+        bg.handlePermissionsAdded({ origins: ['*://satori.tcs.uj.edu.pl/*'] });
+        await new Promise((r) => setTimeout(r, 20));
+        assert.equal(extBrowser._calls.dnrUpdates.length, 1);
+        assert.equal(extBrowser._calls.dnrUpdates[0].addRules.length, 2);
+        assert.equal(extBrowser._calls.cookiesSet.length, 1);
+    });
+
+    it('handles clickable notifications, FEATURE_NOTIFICATIONS_KEY, and closed-tab fallback', async () => {
+        // Disabled notifications
+        const disabledBrowser = createMockBrowser({
+            syncInitial: { [SatoriConfig.FEATURE_NOTIFICATIONS_KEY]: false },
+        });
+        const disabledBg = createBackground(disabledBrowser);
+        const skippedId = await disabledBg.displayStatusNotification(
+            '10',
+            'A',
+            'OK',
+            { tab: { id: 5, windowId: 2 }, url: 'https://satori.tcs.uj.edu.pl/contest/1/results/10' },
+        );
+        assert.equal(skippedId, null);
+        assert.equal(disabledBrowser._calls.notificationsCreated.length, 0);
+
+        // Enabled notifications: click focuses existing tab + window
+        const openBrowser = createMockBrowser({ tabWindowId: 77 });
+        const openBg = createBackground(openBrowser);
+        const notifId = await openBg.displayStatusNotification('11', 'B', 'OK', {
+            tab: { id: 42, windowId: 77 },
+            url: 'https://satori.tcs.uj.edu.pl/contest/1/results/11',
+        });
+        assert.ok(notifId);
+        assert.ok(openBrowser._session._store.notificationTabs[notifId]);
+
+        await openBg.handleNotificationClicked(notifId);
+        assert.deepEqual(openBrowser._calls.tabsUpdated, [
+            { tabId: 42, props: { active: true } },
+        ]);
+        assert.deepEqual(openBrowser._calls.windowsUpdated, [
+            { windowId: 77, props: { focused: true } },
+        ]);
+        assert.deepEqual(openBrowser._calls.notificationsCleared, [notifId]);
+        assert.equal(
+            openBrowser._session._store.notificationTabs[notifId],
+            undefined,
+        );
+
+        // Closed tab fallback: creates new tab with recorded safe URL
+        const closedBrowser = createMockBrowser({ failTabUpdate: true });
+        const closedBg = createBackground(closedBrowser);
+        const notifId2 = await closedBg.displayStatusNotification(
+            '12',
+            'C',
+            'TLE',
+            {
+                tab: { id: 88, windowId: 1 },
+                url: 'https://satori.tcs.uj.edu.pl/contest/1/results/12',
+            },
+        );
+        await closedBg.handleNotificationClicked(notifId2);
+        assert.deepEqual(closedBrowser._calls.tabsCreated, [
+            { url: 'https://satori.tcs.uj.edu.pl/contest/1/results/12' },
+        ]);
+    });
+
+    it('injects and swaps light/dark syntax CSS and handles "none" cleanly', async () => {
+        const extBrowser = createMockBrowser({
+            syncInitial: {
+                [SatoriConfig.HIGHLIGHT_JS_STYLE_KEY]: 'idea',
+                [SatoriConfig.HIGHLIGHT_JS_STYLE_DARK_KEY]: 'monokai-sublime',
+            },
+        });
+        const bg = createBackground(extBrowser);
+        const tab = { id: 55 };
+
+        // Light mode
+        const lightRes = await bg.injectHighlightJsCss(tab, false);
+        assert.deepEqual(lightRes, { enabled: true, style: 'idea' });
+        assert.deepEqual(extBrowser._calls.cssInserted[0], {
+            files: ['css/hjsstyles/idea.css'],
+            target: { tabId: 55 },
+        });
+
+        // Switch to dark mode: inserts dark CSS and removes previous light CSS
+        const darkRes = await bg.injectHighlightJsCss(tab, true);
+        assert.deepEqual(darkRes, { enabled: true, style: 'monokai-sublime' });
+        assert.deepEqual(extBrowser._calls.cssInserted[1], {
+            files: ['css/hjsstyles/monokai-sublime.css'],
+            target: { tabId: 55 },
+        });
+        assert.deepEqual(extBrowser._calls.cssRemoved[0], {
+            files: ['css/hjsstyles/idea.css'],
+            target: { tabId: 55 },
+        });
+
+        // Disable highlighter in dark mode: removes previous CSS
+        await extBrowser._sync.set({
+            [SatoriConfig.HIGHLIGHT_JS_STYLE_DARK_KEY]: 'none',
+        });
+        const noneRes = await bg.injectHighlightJsCss(tab, true);
+        assert.deepEqual(noneRes, { enabled: false, style: 'none' });
+        assert.deepEqual(extBrowser._calls.cssRemoved[1], {
+            files: ['css/hjsstyles/monokai-sublime.css'],
+            target: { tabId: 55 },
+        });
+    });
+
+    it('respects FEATURE_LAST_CONTEST_REDIRECT_KEY and omits empty excludedTabIds', async () => {
+        const extBrowser = createMockBrowser({
+            syncInitial: {
+                lastContestID: '123',
+                [SatoriConfig.FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
+            },
+            satoriTabs: [],
+        });
+        const bg = createBackground(extBrowser);
+
+        await bg.updateLastContestRedirectRules();
+        const firstUpdate = extBrowser._calls.dnrUpdates[0];
+        assert.deepEqual(firstUpdate.removeRuleIds, [1, 2]);
+        assert.equal(firstUpdate.addRules.length, 2);
+        assert.equal('excludedTabIds' in firstUpdate.addRules[0].condition, false);
+
+        // Disable feature toggle via storage change
+        await extBrowser._sync.set({
+            [SatoriConfig.FEATURE_LAST_CONTEST_REDIRECT_KEY]: false,
+        });
+        bg.handleStorageChanged({
+            [SatoriConfig.FEATURE_LAST_CONTEST_REDIRECT_KEY]: {
+                oldValue: true,
+                newValue: false,
+            },
+        });
+        await bg.updateLastContestRedirectRules();
+        const lastUpdate =
+            extBrowser._calls.dnrUpdates[extBrowser._calls.dnrUpdates.length - 1];
+        assert.deepEqual(lastUpdate.removeRuleIds, [1, 2]);
+        assert.deepEqual(lastUpdate.addRules, []);
+    });
+
+    it('serializes concurrent modifyContestItemList calls without losing writes', async () => {
+        const extBrowser = createMockBrowser({ storageDelayMs: 5 });
+        const bg = createBackground(extBrowser);
+
+        const codes = Array.from({ length: 10 }, (_, i) => `P${i}`);
+        await Promise.all(
+            codes.map((code) =>
+                bg.modifyContestItemList('hiddenProblems', '42', code, true),
+            ),
+        );
+
+        const saved = await bg.getContestItemList('hiddenProblems', '42');
+        assert.deepEqual(saved.sort(), [...codes].sort());
+
+        // Concurrent removals + addition
+        await Promise.all([
+            bg.modifyContestItemList('hiddenProblems', '42', 'P0', false),
+            bg.modifyContestItemList('hiddenProblems', '42', 'P1', false),
+            bg.modifyContestItemList('hiddenProblems', '42', 'P10', true),
+        ]);
+        const after = await bg.getContestItemList('hiddenProblems', '42');
+        assert.equal(after.includes('P0'), false);
+        assert.equal(after.includes('P1'), false);
+        assert.equal(after.includes('P10'), true);
+        assert.equal(after.length, 9);
+    });
+});

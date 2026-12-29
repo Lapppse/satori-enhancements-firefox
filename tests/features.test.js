@@ -1,0 +1,337 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const SatoriHighlighter = require(path.join(ROOT, 'js/highlighter.js'));
+const SatoriRanking = require(path.join(ROOT, 'js/ranking.js'));
+const SatoriProblems = require(path.join(ROOT, 'js/problems.js'));
+const SatoriResultsList = require(path.join(ROOT, 'js/results-list.js'));
+const SatoriSubmit = require(path.join(ROOT, 'js/submit.js'));
+
+describe('highlighter.js', () => {
+    it('normalizes language aliases', () => {
+        assert.equal(SatoriHighlighter.normalizeLanguage('c++'), 'cpp');
+        assert.equal(SatoriHighlighter.normalizeLanguage('HPP'), 'cpp');
+        assert.equal(SatoriHighlighter.normalizeLanguage('py3'), 'python');
+        assert.equal(SatoriHighlighter.normalizeLanguage('asm'), 'x86asm');
+        assert.equal(SatoriHighlighter.normalizeLanguage('rs'), 'rust');
+        assert.equal(SatoriHighlighter.normalizeLanguage('pas'), 'pascal');
+        assert.equal(SatoriHighlighter.normalizeLanguage('hs'), 'haskell');
+        assert.equal(SatoriHighlighter.normalizeLanguage('ts'), 'js');
+        assert.equal(SatoriHighlighter.normalizeLanguage('sql'), 'sql');
+        assert.equal(SatoriHighlighter.normalizeLanguage('unknown'), 'generic');
+    });
+
+    it('performs lossless round-trip tokenization across supported languages', () => {
+        const samples = [
+            [
+                'cpp',
+                '#include <bits/stdc++.h>\n// comment\nint main() {\n    std::vector<int> v = {1, 0xFF, 0b1010};\n    return 0; /* block */\n}\n',
+            ],
+            [
+                'python',
+                '@decorator\ndef fib(n):\n    """doc"""\n    # comment\n    return True if n <= 1 else fib(n - 1)\n',
+            ],
+            [
+                'sql',
+                '-- query\nSELECT COUNT(*) FROM users WHERE active = TRUE;\n',
+            ],
+            [
+                'x86asm',
+                '.text\nmain:\n    mov rax, 0x10 ; comment\n    ret\n',
+            ],
+            [
+                'java',
+                '@Override\npublic class Main {\n    public static void main(String[] args) { int x = 42; }\n}\n',
+            ],
+            [
+                'rust',
+                'fn main() {\n    let v: Vec<i32> = Vec::new();\n    let ok = true;\n}\n',
+            ],
+            [
+                'pascal',
+                'program Test;\nbegin\n  // hi\n  writeln(\'ok\');\nend.\n',
+            ],
+            [
+                'haskell',
+                '{- block -}\nmodule Main where\nmain = putStrLn "hi" -- line\n',
+            ],
+            [
+                'js',
+                'const msg = `hello\nworld`;\nexport function f(x) { return x ?? null; }\n',
+            ],
+        ];
+
+        for (const [lang, source] of samples) {
+            const tokens = SatoriHighlighter.tokenize(source, lang);
+            const reconstructed = tokens.map((t) => t.value).join('');
+            assert.equal(
+                reconstructed,
+                source,
+                `Lossless round-trip failed for language "${lang}"`,
+            );
+            assert.ok(
+                tokens.some((t) => t.type === 'keyword' || t.type === 'meta'),
+                `Expected syntax tokens for language "${lang}"`,
+            );
+        }
+    });
+
+    it('splits multi-line tokens cleanly into per-line arrays', () => {
+        const tokens = SatoriHighlighter.tokenize(
+            '/* line1\nline2 */\nint x = 1;\n',
+            'cpp',
+        );
+        const lines = SatoriHighlighter.splitTokensByLine(tokens);
+        assert.equal(lines.length, 3);
+        assert.equal(lines[0][0].type, 'comment');
+        assert.equal(lines[1][0].type, 'comment');
+        assert.equal(lines[2][0].type, 'type');
+    });
+});
+
+describe('ranking.js', () => {
+    it('parses Satori point strings and order values accurately', () => {
+        assert.equal(SatoriRanking.findPointNumber('-'), -Infinity);
+        assert.equal(SatoriRanking.findPointNumber(''), null);
+        assert.equal(SatoriRanking.findPointNumber('100'), 100);
+        assert.equal(SatoriRanking.findPointNumber('42.5'), 42.5);
+        assert.equal(SatoriRanking.findPointNumber('(5)'), -995);
+        assert.equal(SatoriRanking.findPointNumber('0.00 (1.00)'), 0);
+
+        // Score order value is negated so ascending sort puts highest score first
+        assert.ok(
+            SatoriRanking.getScoreOrderValue('100') <
+                SatoriRanking.getScoreOrderValue('50'),
+        );
+        assert.ok(
+            SatoriRanking.getScoreOrderValue('0') <
+                SatoriRanking.getScoreOrderValue('(10)'),
+        );
+        assert.ok(
+            SatoriRanking.getScoreOrderValue('(10)') <
+                SatoriRanking.getScoreOrderValue('-'),
+        );
+    });
+
+    it('sorts Polish names with locale collation and numeric ranks naturally', () => {
+        assert.equal(SatoriRanking.detectColumnType('Rank', ['1', '2']), 'rank');
+        assert.equal(
+            SatoriRanking.detectColumnType('Name', ['Jan', 'Anna']),
+            'string',
+        );
+        assert.equal(
+            SatoriRanking.detectColumnType('Score', ['100', '50']),
+            'score',
+        );
+
+        // Polish collation: Ć comes before D, Ł comes before M
+        assert.ok(
+            SatoriRanking.compareCellValues('Ćwik', 'Dąbrowski', 'string') < 0,
+        );
+        assert.ok(
+            SatoriRanking.compareCellValues('Łukasz', 'Marek', 'string') < 0,
+        );
+
+        // Numeric rank order: 2 before 10
+        assert.ok(SatoriRanking.compareCellValues('2', '10', 'rank') < 0);
+        // Score order: 100 before 50
+        assert.ok(SatoriRanking.compareCellValues('100', '50', 'score') < 0);
+    });
+
+    it('supports diacritic-insensitive multi-token search including Polish ł/Ł', () => {
+        const michal = SatoriRanking.normalizeSearchText('Michał Żółkiewicz');
+        const lukasz = SatoriRanking.normalizeSearchText('Łukasz Nowak');
+
+        assert.equal(
+            SatoriRanking.matchesSearchQuery(michal, 'michal zolk'),
+            true,
+        );
+        assert.equal(SatoriRanking.matchesSearchQuery(lukasz, 'lukasz'), true);
+        assert.equal(SatoriRanking.matchesSearchQuery(lukasz, 'jan'), false);
+    });
+
+    it('serializes CSV according to RFC-4180 and builds safe filenames', () => {
+        assert.equal(SatoriRanking.escapeCsvField('plain'), 'plain');
+        assert.equal(
+            SatoriRanking.escapeCsvField('a, "b"\nc'),
+            '"a, ""b""\nc"',
+        );
+
+        const csv = SatoriRanking.serializeToCsv(
+            ['Rank', 'Name', 'Score'],
+            [
+                ['1', 'Kowalski, Jan', '100'],
+                ['2', 'Anna "A" Nowak', '80'],
+            ],
+        );
+        assert.equal(
+            csv,
+            'Rank,Name,Score\r\n1,"Kowalski, Jan",100\r\n2,"Anna ""A"" Nowak",80',
+        );
+
+        assert.equal(
+            SatoriRanking.buildCsvFilename('/contest/42/ranking/7'),
+            'ranking-42-7.csv',
+        );
+    });
+});
+
+describe('problems.js', () => {
+    it('maps status strings to priority ordering and normalizes search text', () => {
+        assert.equal(
+            SatoriProblems.classifyStatus('QUE'),
+            SatoriProblems.STATUS_QUE,
+        );
+        assert.equal(
+            SatoriProblems.classifyStatus('OK'),
+            SatoriProblems.STATUS_OK,
+        );
+        assert.equal(
+            SatoriProblems.classifyStatus('100 / 100'),
+            SatoriProblems.STATUS_OK,
+        );
+        assert.equal(
+            SatoriProblems.classifyStatus('INT'),
+            SatoriProblems.STATUS_INT,
+        );
+        assert.equal(
+            SatoriProblems.classifyStatus('TLE'),
+            SatoriProblems.STATUS_ERR,
+        );
+        assert.equal(
+            SatoriProblems.classifyStatus(''),
+            SatoriProblems.STATUS_NONE,
+        );
+
+        // Priority order: QUE < OK < INT < ERR < NONE
+        assert.ok(SatoriProblems.STATUS_QUE < SatoriProblems.STATUS_OK);
+        assert.ok(SatoriProblems.STATUS_OK < SatoriProblems.STATUS_INT);
+        assert.ok(SatoriProblems.STATUS_INT < SatoriProblems.STATUS_ERR);
+        assert.ok(SatoriProblems.STATUS_ERR < SatoriProblems.STATUS_NONE);
+
+        assert.equal(
+            SatoriProblems.normalizeSearchText('Zadanie: Ścieżki w Łódzkiem'),
+            'zadanie: sciezki w lodzkiem',
+        );
+    });
+});
+
+describe('results-list.js LCS side-by-side diff', () => {
+    it('computes identical, modified, added, deleted, and CRLF-normalized diffs', () => {
+        const same = SatoriResultsList.computeSideBySideDiff(
+            'a\r\nb\r\nc',
+            'a\nb\nc',
+        );
+        assert.equal(same.added, 0);
+        assert.equal(same.removed, 0);
+        assert.equal(same.rows.length, 3);
+        assert.ok(same.rows.every((r) => r.type === 'eq'));
+
+        const changed = SatoriResultsList.computeSideBySideDiff(
+            'head\nold1\ntail',
+            'head\nnew1\nnew2\ntail',
+        );
+        assert.equal(changed.removed, 1);
+        assert.equal(changed.added, 2);
+        assert.equal(changed.rows.length, 4);
+        assert.deepEqual(changed.rows[0], {
+            leftNum: 1,
+            leftText: 'head',
+            rightNum: 1,
+            rightText: 'head',
+            type: 'eq',
+        });
+        assert.deepEqual(changed.rows[1], {
+            leftNum: 2,
+            leftText: 'old1',
+            rightNum: 2,
+            rightText: 'new1',
+            type: 'mod',
+        });
+        assert.deepEqual(changed.rows[2], {
+            leftNum: null,
+            leftText: '',
+            rightNum: 3,
+            rightText: 'new2',
+            type: 'add',
+        });
+        assert.deepEqual(changed.rows[3], {
+            leftNum: 3,
+            leftText: 'tail',
+            rightNum: 4,
+            rightText: 'tail',
+            type: 'eq',
+        });
+
+        const pureDelete = SatoriResultsList.computeSideBySideDiff('x\ny', '');
+        assert.equal(pureDelete.removed, 2);
+        assert.equal(pureDelete.added, 0);
+        assert.ok(pureDelete.rows.every((r) => r.type === 'del'));
+    });
+});
+
+describe('submit.js helpers', () => {
+    it('detects language extensions from pasted code', () => {
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension(
+                '#include <iostream>\nint main() {}',
+            ),
+            'cpp',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('def solve():\n    return 1'),
+            'py',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('import sys\nprint(sys.argv)'),
+            'py',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('public class Solution {}'),
+            'java',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('fn main() { println!("a"); }'),
+            'rs',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('package main\nfunc main() {}'),
+            'go',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('SELECT id FROM problems;'),
+            'sql',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('CREATE TABLE t (x INT);'),
+            'sql',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('section .text\nglobal _start'),
+            'asm',
+        );
+        assert.equal(
+            SatoriSubmit.detectLanguageExtension('just some plain notes'),
+            null,
+        );
+    });
+
+    it('parses and sanitizes configurable quick extensions with default fallback', () => {
+        assert.deepEqual(
+            SatoriSubmit.parseQuickExtensions('c, .CPP, py, bad!ext, py, go'),
+            ['c', 'cpp', 'py', 'go'],
+        );
+        assert.deepEqual(
+            SatoriSubmit.parseQuickExtensions(''),
+            SatoriSubmit.DEFAULT_QUICK_EXTENSIONS,
+        );
+        assert.deepEqual(
+            SatoriSubmit.parseQuickExtensions('!!!, ...'),
+            SatoriSubmit.DEFAULT_QUICK_EXTENSIONS,
+        );
+    });
+});

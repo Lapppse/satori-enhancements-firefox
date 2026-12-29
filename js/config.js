@@ -21,8 +21,14 @@
     const HIGHLIGHT_JS_STYLE_DARK_KEY = 'highlightJsStyleDark';
     const KEEP_SIGNED_IN_DURATION_KEY = 'keepSignedInDuration';
     const THEME_MODE_KEY = 'themeMode';
+    const SUBMIT_QUICK_EXTENSIONS_KEY = 'submitQuickExtensions';
+
+    const FEATURE_REMOVE_EU_LOGOS_KEY = 'featureRemoveEuLogos';
     const FEATURE_LAST_CONTEST_REDIRECT_KEY = 'featureLastContestRedirect';
     const FEATURE_NOTIFICATIONS_KEY = 'featureNotifications';
+    const FEATURE_RANKING_ENHANCER_KEY = 'featureRankingEnhancer';
+    const FEATURE_PROBLEM_SIDEBAR_KEY = 'featureProblemSidebar';
+    const FEATURE_KEYBOARD_SHORTCUTS_KEY = 'featureKeyboardShortcuts';
 
     const DEFAULT_SETTINGS = Object.freeze({
         [CHOSEN_LOGO_PRIMARY_KEY]: 'satoriPremium',
@@ -31,8 +37,13 @@
         [HIGHLIGHT_JS_STYLE_DARK_KEY]: 'atom-one-dark',
         [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
         [THEME_MODE_KEY]: 'system',
+        [SUBMIT_QUICK_EXTENSIONS_KEY]: 'c, cpp, py, asm, sql, java, rs, go',
+        [FEATURE_REMOVE_EU_LOGOS_KEY]: true,
         [FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
         [FEATURE_NOTIFICATIONS_KEY]: true,
+        [FEATURE_RANKING_ENHANCER_KEY]: true,
+        [FEATURE_PROBLEM_SIDEBAR_KEY]: true,
+        [FEATURE_KEYBOARD_SHORTCUTS_KEY]: true,
     });
 
     const HIGHLIGHT_JS_STYLES = Object.freeze([
@@ -69,8 +80,13 @@
         HIGHLIGHT_JS_STYLE_DARK_KEY,
         KEEP_SIGNED_IN_DURATION_KEY,
         THEME_MODE_KEY,
+        SUBMIT_QUICK_EXTENSIONS_KEY,
+        FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,
         FEATURE_NOTIFICATIONS_KEY,
+        FEATURE_RANKING_ENHANCER_KEY,
+        FEATURE_PROBLEM_SIDEBAR_KEY,
+        FEATURE_KEYBOARD_SHORTCUTS_KEY,
         DEFAULT_SETTINGS,
         HIGHLIGHT_JS_STYLES,
     });

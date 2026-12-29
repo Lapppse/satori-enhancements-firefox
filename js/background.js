@@ -15,7 +15,11 @@
     const REDIRECT_RULE_IDS = [1, 2];
     const NOTIFICATION_TABS_KEY = 'notificationTabs';
     const INJECTED_CSS_KEY = 'injectedHighlightCss';
+    const SUBMIT_DRAFTS_KEY = 'submitDrafts';
+    const RESUBMIT_PAYLOADS_KEY = 'resubmitPayloads';
     const MAX_NOTIFICATION_ENTRIES = 50;
+    const MAX_DRAFT_CHARS = 512 * 1024;
+    const PROBLEM_ID_REGEX = /^\d*$/;
 
     /**
      * Create background controller bound to a WebExtension `browser` object.
@@ -40,9 +44,16 @@
         /** @type {Map<number, string>} */
         const memoryInjectedCss = new Map();
 
+        /** @type {Map<string, string>} */
+        const memorySubmitDrafts = new Map();
+
+        /** @type {Map<string, { contestID: string, problemID: string, code: string, filename: string }>} */
+        const memoryResubmitPayloads = new Map();
+
         let ruleUpdateQueue = Promise.resolve();
         let itemListQueue = Promise.resolve();
         let notificationTabsQueue = Promise.resolve();
+        let submitStateQueue = Promise.resolve();
 
         function enqueueItemListOp(task) {
             const next = itemListQueue.then(task, task);
@@ -53,6 +64,12 @@
         function enqueueNotificationTabsOp(task) {
             const next = notificationTabsQueue.then(task, task);
             notificationTabsQueue = next.catch(() => {});
+            return next;
+        }
+
+        function enqueueSubmitStateOp(task) {
+            const next = submitStateQueue.then(task, task);
+            submitStateQueue = next.catch(() => {});
             return next;
         }
 
@@ -676,10 +693,242 @@
             }
         }
 
+        async function readSessionMap(storageKey, memoryMap) {
+            if (sessionStorage && typeof sessionStorage.get === 'function') {
+                try {
+                    const stored = await sessionStorage.get({
+                        [storageKey]: {},
+                    });
+                    const mapObj = stored?.[storageKey];
+                    if (mapObj && typeof mapObj === 'object') {
+                        return Object.assign({}, mapObj);
+                    }
+                } catch (error) {
+                    console.error(`Failed to read ${storageKey}:`, error);
+                }
+            }
+            return Object.fromEntries(memoryMap.entries());
+        }
+
+        async function writeSessionMap(storageKey, memoryMap, mapObj) {
+            memoryMap.clear();
+            for (const [key, value] of Object.entries(mapObj)) {
+                memoryMap.set(key, value);
+            }
+            if (sessionStorage && typeof sessionStorage.set === 'function') {
+                try {
+                    await sessionStorage.set({ [storageKey]: mapObj });
+                } catch (error) {
+                    console.error(`Failed to persist ${storageKey}:`, error);
+                }
+            }
+        }
+
+        function buildDraftKey(tabId, contestID, problemID) {
+            const pid =
+                typeof problemID === 'string' &&
+                PROBLEM_ID_REGEX.test(problemID.trim())
+                    ? problemID.trim()
+                    : '';
+            return `${tabId}:${contestID}:${pid}`;
+        }
+
+        function saveSubmitDraft(tabId, contestID, problemID, code) {
+            if (
+                typeof tabId !== 'number' ||
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
+                return Promise.resolve();
+            }
+            const key = buildDraftKey(tabId, contestID, problemID);
+            return enqueueSubmitStateOp(async () => {
+                const mapObj = await readSessionMap(
+                    SUBMIT_DRAFTS_KEY,
+                    memorySubmitDrafts,
+                );
+                if (typeof code !== 'string' || code === '') {
+                    delete mapObj[key];
+                } else {
+                    mapObj[key] = code.slice(0, MAX_DRAFT_CHARS);
+                }
+                await writeSessionMap(
+                    SUBMIT_DRAFTS_KEY,
+                    memorySubmitDrafts,
+                    mapObj,
+                );
+            });
+        }
+
+        function getSubmitDraft(tabId, contestID, problemID) {
+            if (
+                typeof tabId !== 'number' ||
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
+                return Promise.resolve('');
+            }
+            const key = buildDraftKey(tabId, contestID, problemID);
+            return enqueueSubmitStateOp(async () => {
+                const mapObj = await readSessionMap(
+                    SUBMIT_DRAFTS_KEY,
+                    memorySubmitDrafts,
+                );
+                return typeof mapObj[key] === 'string' ? mapObj[key] : '';
+            });
+        }
+
+        function clearSubmitDraft(tabId, contestID, problemID) {
+            if (
+                typeof tabId !== 'number' ||
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
+                return Promise.resolve();
+            }
+            const key = buildDraftKey(tabId, contestID, problemID);
+            const fallbackKey = buildDraftKey(tabId, contestID, '');
+            return enqueueSubmitStateOp(async () => {
+                const mapObj = await readSessionMap(
+                    SUBMIT_DRAFTS_KEY,
+                    memorySubmitDrafts,
+                );
+                let changed = false;
+                if (key in mapObj) {
+                    delete mapObj[key];
+                    changed = true;
+                }
+                if (fallbackKey in mapObj) {
+                    delete mapObj[fallbackKey];
+                    changed = true;
+                }
+                if (changed) {
+                    await writeSessionMap(
+                        SUBMIT_DRAFTS_KEY,
+                        memorySubmitDrafts,
+                        mapObj,
+                    );
+                }
+            });
+        }
+
+        function setResubmitPayload(tabId, payload) {
+            if (
+                typeof tabId !== 'number' ||
+                !payload ||
+                typeof payload !== 'object'
+            ) {
+                return Promise.resolve();
+            }
+            const contestID = String(payload.contestID ?? '').trim();
+            if (!CONTEST_ID_REGEX.test(contestID)) {
+                return Promise.resolve();
+            }
+            if (typeof payload.code !== 'string') {
+                return Promise.resolve();
+            }
+            const rawProblemID = String(payload.problemID ?? '').trim();
+            const problemID = PROBLEM_ID_REGEX.test(rawProblemID)
+                ? rawProblemID
+                : '';
+            const filename =
+                typeof payload.filename === 'string'
+                    ? payload.filename.trim().slice(0, 255)
+                    : '';
+            const entry = {
+                contestID,
+                problemID,
+                code: payload.code.slice(0, MAX_DRAFT_CHARS),
+                filename,
+            };
+            return enqueueSubmitStateOp(async () => {
+                const mapObj = await readSessionMap(
+                    RESUBMIT_PAYLOADS_KEY,
+                    memoryResubmitPayloads,
+                );
+                mapObj[String(tabId)] = entry;
+                await writeSessionMap(
+                    RESUBMIT_PAYLOADS_KEY,
+                    memoryResubmitPayloads,
+                    mapObj,
+                );
+            });
+        }
+
+        function consumeResubmitPayload(tabId, contestID) {
+            if (
+                typeof tabId !== 'number' ||
+                typeof contestID !== 'string' ||
+                !CONTEST_ID_REGEX.test(contestID)
+            ) {
+                return Promise.resolve(null);
+            }
+            const key = String(tabId);
+            return enqueueSubmitStateOp(async () => {
+                const mapObj = await readSessionMap(
+                    RESUBMIT_PAYLOADS_KEY,
+                    memoryResubmitPayloads,
+                );
+                const entry = mapObj[key];
+                if (!entry || String(entry.contestID) !== contestID) {
+                    return null;
+                }
+                delete mapObj[key];
+                await writeSessionMap(
+                    RESUBMIT_PAYLOADS_KEY,
+                    memoryResubmitPayloads,
+                    mapObj,
+                );
+                return entry;
+            });
+        }
+
+        function cleanupSubmitStateForTab(tabId) {
+            if (typeof tabId !== 'number') {
+                return Promise.resolve();
+            }
+            const draftPrefix = `${tabId}:`;
+            const resubmitKey = String(tabId);
+            return enqueueSubmitStateOp(async () => {
+                const drafts = await readSessionMap(
+                    SUBMIT_DRAFTS_KEY,
+                    memorySubmitDrafts,
+                );
+                let draftsChanged = false;
+                for (const key of Object.keys(drafts)) {
+                    if (key.startsWith(draftPrefix)) {
+                        delete drafts[key];
+                        draftsChanged = true;
+                    }
+                }
+                if (draftsChanged) {
+                    await writeSessionMap(
+                        SUBMIT_DRAFTS_KEY,
+                        memorySubmitDrafts,
+                        drafts,
+                    );
+                }
+
+                const payloads = await readSessionMap(
+                    RESUBMIT_PAYLOADS_KEY,
+                    memoryResubmitPayloads,
+                );
+                if (resubmitKey in payloads) {
+                    delete payloads[resubmitKey];
+                    await writeSessionMap(
+                        RESUBMIT_PAYLOADS_KEY,
+                        memoryResubmitPayloads,
+                        payloads,
+                    );
+                }
+            });
+        }
+
         function handleTabRemoved(tabId) {
             if (memoryInjectedCss.has(tabId)) {
                 setPreviousInjectedCss(tabId, null).catch(() => {});
             }
+            cleanupSubmitStateForTab(tabId).catch(() => {});
             if (satoriTabs.delete(tabId) || !satoriTabsInitialized) {
                 updateLastContestRedirectRules();
             }
@@ -778,6 +1027,39 @@
                     );
                 case 'getJoinedContestList':
                     return getJoinedContestList();
+                case 'saveSubmitDraft':
+                    return saveSubmitDraft(
+                        sender?.tab?.id,
+                        request.contestID || common.getContestID(sender?.url),
+                        request.problemID,
+                        request.code,
+                    ).then(() => null);
+                case 'getSubmitDraft':
+                    return getSubmitDraft(
+                        sender?.tab?.id,
+                        request.contestID || common.getContestID(sender?.url),
+                        request.problemID,
+                    );
+                case 'clearSubmitDraft':
+                    return clearSubmitDraft(
+                        sender?.tab?.id,
+                        request.contestID || common.getContestID(sender?.url),
+                        request.problemID,
+                    ).then(() => null);
+                case 'setResubmitPayload':
+                    return setResubmitPayload(sender?.tab?.id, {
+                        contestID:
+                            request.contestID ||
+                            common.getContestID(sender?.url),
+                        problemID: request.problemID,
+                        code: request.code,
+                        filename: request.filename,
+                    }).then(() => null);
+                case 'consumeResubmitPayload':
+                    return consumeResubmitPayload(
+                        sender?.tab?.id,
+                        request.contestID || common.getContestID(sender?.url),
+                    );
                 default:
                     console.warn(
                         `Unexpected message action received: '${request.action}'.`,
@@ -850,6 +1132,12 @@
             getProblemList,
             saveJoinedContestList,
             getJoinedContestList,
+            saveSubmitDraft,
+            getSubmitDraft,
+            clearSubmitDraft,
+            setResubmitPayload,
+            consumeResubmitPayload,
+            cleanupSubmitStateForTab,
             handleTabUpdated,
             handleTabRemoved,
             handleCookieChanged,

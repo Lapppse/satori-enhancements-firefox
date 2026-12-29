@@ -234,6 +234,29 @@ describe('problems.js', () => {
             'zadanie: sciezki w lodzkiem',
         );
     });
+
+    it('handles __proto__, toString, and constructor problem codes safely in parseResultsStatusesFromDocument', () => {
+        const makeRow = (code, status) => ({
+            querySelectorAll: () => [{ textContent: '1' }, { textContent: code }],
+            querySelector: () => ({ textContent: status }),
+        });
+        const mockDoc = {
+            querySelectorAll: () => [
+                makeRow('toString', 'OK'),
+                makeRow('constructor', 'TLE'),
+                makeRow('__proto__', 'QUE'),
+                makeRow('toString', 'WA'),
+            ],
+        };
+
+        const statuses =
+            SatoriProblems.parseResultsStatusesFromDocument(mockDoc);
+        assert.equal(Object.getPrototypeOf(statuses), null);
+        assert.equal(statuses.toString, SatoriProblems.STATUS_OK);
+        assert.equal(statuses.constructor, SatoriProblems.STATUS_ERR);
+        assert.equal(statuses['__proto__'], SatoriProblems.STATUS_QUE);
+        assert.equal(Number.isNaN(statuses.toString), false);
+    });
 });
 
 describe('results-list.js LCS side-by-side diff', () => {

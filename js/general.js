@@ -17,11 +17,17 @@
     const TCS_LOGO_URL = browser.runtime.getURL('images/tcslogo.svg');
     const ALT_TCS_LOGO_URL = browser.runtime.getURL('images/alttcslogo.png');
 
-    const PRIMARY_LOGO_URLS = {
+    const PRIMARY_LOGO_URLS = Object.assign(Object.create(null), {
         satoriPremium: BANNER_URL,
         tcs: TCS_LOGO_URL,
         alternative: ALT_TCS_LOGO_URL,
-    };
+    });
+
+    const G_SHORTCUT_TARGETS = Object.assign(Object.create(null), {
+        p: 'problems',
+        s: 'submit',
+        r: 'results',
+    });
 
     const darkMediaQuery =
         typeof window.matchMedia === 'function'
@@ -47,7 +53,9 @@
 
     /** Change the website logo to our custom version. */
     function modifyLogo(chosenPrimary) {
-        const newLogoUrl = PRIMARY_LOGO_URLS[chosenPrimary] || BANNER_URL;
+        const newLogoUrl = Object.hasOwn(PRIMARY_LOGO_URLS, chosenPrimary)
+            ? PRIMARY_LOGO_URLS[chosenPrimary]
+            : BANNER_URL;
         const logos = document.querySelectorAll(
             'img[src="/files/satori_banner.png"]',
         );
@@ -300,12 +308,9 @@
                 openContestSwitcher();
                 return;
             }
-            const targetMap = {
-                p: 'problems',
-                s: 'submit',
-                r: 'results',
-            };
-            const targetPage = targetMap[key];
+            const targetPage = Object.hasOwn(G_SHORTCUT_TARGETS, key)
+                ? G_SHORTCUT_TARGETS[key]
+                : undefined;
             if (targetPage) {
                 const match = CONTEST_URL_REGEX.exec(document.location.href);
                 if (match) {

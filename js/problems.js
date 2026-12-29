@@ -44,6 +44,42 @@
         return STATUS_KIND_TO_PRIORITY[kind] ?? STATUS_ERR;
     }
 
+    /**
+     * Parse results table rows from a Document into a prototype-free map of
+     * problem code -> best status priority.
+     * @param {Document} doc
+     * @returns {Record<string, number>}
+     */
+    function parseResultsStatusesFromDocument(doc) {
+        const statuses = Object.create(null);
+        if (!doc || typeof doc.querySelectorAll !== 'function') {
+            return statuses;
+        }
+        const trs = doc.querySelectorAll('table.results tbody tr');
+
+        for (const tr of trs) {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length < 2) {
+                continue;
+            }
+            const problemName = cells[1].textContent.trim();
+            if (problemName === '') {
+                continue;
+            }
+
+            const statusCell = tr.querySelector('td.status');
+            const status = statusCell ? statusCell.textContent.trim() : '';
+            const statusInt = classifyStatus(status);
+            const existing = Object.hasOwn(statuses, problemName)
+                ? statuses[problemName]
+                : STATUS_NONE;
+
+            statuses[problemName] = Math.min(existing, statusInt);
+        }
+
+        return statuses;
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             STATUS_ERR,
@@ -53,6 +89,7 @@
             STATUS_NONE,
             normalizeSearchText,
             classifyStatus,
+            parseResultsStatusesFromDocument,
         };
     }
 
@@ -95,7 +132,7 @@
     const groupMeta = [];
 
     /** @type {Record<string, number>} */
-    let currentStatuses = {};
+    let currentStatuses = Object.create(null);
     let activeStatusFilter = 'all';
     let currentSearchQuery = '';
     /** @type {HTMLSpanElement | null} */
@@ -771,31 +808,7 @@
      * @returns {Record<string, number>}
      */
     function parseResultsStatuses(html) {
-        const doc = parseHtmlDocument(html);
-        const trs = doc.querySelectorAll('table.results tbody tr');
-        const statuses = {};
-
-        for (const tr of trs) {
-            const cells = tr.querySelectorAll('td');
-            if (cells.length < 2) {
-                continue;
-            }
-            const problemName = cells[1].textContent.trim();
-            if (problemName === '') {
-                continue;
-            }
-
-            const statusCell = tr.querySelector('td.status');
-            const status = statusCell ? statusCell.textContent.trim() : '';
-            const statusInt = classifyStatus(status);
-
-            statuses[problemName] = Math.min(
-                statuses[problemName] ?? STATUS_NONE,
-                statusInt,
-            );
-        }
-
-        return statuses;
+        return parseResultsStatusesFromDocument(parseHtmlDocument(html));
     }
 
     /**
@@ -807,7 +820,7 @@
         if (!statuses || typeof statuses !== 'object') {
             return;
         }
-        currentStatuses = statuses;
+        currentStatuses = Object.assign(Object.create(null), statuses);
 
         const tableTds = document.querySelectorAll(
             'table.results tbody tr td:first-child',
@@ -817,10 +830,13 @@
                 continue;
             }
             const problemName = td.textContent.trim();
-            if (!Object.prototype.hasOwnProperty.call(statuses, problemName)) {
+            if (!Object.hasOwn(currentStatuses, problemName)) {
                 continue;
             }
-            const cssClassSuffix = STATUS_MAP[statuses[problemName]];
+            const statusVal = currentStatuses[problemName];
+            const cssClassSuffix = Object.hasOwn(STATUS_MAP, statusVal)
+                ? STATUS_MAP[statusVal]
+                : undefined;
             if (!cssClassSuffix) {
                 continue;
             }

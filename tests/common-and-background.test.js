@@ -763,6 +763,88 @@ describe('SatoriCommon', () => {
             }
         }
     });
+
+    it('uses prototype-free lookups in parseProblemListFromDocument and insertProblemLinks', async () => {
+        const makeRow = (code, title, href) => ({
+            querySelectorAll(sel) {
+                assert.equal(sel, 'td');
+                return [
+                    { textContent: code },
+                    {
+                        textContent: title,
+                        querySelector: () => ({
+                            getAttribute: () => href,
+                        }),
+                    },
+                    { querySelector: () => null },
+                    { querySelector: () => null },
+                    { querySelector: () => null },
+                ];
+            },
+        });
+
+        const mockDoc = {
+            querySelectorAll(sel) {
+                assert.equal(sel, '#content table.results');
+                return [
+                    {
+                        querySelectorAll(rowSel) {
+                            assert.equal(rowSel, 'tr');
+                            return [
+                                { querySelectorAll: () => [] },
+                                makeRow('__proto__', 'Proto Problem', '/contest/1/problems/1'),
+                                makeRow('constructor', 'Ctor Problem', '/contest/1/problems/2'),
+                                makeRow('A', 'Alpha', '/contest/1/problems/3'),
+                            ];
+                        },
+                    },
+                ];
+            },
+        };
+
+        const problems = SatoriCommon.parseProblemListFromDocument(mockDoc);
+        assert.equal(Object.getPrototypeOf(problems), null);
+        assert.equal(problems.A.title, 'Alpha');
+        assert.equal(problems['__proto__'].title, 'Proto Problem');
+        assert.equal(problems.constructor.title, 'Ctor Problem');
+        assert.equal(problems.toString, undefined);
+        assert.equal(({}).title, undefined);
+
+        // insertProblemLinks must not match Object.prototype methods like toString
+        const prevDoc = globalThis.document;
+        const prevBrowser = globalThis.browser;
+        const untouchedCell = {
+            textContent: 'toString',
+            replaceChildren() {
+                throw new Error('Should not overwrite prototype-name cell');
+            },
+        };
+        globalThis.document = {
+            location: { href: 'https://satori.tcs.uj.edu.pl/contest/1/results' },
+            querySelectorAll: () => [untouchedCell],
+            createElement: () => ({ setAttribute() {} }),
+        };
+        globalThis.browser = {
+            runtime: {
+                sendMessage: async () => ({ A: { title: 'Alpha', href: '/contest/1/problems/3' } }),
+            },
+        };
+        try {
+            await SatoriCommon.insertProblemLinks(true);
+            assert.equal(untouchedCell.textContent, 'toString');
+        } finally {
+            if (prevDoc === undefined) {
+                delete globalThis.document;
+            } else {
+                globalThis.document = prevDoc;
+            }
+            if (prevBrowser === undefined) {
+                delete globalThis.browser;
+            } else {
+                globalThis.browser = prevBrowser;
+            }
+        }
+    });
 });
 
 describe('background.js controller', () => {

@@ -238,7 +238,7 @@
      * @returns {Record<string, { title: string, href: string|undefined, pdfHref: string|undefined, submitHref: string|undefined }>}
      */
     function parseProblemListFromDocument(doc) {
-        const result = {};
+        const result = Object.create(null);
         if (!doc || typeof doc.querySelectorAll !== 'function') {
             return result;
         }
@@ -753,8 +753,10 @@
 
         for (const el of cells) {
             const code = el.textContent.trim();
-            const problem = problems[code];
-            if (!problem) {
+            const problem = Object.hasOwn(problems, code)
+                ? problems[code]
+                : undefined;
+            if (!problem || typeof problem !== 'object') {
                 continue;
             }
             if (problem.submitHref && isSafeSatoriHref(problem.submitHref)) {

@@ -447,17 +447,40 @@
             });
         }
 
-        if (submitQuickExtensionsInput) {
-            submitQuickExtensionsInput.addEventListener('change', () => {
+        function flushSubmitQuickExtensionsSave() {
+            if (extensionsSaveTimer !== null) {
                 clearTimeout(extensionsSaveTimer);
-                saveSubmitQuickExtensions();
+                extensionsSaveTimer = null;
+            }
+            saveSubmitQuickExtensions();
+        }
+
+        for (const form of document.querySelectorAll('form')) {
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                if (
+                    extensionsSaveTimer !== null ||
+                    (submitQuickExtensionsInput &&
+                        form.contains(submitQuickExtensionsInput))
+                ) {
+                    flushSubmitQuickExtensionsSave();
+                }
             });
+        }
+
+        if (submitQuickExtensionsInput) {
+            submitQuickExtensionsInput.addEventListener(
+                'change',
+                flushSubmitQuickExtensionsSave,
+            );
             submitQuickExtensionsInput.addEventListener('input', () => {
-                clearTimeout(extensionsSaveTimer);
-                extensionsSaveTimer = setTimeout(
-                    saveSubmitQuickExtensions,
-                    300,
-                );
+                if (extensionsSaveTimer !== null) {
+                    clearTimeout(extensionsSaveTimer);
+                }
+                extensionsSaveTimer = setTimeout(() => {
+                    extensionsSaveTimer = null;
+                    saveSubmitQuickExtensions();
+                }, 300);
             });
         }
 

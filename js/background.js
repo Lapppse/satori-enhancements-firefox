@@ -9,7 +9,7 @@
         (typeof require === 'function' ? require('./common.js') : null);
 
     const SATORI_URL_CONTEST = config.SATORI_URL_HTTPS + 'contest/';
-    const SATORI_TAB_QUERY_PATTERN = '*://satori.tcs.uj.edu.pl/*';
+    const SATORI_TAB_QUERY_PATTERN = config.SATORI_ORIGIN_PATTERN;
     const CONTEST_ID_REGEX = /^\d+$/;
     const VALID_STYLES = new Set(config.HIGHLIGHT_JS_STYLES);
     const REDIRECT_RULE_IDS = [1, 2];
@@ -59,8 +59,7 @@
         function isSatoriUrl(url) {
             return (
                 typeof url === 'string' &&
-                (url.startsWith(config.SATORI_URL_HTTP) ||
-                    url.startsWith(config.SATORI_URL_HTTPS))
+                url.startsWith(config.SATORI_URL_HTTPS)
             );
         }
 
@@ -508,7 +507,15 @@
                 !cookie ||
                 cookie.expirationDate !== undefined ||
                 !cookie.value ||
+                cookie.secure !== true ||
                 cookie.storeId === 'firefox-private'
+            ) {
+                return;
+            }
+            if (
+                cookie.domain &&
+                cookie.domain !== config.SATORI_HOST &&
+                cookie.domain !== `.${config.SATORI_HOST}`
             ) {
                 return;
             }
@@ -524,12 +531,10 @@
                 name: cookie.name,
                 path: cookie.path,
                 sameSite: cookie.sameSite,
-                secure: cookie.secure,
+                secure: true,
                 storeId: cookie.storeId,
                 value: cookie.value,
-                url: cookie.secure
-                    ? config.SATORI_URL_HTTPS
-                    : config.SATORI_URL_HTTP,
+                url: config.SATORI_URL_HTTPS,
             };
             if (cookie.hostOnly === false && cookie.domain) {
                 newCookie.domain = cookie.domain;
@@ -571,6 +576,9 @@
                 const cookies = await extBrowser.cookies.getAll(query);
                 for (const cookie of cookies) {
                     if (
+                        cookie.hostOnly === true &&
+                        cookie.domain === config.SATORI_HOST &&
+                        cookie.secure === true &&
                         cookie.expirationDate === undefined &&
                         cookie.value !== ''
                     ) {
@@ -677,9 +685,11 @@
             if (
                 !removed &&
                 cookie &&
+                cookie.hostOnly === true &&
                 cookie.domain === config.SATORI_HOST &&
                 cookie.name === 'satori_token' &&
                 cookie.path === '/' &&
+                cookie.secure === true &&
                 cookie.storeId !== 'firefox-private' &&
                 cookie.expirationDate === undefined &&
                 cookie.value !== ''

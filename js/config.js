@@ -9,6 +9,7 @@
     const SATORI_URL_HTTP = 'http://' + SATORI_URL;
     const SATORI_URL_HTTPS = 'https://' + SATORI_URL;
     const SATORI_HOST = 'satori.tcs.uj.edu.pl';
+    const SATORI_ORIGIN_PATTERN = 'https://satori.tcs.uj.edu.pl/*';
 
     const CONTEST_URL_REGEX =
         /^https?:\/\/satori\.tcs\.uj\.edu\.pl\/contest\/(\d+)\//;
@@ -72,6 +73,7 @@
         SATORI_URL_HTTP,
         SATORI_URL_HTTPS,
         SATORI_HOST,
+        SATORI_ORIGIN_PATTERN,
         CONTEST_URL_REGEX,
         PROBLEM_URL_REGEX,
         CHOSEN_LOGO_PRIMARY_KEY,

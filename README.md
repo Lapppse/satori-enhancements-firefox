@@ -42,11 +42,11 @@ Because there is no build step, you can load this repository directly into Firef
 1. Open `about:debugging#/runtime/this-firefox` in Firefox (version 128 or newer).
 2. Click **Load Temporary Add-on…**.
 3. Navigate to this repository and select `manifest.json`.
-4. Grant host permission for `*://satori.tcs.uj.edu.pl/*` if prompted (see below).
+4. Grant host permission for `https://satori.tcs.uj.edu.pl/*` if prompted (see below).
 
 ## Granting Host Permission in Firefox MV3
 
-In Firefox Manifest V3, host permissions (`*://satori.tcs.uj.edu.pl/*`) are not always granted automatically upon installation. If Satori Enhancements does not appear active on `satori.tcs.uj.edu.pl`, grant site access using any of these methods:
+In Firefox Manifest V3, host permissions (`https://satori.tcs.uj.edu.pl/*`) are not always granted automatically upon installation. If Satori Enhancements does not appear active on `satori.tcs.uj.edu.pl`, grant site access using any of these methods:
 
 1. **Via the Toolbar Popup or Options Page**
    - Click the **Satori Enhancements** toolbar icon (or open **Options**) and click the **Grant Satori access** button in the permission banner.

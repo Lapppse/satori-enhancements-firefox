@@ -3,6 +3,7 @@
 
     const {
         SATORI_HOST,
+        SATORI_ORIGIN_PATTERN,
         CHOSEN_LOGO_PRIMARY_KEY,
         CHOSEN_LOGO_SECONDARY_KEY,
         HIGHLIGHT_JS_STYLE_KEY,
@@ -26,7 +27,7 @@
     const storage = browser.storage.sync || browser.storage.local;
     const VALID_STYLES = new Set(HIGHLIGHT_JS_STYLES);
     const VALID_THEME_MODES = new Set(['system', 'light', 'dark']);
-    const HOST_PERMISSION = { origins: [`*://${SATORI_HOST}/*`] };
+    const HOST_PERMISSION = { origins: [SATORI_ORIGIN_PATTERN] };
 
     const LOGO_KEYS = {
         primary: CHOSEN_LOGO_PRIMARY_KEY,

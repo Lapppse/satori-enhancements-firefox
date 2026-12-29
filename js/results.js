@@ -366,7 +366,7 @@
 
             let resubmitUrl;
             try {
-                resubmitUrl = new URL(submitUrl, window.location.href);
+                resubmitUrl = new URL(submitUrl, satoriBaseUrl);
             } catch {
                 return;
             }

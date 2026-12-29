@@ -219,7 +219,10 @@
      * @returns {Promise<string>}
      */
     async function fetchSubmissionCode(href) {
-        const url = new URL(href, window.location.href).href;
+        if (!isSafeSatoriHref(href)) {
+            throw new Error('Invalid submission URL');
+        }
+        const url = new URL(href.trim(), satoriBaseUrl).href;
         if (!isSafeSatoriHref(url)) {
             throw new Error('Invalid submission URL');
         }

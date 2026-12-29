@@ -170,9 +170,12 @@
         };
     }
 
+    const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
+
     /**
-     * Validate that a link href points to a safe relative path or Satori URL.
-     * Rejects javascript:, data:, protocol-relative //, and external domains.
+     * Validate that a link href points to a safe root-relative path or HTTPS
+     * Satori URL. Rejects control characters, backslashes, protocol-relative //,
+     * plaintext http:, non-default ports, userinfo, and external domains.
      * @param {string|null|undefined} href
      * @returns {boolean}
      */
@@ -180,18 +183,23 @@
         if (typeof href !== 'string') {
             return false;
         }
-        const trimmed = href.trim();
-        if (trimmed === '') {
+        if (CONTROL_CHAR_REGEX.test(href) || href.includes('\\')) {
             return false;
         }
-        if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-            return true;
+        const trimmed = href.trim();
+        if (trimmed === '' || trimmed.startsWith('//')) {
+            return false;
+        }
+        if (!trimmed.startsWith('/') && !/^https:\/\//i.test(trimmed)) {
+            return false;
         }
         try {
-            const parsed = new URL(trimmed);
+            const parsed = new URL(trimmed, config.SATORI_URL_HTTPS);
             return (
-                (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-                parsed.hostname === config.SATORI_HOST
+                parsed.protocol === 'https:' &&
+                parsed.host === config.SATORI_HOST &&
+                parsed.username === '' &&
+                parsed.password === ''
             );
         } catch {
             return false;

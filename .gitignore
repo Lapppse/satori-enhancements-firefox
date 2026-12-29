@@ -1,13 +1,11 @@
-bin/
-bower_components
-ext/css/
-ext/vendor/bower/
+# Packaged add-on archives
+*.xpi
+*.zip
+web-ext-artifacts/
 dist/
-node_modules/
-yarn-error.log
 
-# Chrome extension & private key (it shouldn't actually be here, but just in case)
-*.crx
-*.pem
-
-.idea
+# Editor / OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

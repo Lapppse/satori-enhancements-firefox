@@ -1,0 +1,63 @@
+div.sk-three-bounce.satoriEnhancementsSpinner {
+    margin: 0 0 0 0.2em;
+    display: inline-block;
+    width: 40px;
+    text-align: center;
+}
+
+div.sk-three-bounce.satoriEnhancementsSpinner > .sk-child {
+    width: 8px;
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.75);
+    border-radius: 100%;
+    display: inline-block;
+    margin: 0 2px;
+    animation: se-three-bounce 1.4s ease-in-out 0s infinite both;
+}
+
+div.sk-three-bounce.satoriEnhancementsSpinner > .sk-bounce1 {
+    animation-delay: -0.32s;
+}
+
+div.sk-three-bounce.satoriEnhancementsSpinner > .sk-bounce2 {
+    animation-delay: -0.16s;
+}
+
+@keyframes se-three-bounce {
+    0%,
+    80%,
+    100% {
+        transform: scale(0);
+    }
+    40% {
+        transform: scale(1);
+    }
+}
+
+.hljs-ln {
+    border-collapse: collapse;
+    border-spacing: 0;
+    width: 100%;
+    margin: 0;
+}
+
+.hljs-ln td {
+    padding: 0;
+    border: none;
+    vertical-align: top;
+}
+
+.hljs-ln td.hljs-ln-numbers {
+    -moz-user-select: none;
+    user-select: none;
+    text-align: right;
+    vertical-align: top;
+    padding-right: 0.75em;
+    opacity: 0.5;
+    width: 1%;
+    white-space: nowrap;
+}
+
+.hljs-ln td.hljs-ln-code {
+    white-space: pre;
+}

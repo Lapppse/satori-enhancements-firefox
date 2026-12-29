@@ -1,0 +1,186 @@
+{
+    "manifest_version": 3,
+    "name": "Satori Enhancements",
+    "description": "Adds useful enhancements to the Satori Online Judge website (Firefox edition).",
+    "version": "1.0.0",
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "{a7a2f4f4-8648-4221-8e88-af047e0fe5ca}",
+            "strict_min_version": "140.0",
+            "data_collection_permissions": {
+                "required": [
+                    "none"
+                ]
+            }
+        }
+    },
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    },
+    "options_ui": {
+        "page": "options.html"
+    },
+    "permissions": [
+        "storage",
+        "notifications",
+        "declarativeNetRequestWithHostAccess",
+        "cookies",
+        "scripting"
+    ],
+    "host_permissions": [
+        "*://satori.tcs.uj.edu.pl/*"
+    ],
+    "action": {
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "48": "icons/icon48.png",
+            "128": "icons/icon128.png"
+        },
+        "default_title": "Satori Enhancements"
+    },
+    "background": {
+        "scripts": [
+            "js/config.js",
+            "js/common.js",
+            "js/background.js"
+        ]
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "images/*.png",
+                "images/*.svg"
+            ],
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/*"
+            ]
+        }
+    ],
+    "content_scripts": [
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/general.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/general.css"
+            ]
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/select"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/contest-select.js"
+            ],
+            "run_at": "document_end"
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/*/*"
+            ],
+            "exclude_matches": [
+                "*://satori.tcs.uj.edu.pl/contest/apply/*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/contest.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/contest.css"
+            ]
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/*/ranking/*"
+            ],
+            "js": [
+                "js/ranking.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/ranking.css"
+            ]
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/*/problems",
+                "*://satori.tcs.uj.edu.pl/contest/*/problems?*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/problems.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/problems.css"
+            ]
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/*/problems/*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/problem.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/problem.css"
+            ]
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/*/results",
+                "*://satori.tcs.uj.edu.pl/contest/*/results?*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/results-list.js"
+            ],
+            "run_at": "document_end"
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/*/results/*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/highlighter.js",
+                "js/results.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/results.css"
+            ]
+        },
+        {
+            "matches": [
+                "*://satori.tcs.uj.edu.pl/contest/*/submit*"
+            ],
+            "js": [
+                "js/config.js",
+                "js/common.js",
+                "js/submit.js"
+            ],
+            "run_at": "document_end",
+            "css": [
+                "css/submit.css"
+            ]
+        }
+    ]
+}

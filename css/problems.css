@@ -1,0 +1,39 @@
+div#content {
+    overflow-y: hidden;
+}
+
+table.results td.satoriEnhancementsProblemHide {
+    text-align: center;
+}
+
+table.results td.satoriEnhancementsProblemHide > a:hover {
+    cursor: pointer;
+}
+
+table.results .satori-enhancements-collapsed {
+    visibility: collapse;
+}
+
+table.results tr.satoriEnhancementsEven {
+    background-color: #f3f3fc !important;
+}
+
+table.results tr.satoriEnhancementsOdd {
+    background-color: #e3e3fc !important;
+}
+
+table.results td.satori-enhancements-status-ok {
+    background-color: #d9f7c2;
+}
+
+table.results td.satori-enhancements-status-que {
+    background-color: #fff2c8;
+}
+
+table.results td.satori-enhancements-status-int {
+    background-color: #94f7fc;
+}
+
+table.results td.satori-enhancements-status-err {
+    background-color: #f8c3d2;
+}

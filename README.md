@@ -38,6 +38,12 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Restricted `host_permissions`, `content_scripts`, `web_accessible_resources`, and base URL resolution strictly to `https://satori.tcs.uj.edu.pl/*`; refused to extend non-`Secure` or parent-domain `satori_token` cookies.
   - Hardened `isSafeSatoriHref()` against WHATWG URL parser bypasses (`/\evil.com`, control chars, `//`, plaintext `http:`, non-default ports, and userinfo).
   - Replaced `sanitizeElementTree()` denylist with a strict HTML-namespace tag and attribute allowlist and sanitized sidebar tables before `document.importNode()`.
+- **v1.3.3 — Medium-Risk Security & Privacy Hardening**
+  - Moved submit drafts and Edit & resubmit payloads out of page-shared `window.sessionStorage` into extension-isolated `browser.storage.session` with automatic tab-close cleanup.
+  - Suppressed persistent `storage.sync` / `storage.local` and shared cache writes when browsing in Firefox Private Windows.
+  - Replaced `data-se-raw-code` DOM attributes with a private `WeakMap` (`SatoriCommon.setRawCode` / `getRawCode`) to prevent HTML pastejacking.
+  - Neutralized CSV spreadsheet formula injection in ranking exports while preserving dashes and plain negative numbers.
+  - Enforced `runtime.onMessage` sender checks (`sender.id`, HTTPS Satori `sender.url`), strict `listName` allowlisting (`hiddenProblems`, `hiddenGroups`), and payload sanitization/caps in `background.js`.
 
 ## Loading Temporarily in Firefox
 

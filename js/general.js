@@ -4,6 +4,7 @@
     const {
         CHOSEN_LOGO_PRIMARY_KEY,
         CHOSEN_LOGO_SECONDARY_KEY,
+        THEME_MODE_KEY,
         DEFAULT_SETTINGS,
     } = globalThis.SatoriConfig;
 
@@ -12,12 +13,28 @@
     const ALT_TCS_LOGO_URL = browser.runtime.getURL('images/alttcslogo.png');
 
     const storage = browser.storage.sync || browser.storage.local;
+    const darkMediaQuery =
+        typeof window.matchMedia === 'function'
+            ? window.matchMedia('(prefers-color-scheme: dark)')
+            : null;
+    let currentThemeMode = DEFAULT_SETTINGS[THEME_MODE_KEY];
 
     const PRIMARY_LOGO_URLS = {
         satoriPremium: BANNER_URL,
         tcs: TCS_LOGO_URL,
         alternative: ALT_TCS_LOGO_URL,
     };
+
+    function applyThemeMode(mode) {
+        currentThemeMode =
+            mode === 'dark' || mode === 'light' || mode === 'system'
+                ? mode
+                : 'system';
+        const isDark =
+            currentThemeMode === 'dark' ||
+            (currentThemeMode === 'system' && Boolean(darkMediaQuery?.matches));
+        document.documentElement.classList.toggle('se-dark-mode', isDark);
+    }
 
     async function modifyLogo() {
         const response = await storage.get({
@@ -78,6 +95,30 @@
         }
     }
 
+    async function initTheme() {
+        const response = await storage.get({
+            [THEME_MODE_KEY]: DEFAULT_SETTINGS[THEME_MODE_KEY],
+        });
+        applyThemeMode(response[THEME_MODE_KEY]);
+    }
+
+    if (darkMediaQuery) {
+        darkMediaQuery.addEventListener('change', () => {
+            if (currentThemeMode === 'system') {
+                applyThemeMode('system');
+            }
+        });
+    }
+
+    if (browser.storage && browser.storage.onChanged) {
+        browser.storage.onChanged.addListener((changes) => {
+            if (THEME_MODE_KEY in changes) {
+                applyThemeMode(changes[THEME_MODE_KEY].newValue);
+            }
+        });
+    }
+
+    initTheme().catch(console.error);
     modifyLogo().catch(console.error);
     addTCSLogo().catch(console.error);
     removeLogos();

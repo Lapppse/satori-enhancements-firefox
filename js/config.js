@@ -18,13 +18,17 @@
     const CHOSEN_LOGO_PRIMARY_KEY = 'chosenLogo_primary';
     const CHOSEN_LOGO_SECONDARY_KEY = 'chosenLogo_secondary';
     const HIGHLIGHT_JS_STYLE_KEY = 'highlightJsStyle';
+    const HIGHLIGHT_JS_STYLE_DARK_KEY = 'highlightJsStyleDark';
     const KEEP_SIGNED_IN_DURATION_KEY = 'keepSignedInDuration';
+    const THEME_MODE_KEY = 'themeMode';
 
     const DEFAULT_SETTINGS = Object.freeze({
         [CHOSEN_LOGO_PRIMARY_KEY]: 'satoriPremium',
         [CHOSEN_LOGO_SECONDARY_KEY]: 'tcs',
         [HIGHLIGHT_JS_STYLE_KEY]: 'atom-one-light',
+        [HIGHLIGHT_JS_STYLE_DARK_KEY]: 'atom-one-dark',
         [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
+        [THEME_MODE_KEY]: 'system',
     });
 
     const HIGHLIGHT_JS_STYLES = Object.freeze([
@@ -58,7 +62,9 @@
         CHOSEN_LOGO_PRIMARY_KEY,
         CHOSEN_LOGO_SECONDARY_KEY,
         HIGHLIGHT_JS_STYLE_KEY,
+        HIGHLIGHT_JS_STYLE_DARK_KEY,
         KEEP_SIGNED_IN_DURATION_KEY,
+        THEME_MODE_KEY,
         DEFAULT_SETTINGS,
         HIGHLIGHT_JS_STYLES,
     });

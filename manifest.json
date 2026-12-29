@@ -65,11 +65,13 @@
             ],
             "js": [
                 "js/config.js",
+                "js/common.js",
                 "js/general.js"
             ],
             "run_at": "document_end",
             "css": [
-                "css/general.css"
+                "css/general.css",
+                "css/dark-mode.css"
             ]
         },
         {

@@ -151,17 +151,18 @@
             return Array.isArray(list[contestID]) ? list[contestID] : [];
         }
 
-        async function injectHighlightJsCss(tab) {
-            const response = await storage.get({
-                [config.HIGHLIGHT_JS_STYLE_KEY]:
-                    config.DEFAULT_SETTINGS[config.HIGHLIGHT_JS_STYLE_KEY],
-            });
-            let style = response[config.HIGHLIGHT_JS_STYLE_KEY];
+        async function injectHighlightJsCss(tab, isDark = false) {
+            const styleKey = isDark
+                ? config.HIGHLIGHT_JS_STYLE_DARK_KEY
+                : config.HIGHLIGHT_JS_STYLE_KEY;
+            const defaultStyle = config.DEFAULT_SETTINGS[styleKey];
+            const response = await storage.get({ [styleKey]: defaultStyle });
+            let style = response[styleKey];
             if (style === 'none') {
                 return { enabled: false, style: 'none' };
             }
             if (!VALID_STYLES.has(style)) {
-                style = config.DEFAULT_SETTINGS[config.HIGHLIGHT_JS_STYLE_KEY];
+                style = defaultStyle;
             }
             if (tab && typeof tab.id === 'number') {
                 await extBrowser.scripting.insertCSS({
@@ -423,7 +424,7 @@
                         common.getContestID(sender?.url),
                     );
                 case 'injectHighlightJsCss':
-                    return injectHighlightJsCss(sender?.tab);
+                    return injectHighlightJsCss(sender?.tab, Boolean(request.isDark));
                 case 'saveContestProblemList':
                     return saveContestProblemList(
                         request.contestID,

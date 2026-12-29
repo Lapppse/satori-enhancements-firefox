@@ -54,6 +54,12 @@ describe('manifest.json and extension assets', () => {
 
         assert.equal(manifest.options_ui?.page, 'options.html');
         assert.equal(manifest.action?.default_popup, 'popup.html');
+        assert.equal(
+            (manifest.permissions || []).includes('cookies'),
+            false,
+            'cookies must be an optional permission, not required at install',
+        );
+        assert.deepEqual(manifest.optional_permissions, ['cookies']);
         assert.deepEqual(manifest.host_permissions, [
             'https://satori.tcs.uj.edu.pl/*',
         ]);

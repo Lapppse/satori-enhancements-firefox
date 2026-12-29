@@ -38,11 +38,13 @@
      */
     function createBackground(extBrowser) {
         const storage = extBrowser.storage.sync || extBrowser.storage.local;
+        const localStorage = extBrowser.storage.local || storage;
         const sessionStorage = extBrowser.storage.session || null;
 
         /** @type {Set<number>} */
         const satoriTabs = new Set();
         let satoriTabsInitialized = false;
+        let cookieListenerRegistered = false;
 
         /** @type {Map<string, object>} */
         const memoryProblemCache = new Map();
@@ -588,6 +590,12 @@
 
         async function updateCookie(cookie) {
             if (
+                !extBrowser.cookies ||
+                typeof extBrowser.cookies.set !== 'function'
+            ) {
+                return;
+            }
+            if (
                 !cookie ||
                 cookie.expirationDate !== undefined ||
                 !cookie.value ||
@@ -633,6 +641,12 @@
         }
 
         async function updateAllExistingCookies() {
+            if (
+                !extBrowser.cookies ||
+                typeof extBrowser.cookies.getAll !== 'function'
+            ) {
+                return;
+            }
             const durationDays = await getKeepSignedInDuration();
             if (durationDays === null) {
                 return;
@@ -802,14 +816,27 @@
                         .slice(0, 500),
                 });
             }
-            await storage.set({ contestList: sanitized });
+            await localStorage.set({ contestList: sanitized });
         }
 
         async function getJoinedContestList() {
-            const response = await storage.get('contestList');
-            return Array.isArray(response?.contestList)
-                ? response.contestList
-                : [];
+            const localResponse = await localStorage.get('contestList');
+            if (
+                Array.isArray(localResponse?.contestList) &&
+                localResponse.contestList.length > 0
+            ) {
+                return localResponse.contestList;
+            }
+            if (storage !== localStorage) {
+                const syncResponse = await storage.get('contestList');
+                if (
+                    Array.isArray(syncResponse?.contestList) &&
+                    syncResponse.contestList.length > 0
+                ) {
+                    return syncResponse.contestList;
+                }
+            }
+            return [];
         }
 
         function handleTabUpdated(tabId, _changeInfo, tab) {
@@ -1094,18 +1121,44 @@
             }
         }
 
+        function registerCookieListener() {
+            if (
+                cookieListenerRegistered ||
+                !extBrowser.cookies ||
+                !extBrowser.cookies.onChanged ||
+                typeof extBrowser.cookies.onChanged.addListener !== 'function'
+            ) {
+                return false;
+            }
+            extBrowser.cookies.onChanged.addListener(handleCookieChanged);
+            cookieListenerRegistered = true;
+            return true;
+        }
+
         function handlePermissionsAdded(permissions) {
             const origins = permissions?.origins;
-            if (
-                !Array.isArray(origins) ||
+            const perms = permissions?.permissions;
+            const satoriOriginAdded =
+                Array.isArray(origins) &&
                 origins.some(
                     (origin) =>
                         typeof origin === 'string' &&
                         (origin.includes(config.SATORI_HOST) ||
                             origin === '<all_urls>' ||
                             origin === '*://*/*'),
-                )
+                );
+            const cookiesGranted =
+                Array.isArray(perms) && perms.includes('cookies');
+
+            if (cookiesGranted) {
+                registerCookieListener();
+                updateAllExistingCookies().catch(console.error);
+            }
+            if (
+                satoriOriginAdded ||
+                (!Array.isArray(origins) && !Array.isArray(perms))
             ) {
+                registerCookieListener();
                 updateLastContestRedirectRules();
                 updateAllExistingCookies().catch(console.error);
             }
@@ -1246,7 +1299,7 @@
             }
             extBrowser.tabs.onUpdated.addListener(handleTabUpdated);
             extBrowser.tabs.onRemoved.addListener(handleTabRemoved);
-            extBrowser.cookies.onChanged.addListener(handleCookieChanged);
+            registerCookieListener();
             extBrowser.storage.onChanged.addListener(handleStorageChanged);
             extBrowser.runtime.onMessage.addListener(handleMessage);
 
@@ -1300,6 +1353,7 @@
             handleTabUpdated,
             handleTabRemoved,
             handleCookieChanged,
+            registerCookieListener,
             handleStorageChanged,
             handlePermissionsAdded,
             handleMessage,

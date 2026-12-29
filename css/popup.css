@@ -1,0 +1,321 @@
+:root {
+    --bg: #ffffff;
+    --bg-subtle: #f5f7fa;
+    --bg-hover: #eaeef5;
+    --text: #1f2430;
+    --text-muted: #5a6478;
+    --border: #dce1eb;
+    --accent: #0b66c3;
+    --accent-hover: #09529e;
+    --accent-soft: #e6f0fc;
+    --warn-bg: #fff6db;
+    --warn-border: #e7c260;
+    --warn-text: #5b4300;
+    --badge-ok-bg: #d9f7c2;
+    --badge-ok-text: #1d5928;
+    --badge-que-bg: #fff2c8;
+    --badge-que-text: #735100;
+    --badge-int-bg: #d2f4fa;
+    --badge-int-text: #0c5666;
+    --badge-err-bg: #fad4de;
+    --badge-err-text: #7d1730;
+    --badge-neutral-bg: #e7ebf2;
+    --badge-neutral-text: #394252;
+}
+
+html.se-dark-mode {
+    color-scheme: dark;
+    --bg: #181b22;
+    --bg-subtle: #202530;
+    --bg-hover: #2a3140;
+    --text: #e6eaf2;
+    --text-muted: #9aa4b8;
+    --border: #323949;
+    --accent: #6db3f2;
+    --accent-hover: #90c8f8;
+    --accent-soft: #22354d;
+    --warn-bg: #3b2f13;
+    --warn-border: #6e571e;
+    --warn-text: #fde68a;
+    --badge-ok-bg: #1b3b26;
+    --badge-ok-text: #a7f3be;
+    --badge-que-bg: #3f3114;
+    --badge-que-text: #fde68a;
+    --badge-int-bg: #133645;
+    --badge-int-text: #99e9f2;
+    --badge-err-bg: #441d28;
+    --badge-err-text: #fda4af;
+    --badge-neutral-bg: #2a303d;
+    --badge-neutral-text: #cfd6e4;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 340px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+        'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+.popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+}
+
+.popup-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.popup-logo {
+    flex-shrink: 0;
+    display: block;
+}
+
+.popup-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.permission-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: var(--warn-bg);
+    border-bottom: 1px solid var(--warn-border);
+    color: var(--warn-text);
+}
+
+.permission-banner[hidden] {
+    display: none;
+}
+
+.permission-text {
+    margin: 0;
+    font-size: 12px;
+}
+
+.popup-main {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 460px;
+    overflow-y: auto;
+}
+
+.popup-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.section-title {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.header-link,
+.empty-state a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.header-link:hover,
+.empty-state a:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+.btn-primary,
+.btn-secondary {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: #ffffff;
+    border-color: transparent;
+    align-self: flex-start;
+}
+
+html.se-dark-mode .btn-primary {
+    color: #10141c;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+}
+
+.btn-secondary {
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+.btn-secondary:hover {
+    background-color: var(--bg-hover);
+}
+
+.segmented-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.segment-btn {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 6px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.segment-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text);
+}
+
+.segment-btn.active {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.item-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background-color: var(--bg-subtle);
+    border: 1px solid transparent;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.item-row:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border);
+}
+
+.item-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+}
+
+.item-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+    background-color: var(--badge-neutral-bg);
+    color: var(--badge-neutral-text);
+}
+
+.status-badge.status-ok {
+    background-color: var(--badge-ok-bg);
+    color: var(--badge-ok-text);
+}
+
+.status-badge.status-que {
+    background-color: var(--badge-que-bg);
+    color: var(--badge-que-text);
+}
+
+.status-badge.status-int {
+    background-color: var(--badge-int-bg);
+    color: var(--badge-int-text);
+}
+
+.status-badge.status-err {
+    background-color: var(--badge-err-bg);
+    color: var(--badge-err-text);
+}
+
+.empty-state {
+    margin: 0;
+    padding: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background-color: var(--bg-subtle);
+    border-radius: 4px;
+    text-align: center;
+}
+
+.empty-state[hidden] {
+    display: none;
+}

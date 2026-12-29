@@ -13,14 +13,33 @@
     const CONTEST_ID_REGEX = /^\d+$/;
     const VALID_STYLES = new Set(config.HIGHLIGHT_JS_STYLES);
     const REDIRECT_RULE_IDS = [1, 2];
+    const NOTIFICATION_TABS_KEY = 'notificationTabs';
+    const INJECTED_CSS_KEY = 'injectedHighlightCss';
+    const MAX_NOTIFICATION_ENTRIES = 50;
 
+    /**
+     * Create background controller bound to a WebExtension `browser` object.
+     * Exported for deterministic unit testing as well as immediate execution
+     * in Firefox's MV3 event page.
+     * @param {typeof browser} extBrowser
+     */
     function createBackground(extBrowser) {
         const storage = extBrowser.storage.sync || extBrowser.storage.local;
         const sessionStorage = extBrowser.storage.session || null;
 
+        /** @type {Set<number>} */
         const satoriTabs = new Set();
         let satoriTabsInitialized = false;
+
+        /** @type {Map<string, object>} */
         const memoryProblemCache = new Map();
+
+        /** @type {Map<string, { tabId: number|null, windowId: number|null, url: string|null }>} */
+        const memoryNotificationTabs = new Map();
+
+        /** @type {Map<number, string>} */
+        const memoryInjectedCss = new Map();
+
         let ruleUpdateQueue = Promise.resolve();
 
         function isSatoriUrl(url) {
@@ -31,13 +50,167 @@
             );
         }
 
-        function displayStatusNotification(submitID, problemCode, status) {
-            return extBrowser.notifications.create({
+        async function readNotificationTabsMap() {
+            if (sessionStorage && typeof sessionStorage.get === 'function') {
+                try {
+                    const stored = await sessionStorage.get({
+                        [NOTIFICATION_TABS_KEY]: {},
+                    });
+                    const mapObj = stored?.[NOTIFICATION_TABS_KEY];
+                    if (mapObj && typeof mapObj === 'object') {
+                        return Object.assign({}, mapObj);
+                    }
+                } catch (error) {
+                    console.error('Failed to read notification tabs:', error);
+                }
+            }
+            return Object.fromEntries(memoryNotificationTabs.entries());
+        }
+
+        async function writeNotificationTabsMap(mapObj) {
+            const entries = Object.entries(mapObj);
+            const trimmed =
+                entries.length > MAX_NOTIFICATION_ENTRIES
+                    ? Object.fromEntries(
+                          entries.slice(
+                              entries.length - MAX_NOTIFICATION_ENTRIES,
+                          ),
+                      )
+                    : mapObj;
+
+            memoryNotificationTabs.clear();
+            for (const [key, value] of Object.entries(trimmed)) {
+                memoryNotificationTabs.set(key, value);
+            }
+
+            if (sessionStorage && typeof sessionStorage.set === 'function') {
+                try {
+                    await sessionStorage.set({
+                        [NOTIFICATION_TABS_KEY]: trimmed,
+                    });
+                } catch (error) {
+                    console.error('Failed to persist notification tabs:', error);
+                }
+            }
+        }
+
+        async function displayStatusNotification(
+            submitID,
+            problemCode,
+            status,
+            sender,
+        ) {
+            const settings = await storage.get({
+                [config.FEATURE_NOTIFICATIONS_KEY]:
+                    config.DEFAULT_SETTINGS[config.FEATURE_NOTIFICATIONS_KEY],
+            });
+            if (settings[config.FEATURE_NOTIFICATIONS_KEY] === false) {
+                return null;
+            }
+
+            const notificationId = await extBrowser.notifications.create({
                 type: 'basic',
                 title: `Submit ${submitID} (${problemCode}) status`,
                 message: `New problem status: ${status}`,
                 iconUrl: extBrowser.runtime.getURL('icons/icon48.png'),
             });
+
+            if (typeof notificationId === 'string' && notificationId !== '') {
+                const rawUrl =
+                    typeof sender?.url === 'string' &&
+                    common.isSafeSatoriHref(sender.url)
+                        ? sender.url
+                        : null;
+                const entry = {
+                    tabId:
+                        typeof sender?.tab?.id === 'number'
+                            ? sender.tab.id
+                            : null,
+                    windowId:
+                        typeof sender?.tab?.windowId === 'number'
+                            ? sender.tab.windowId
+                            : null,
+                    url: rawUrl,
+                };
+                const mapObj = await readNotificationTabsMap();
+                mapObj[notificationId] = entry;
+                await writeNotificationTabsMap(mapObj);
+            }
+
+            return notificationId;
+        }
+
+        async function removeNotificationTabEntry(notificationId) {
+            if (!notificationId) {
+                return null;
+            }
+            const mapObj = await readNotificationTabsMap();
+            const entry = mapObj[notificationId] || null;
+            if (notificationId in mapObj) {
+                delete mapObj[notificationId];
+                await writeNotificationTabsMap(mapObj);
+            }
+            return entry;
+        }
+
+        async function handleNotificationClicked(notificationId) {
+            try {
+                const entry = await removeNotificationTabEntry(notificationId);
+
+                if (
+                    extBrowser.notifications &&
+                    typeof extBrowser.notifications.clear === 'function'
+                ) {
+                    await extBrowser.notifications
+                        .clear(notificationId)
+                        .catch(() => {});
+                }
+
+                if (!entry) {
+                    return;
+                }
+
+                let focusedExistingTab = false;
+                if (typeof entry.tabId === 'number') {
+                    try {
+                        const updatedTab = await extBrowser.tabs.update(
+                            entry.tabId,
+                            { active: true },
+                        );
+                        const targetWindowId =
+                            typeof updatedTab?.windowId === 'number'
+                                ? updatedTab.windowId
+                                : entry.windowId;
+                        if (
+                            typeof targetWindowId === 'number' &&
+                            extBrowser.windows &&
+                            typeof extBrowser.windows.update === 'function'
+                        ) {
+                            await extBrowser.windows
+                                .update(targetWindowId, { focused: true })
+                                .catch(() => {});
+                        }
+                        focusedExistingTab = true;
+                    } catch {
+                        focusedExistingTab = false;
+                    }
+                }
+
+                if (
+                    !focusedExistingTab &&
+                    entry.url &&
+                    common.isSafeSatoriHref(entry.url) &&
+                    typeof extBrowser.tabs.create === 'function'
+                ) {
+                    await extBrowser.tabs.create({ url: entry.url });
+                }
+            } catch (error) {
+                console.error('Failed to handle notification click:', error);
+            }
+        }
+
+        function handleNotificationClosed(notificationId) {
+            removeNotificationTabEntry(notificationId).catch(console.error);
         }
 
         async function getLastContestID() {
@@ -47,6 +220,18 @@
                 return id;
             }
             return null;
+        }
+
+        async function isLastContestRedirectEnabled() {
+            const response = await storage.get({
+                [config.FEATURE_LAST_CONTEST_REDIRECT_KEY]:
+                    config.DEFAULT_SETTINGS[
+                        config.FEATURE_LAST_CONTEST_REDIRECT_KEY
+                    ],
+            });
+            return (
+                response[config.FEATURE_LAST_CONTEST_REDIRECT_KEY] !== false
+            );
         }
 
         async function refreshSatoriTabs() {
@@ -66,6 +251,13 @@
             }
         }
 
+        /**
+         * Build declarativeNetRequest session rules for auto-redirecting to
+         * the last visited contest. Omits `excludedTabIds` when empty because
+         * Firefox rejects empty `excludedTabIds` arrays.
+         * @param {string|null} contestID
+         * @param {number[]} excludedIds
+         */
         function buildRedirectRules(contestID, excludedIds) {
             if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
                 return [];
@@ -93,9 +285,19 @@
             });
         }
 
-        function scheduleRedirectRulesUpdate() {
+        function updateLastContestRedirectRules() {
             ruleUpdateQueue = ruleUpdateQueue
                 .then(async () => {
+                    const enabled = await isLastContestRedirectEnabled();
+                    if (!enabled) {
+                        await extBrowser.declarativeNetRequest.updateSessionRules(
+                            {
+                                removeRuleIds: REDIRECT_RULE_IDS,
+                                addRules: [],
+                            },
+                        );
+                        return;
+                    }
                     await refreshSatoriTabs();
                     const contestID = await getLastContestID();
                     const addRules = buildRedirectRules(contestID, [
@@ -115,12 +317,14 @@
             return ruleUpdateQueue;
         }
 
+        const scheduleRedirectRulesUpdate = updateLastContestRedirectRules;
+
         async function saveLastContestID(contestID) {
             if (!contestID || !CONTEST_ID_REGEX.test(contestID)) {
                 return;
             }
             await storage.set({ lastContestID: contestID });
-            await scheduleRedirectRulesUpdate();
+            await updateLastContestRedirectRules();
         }
 
         async function modifyContestItemList(listName, contestID, value, add) {
@@ -151,24 +355,114 @@
             return Array.isArray(list[contestID]) ? list[contestID] : [];
         }
 
+        async function getPreviousInjectedCss(tabId) {
+            if (memoryInjectedCss.has(tabId)) {
+                return memoryInjectedCss.get(tabId);
+            }
+            if (sessionStorage && typeof sessionStorage.get === 'function') {
+                try {
+                    const stored = await sessionStorage.get({
+                        [INJECTED_CSS_KEY]: {},
+                    });
+                    const mapObj = stored?.[INJECTED_CSS_KEY];
+                    if (mapObj && typeof mapObj[String(tabId)] === 'string') {
+                        memoryInjectedCss.set(tabId, mapObj[String(tabId)]);
+                        return mapObj[String(tabId)];
+                    }
+                } catch {
+                    // Ignore session storage errors
+                }
+            }
+            return null;
+        }
+
+        async function setPreviousInjectedCss(tabId, cssFile) {
+            if (cssFile) {
+                memoryInjectedCss.set(tabId, cssFile);
+            } else {
+                memoryInjectedCss.delete(tabId);
+            }
+            if (
+                sessionStorage &&
+                typeof sessionStorage.get === 'function' &&
+                typeof sessionStorage.set === 'function'
+            ) {
+                try {
+                    const stored = await sessionStorage.get({
+                        [INJECTED_CSS_KEY]: {},
+                    });
+                    const mapObj = Object.assign(
+                        {},
+                        stored?.[INJECTED_CSS_KEY] || {},
+                    );
+                    if (cssFile) {
+                        mapObj[String(tabId)] = cssFile;
+                    } else {
+                        delete mapObj[String(tabId)];
+                    }
+                    await sessionStorage.set({ [INJECTED_CSS_KEY]: mapObj });
+                } catch {
+                    // Ignore session storage errors
+                }
+            }
+        }
+
         async function injectHighlightJsCss(tab, isDark = false) {
             const styleKey = isDark
                 ? config.HIGHLIGHT_JS_STYLE_DARK_KEY
                 : config.HIGHLIGHT_JS_STYLE_KEY;
             const defaultStyle = config.DEFAULT_SETTINGS[styleKey];
-            const response = await storage.get({ [styleKey]: defaultStyle });
+            const response = await storage.get({
+                [styleKey]: defaultStyle,
+            });
             let style = response[styleKey];
+            const hasTabId = Boolean(tab && typeof tab.id === 'number');
+            const previousFile = hasTabId
+                ? await getPreviousInjectedCss(tab.id)
+                : null;
+
             if (style === 'none') {
+                if (
+                    hasTabId &&
+                    previousFile &&
+                    extBrowser.scripting &&
+                    typeof extBrowser.scripting.removeCSS === 'function'
+                ) {
+                    await extBrowser.scripting
+                        .removeCSS({
+                            files: [previousFile],
+                            target: { tabId: tab.id },
+                        })
+                        .catch(() => {});
+                    await setPreviousInjectedCss(tab.id, null);
+                }
                 return { enabled: false, style: 'none' };
             }
+
             if (!VALID_STYLES.has(style)) {
                 style = defaultStyle;
             }
-            if (tab && typeof tab.id === 'number') {
+
+            const cssFile = `css/hjsstyles/${style}.css`;
+            if (hasTabId) {
                 await extBrowser.scripting.insertCSS({
-                    files: [`css/hjsstyles/${style}.css`],
+                    files: [cssFile],
                     target: { tabId: tab.id },
                 });
+                if (
+                    previousFile &&
+                    previousFile !== cssFile &&
+                    extBrowser.scripting &&
+                    typeof extBrowser.scripting.removeCSS === 'function'
+                ) {
+                    await extBrowser.scripting
+                        .removeCSS({
+                            files: [previousFile],
+                            target: { tabId: tab.id },
+                        })
+                        .catch(() => {});
+                }
+                await setPreviousInjectedCss(tab.id, cssFile);
             }
             return { enabled: true, style };
         }
@@ -234,6 +528,7 @@
             if (durationDays === null) {
                 return;
             }
+
             let storeIds = [undefined];
             if (typeof extBrowser.cookies.getAllCookieStores === 'function') {
                 const stores = await extBrowser.cookies.getAllCookieStores();
@@ -243,6 +538,7 @@
                         .filter((id) => id !== 'firefox-private');
                 }
             }
+
             for (const storeId of storeIds) {
                 const query = {
                     domain: config.SATORI_HOST,
@@ -341,16 +637,19 @@
             const wasOnSatori = satoriTabs.has(tabId);
             if (onSatori && !wasOnSatori) {
                 satoriTabs.add(tabId);
-                scheduleRedirectRulesUpdate();
+                updateLastContestRedirectRules();
             } else if (!onSatori && wasOnSatori) {
                 satoriTabs.delete(tabId);
-                scheduleRedirectRulesUpdate();
+                updateLastContestRedirectRules();
             }
         }
 
         function handleTabRemoved(tabId) {
+            if (memoryInjectedCss.has(tabId)) {
+                setPreviousInjectedCss(tabId, null).catch(() => {});
+            }
             if (satoriTabs.delete(tabId) || !satoriTabsInitialized) {
-                scheduleRedirectRulesUpdate();
+                updateLastContestRedirectRules();
             }
         }
 
@@ -373,8 +672,11 @@
             if (config.KEEP_SIGNED_IN_DURATION_KEY in changes) {
                 updateAllExistingCookies().catch(console.error);
             }
-            if ('lastContestID' in changes) {
-                scheduleRedirectRulesUpdate();
+            if (
+                'lastContestID' in changes ||
+                config.FEATURE_LAST_CONTEST_REDIRECT_KEY in changes
+            ) {
+                updateLastContestRedirectRules();
             }
         }
 
@@ -390,7 +692,7 @@
                             origin === '*://*/*'),
                 )
             ) {
-                scheduleRedirectRulesUpdate();
+                updateLastContestRedirectRules();
                 updateAllExistingCookies().catch(console.error);
             }
         }
@@ -410,6 +712,7 @@
                         request.submitID,
                         request.problemCode,
                         request.problemStatus,
+                        sender,
                     ).then(() => null);
                 case 'modifyContestItemList':
                     return modifyContestItemList(
@@ -424,7 +727,10 @@
                         common.getContestID(sender?.url),
                     );
                 case 'injectHighlightJsCss':
-                    return injectHighlightJsCss(sender?.tab, Boolean(request.isDark));
+                    return injectHighlightJsCss(
+                        sender?.tab,
+                        Boolean(request.isDark),
+                    );
                 case 'saveContestProblemList':
                     return saveContestProblemList(
                         request.contestID,
@@ -447,40 +753,65 @@
         }
 
         function init() {
-            extBrowser.action.onClicked.addListener(() => {
-                extBrowser.runtime.openOptionsPage();
-            });
+            if (extBrowser.action && extBrowser.action.onClicked) {
+                extBrowser.action.onClicked.addListener(() => {
+                    extBrowser.runtime.openOptionsPage();
+                });
+            }
+            if (
+                extBrowser.notifications &&
+                extBrowser.notifications.onClicked
+            ) {
+                extBrowser.notifications.onClicked.addListener(
+                    handleNotificationClicked,
+                );
+            }
+            if (
+                extBrowser.notifications &&
+                extBrowser.notifications.onClosed
+            ) {
+                extBrowser.notifications.onClosed.addListener(
+                    handleNotificationClosed,
+                );
+            }
             extBrowser.tabs.onUpdated.addListener(handleTabUpdated);
             extBrowser.tabs.onRemoved.addListener(handleTabRemoved);
             extBrowser.cookies.onChanged.addListener(handleCookieChanged);
             extBrowser.storage.onChanged.addListener(handleStorageChanged);
             extBrowser.runtime.onMessage.addListener(handleMessage);
+
             if (extBrowser.permissions && extBrowser.permissions.onAdded) {
                 extBrowser.permissions.onAdded.addListener(
                     handlePermissionsAdded,
                 );
             }
+
             if (extBrowser.runtime.onInstalled) {
                 extBrowser.runtime.onInstalled.addListener(() => {
-                    scheduleRedirectRulesUpdate();
+                    updateLastContestRedirectRules();
                     updateAllExistingCookies().catch(console.error);
                 });
             }
             if (extBrowser.runtime.onStartup) {
                 extBrowser.runtime.onStartup.addListener(() => {
-                    scheduleRedirectRulesUpdate();
+                    updateLastContestRedirectRules();
                     updateAllExistingCookies().catch(console.error);
                 });
             }
-            scheduleRedirectRulesUpdate();
+
+            updateLastContestRedirectRules();
             updateAllExistingCookies().catch(console.error);
         }
 
         return {
             init,
             buildRedirectRules,
+            updateLastContestRedirectRules,
             scheduleRedirectRulesUpdate,
             saveLastContestID,
+            displayStatusNotification,
+            handleNotificationClicked,
+            handleNotificationClosed,
             modifyContestItemList,
             getContestItemList,
             injectHighlightJsCss,

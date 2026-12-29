@@ -6,7 +6,7 @@
     "browser_specific_settings": {
         "gecko": {
             "id": "{a7a2f4f4-8648-4221-8e88-af047e0fe5ca}",
-            "strict_min_version": "140.0",
+            "strict_min_version": "128.0",
             "data_collection_permissions": {
                 "required": [
                     "none"
@@ -38,7 +38,8 @@
             "48": "icons/icon48.png",
             "128": "icons/icon128.png"
         },
-        "default_title": "Satori Enhancements"
+        "default_title": "Satori Enhancements",
+        "default_popup": "popup.html"
     },
     "background": {
         "scripts": [

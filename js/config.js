@@ -21,6 +21,8 @@
     const HIGHLIGHT_JS_STYLE_DARK_KEY = 'highlightJsStyleDark';
     const KEEP_SIGNED_IN_DURATION_KEY = 'keepSignedInDuration';
     const THEME_MODE_KEY = 'themeMode';
+    const FEATURE_LAST_CONTEST_REDIRECT_KEY = 'featureLastContestRedirect';
+    const FEATURE_NOTIFICATIONS_KEY = 'featureNotifications';
 
     const DEFAULT_SETTINGS = Object.freeze({
         [CHOSEN_LOGO_PRIMARY_KEY]: 'satoriPremium',
@@ -29,6 +31,8 @@
         [HIGHLIGHT_JS_STYLE_DARK_KEY]: 'atom-one-dark',
         [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
         [THEME_MODE_KEY]: 'system',
+        [FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
+        [FEATURE_NOTIFICATIONS_KEY]: true,
     });
 
     const HIGHLIGHT_JS_STYLES = Object.freeze([
@@ -65,6 +69,8 @@
         HIGHLIGHT_JS_STYLE_DARK_KEY,
         KEEP_SIGNED_IN_DURATION_KEY,
         THEME_MODE_KEY,
+        FEATURE_LAST_CONTEST_REDIRECT_KEY,
+        FEATURE_NOTIFICATIONS_KEY,
         DEFAULT_SETTINGS,
         HIGHLIGHT_JS_STYLES,
     });

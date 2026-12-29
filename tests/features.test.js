@@ -178,6 +178,22 @@ describe('ranking.js', () => {
             'ranking-42-7.csv',
         );
     });
+
+    it('neutralizes CSV spreadsheet formula injection while preserving dashes and negative numbers', () => {
+        // Standalone dash and plain negative numbers remain untouched
+        assert.equal(SatoriRanking.escapeCsvField('-'), '-');
+        assert.equal(SatoriRanking.escapeCsvField('-10'), '-10');
+        assert.equal(SatoriRanking.escapeCsvField('-0.5'), '-0.5');
+
+        // Formula prefixes neutralized with leading single quote
+        assert.equal(SatoriRanking.escapeCsvField('=1+1'), "'=1+1");
+        assert.equal(SatoriRanking.escapeCsvField('+2+3'), "'+2+3");
+        assert.equal(SatoriRanking.escapeCsvField('@SUM(A1:A2)'), "'@SUM(A1:A2)");
+        assert.equal(SatoriRanking.escapeCsvField('-1+1'), "'-1+1");
+        assert.equal(SatoriRanking.escapeCsvField('\t=cmd'), "'\t=cmd");
+        assert.equal(SatoriRanking.escapeCsvField(' =HYPERLINK("x","y")'), '"\' =HYPERLINK(""x"",""y"")"');
+        assert.equal(SatoriRanking.escapeCsvField('\r+1'), '"\'\r+1"');
+    });
 });
 
 describe('problems.js', () => {

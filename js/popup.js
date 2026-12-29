@@ -37,11 +37,11 @@
         if (!isSafeSatoriHref(href)) {
             return null;
         }
-        const trimmed = href.trim();
-        if (trimmed.startsWith('/')) {
-            return `${SATORI_URL_HTTPS}${trimmed.slice(1)}`;
+        try {
+            return new URL(href.trim(), SATORI_URL_HTTPS).href;
+        } catch {
+            return null;
         }
-        return trimmed;
     }
 
     async function openSatoriUrl(url, openInNewTab) {

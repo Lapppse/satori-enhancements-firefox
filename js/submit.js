@@ -613,7 +613,7 @@
         );
         const href = resultsLink?.getAttribute('href');
         if (href && isSafeSatoriHref(href)) {
-            return href;
+            return new URL(href.trim(), satoriBaseUrl).href;
         }
         throw new Error('Last submit result URL not found');
     }

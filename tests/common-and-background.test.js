@@ -241,7 +241,7 @@ describe('SatoriCommon', () => {
         );
     });
 
-    it('validates safe Satori hrefs and rejects unsafe schemes or external hosts', () => {
+    it('validates safe Satori hrefs and rejects WHATWG URL, downgrade, port, userinfo, and scheme bypasses', () => {
         assert.equal(
             SatoriCommon.isSafeSatoriHref('/contest/1/problems/2'),
             true,
@@ -252,13 +252,51 @@ describe('SatoriCommon', () => {
             ),
             true,
         );
+        // Plaintext HTTP downgrade must be rejected
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref('http://satori.tcs.uj.edu.pl/'),
+            false,
+        );
         assert.equal(
             SatoriCommon.isSafeSatoriHref(
                 'http://satori.tcs.uj.edu.pl/contest/1/results',
             ),
-            true,
+            false,
         );
+        // WHATWG backslash and control-char protocol-relative bypasses
+        assert.equal(SatoriCommon.isSafeSatoriHref('/\\evil.com'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('/\t/evil.com'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('/\n/evil.com'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('/\r/evil.com'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('\u0000/contest/1'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('//evil.com'), false);
         assert.equal(SatoriCommon.isSafeSatoriHref('//evil.example/x'), false);
+        assert.equal(SatoriCommon.isSafeSatoriHref('///evil.com'), false);
+        // Non-default port, userinfo, lookalike host, bare relative path
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref('https://satori.tcs.uj.edu.pl:8443/'),
+            false,
+        );
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref(
+                'https://evil.com@satori.tcs.uj.edu.pl/',
+            ),
+            false,
+        );
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref(
+                'https://:pass@satori.tcs.uj.edu.pl/',
+            ),
+            false,
+        );
+        assert.equal(
+            SatoriCommon.isSafeSatoriHref(
+                'https://satori.tcs.uj.edu.pl.evil.com/',
+            ),
+            false,
+        );
+        assert.equal(SatoriCommon.isSafeSatoriHref('contest/1/problems'), false);
+        // Unsafe schemes and empty inputs
         assert.equal(SatoriCommon.isSafeSatoriHref('javascript:alert(1)'), false);
         assert.equal(
             SatoriCommon.isSafeSatoriHref('data:text/html,<h1>x</h1>'),

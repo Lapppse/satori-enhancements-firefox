@@ -219,7 +219,11 @@
                     common.isSafeSatoriHref(entry.url) &&
                     typeof extBrowser.tabs.create === 'function'
                 ) {
-                    await extBrowser.tabs.create({ url: entry.url });
+                    const targetUrl = new URL(
+                        entry.url.trim(),
+                        config.SATORI_URL_HTTPS,
+                    ).href;
+                    await extBrowser.tabs.create({ url: targetUrl });
                 }
             } catch (error) {
                 console.error('Failed to handle notification click:', error);

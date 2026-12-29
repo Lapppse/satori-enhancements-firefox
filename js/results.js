@@ -14,6 +14,8 @@
         getSatoriBaseUrl,
         resolveIsDarkMode: resolveThemeDark,
         recordRecentSubmission,
+        setRawCode,
+        getRawCode,
         addCopyButtonsToCodeBlocks,
         getContestID,
         insertProblemLinks,
@@ -251,7 +253,7 @@
         document.querySelectorAll('pre.literal-block'),
     );
     for (const block of codeBlocks) {
-        block.dataset.seRawCode = block.textContent;
+        setRawCode(block, block.textContent);
     }
 
     async function initializeSyntaxHighlighter() {
@@ -305,7 +307,7 @@
             hasHighlighted = false;
             for (const block of codeBlocks) {
                 block.classList.remove('hljs');
-                block.textContent = block.dataset.seRawCode ?? '';
+                block.textContent = getRawCode(block) ?? '';
             }
         }
 
@@ -396,7 +398,7 @@
 
             if (codeBlocks.length > 0) {
                 const rawCode =
-                    codeBlocks[0].dataset.seRawCode ?? codeBlocks[0].textContent;
+                    getRawCode(codeBlocks[0]) ?? codeBlocks[0].textContent;
                 const editFilename =
                     downloadFilename || (ext ? `program.${ext}` : 'program.cpp');
 

@@ -14,6 +14,8 @@
         getContestAndProblemID,
         parseHtmlDocument,
         sanitizeElementTree,
+        setRawCode,
+        getRawCode,
         addCopyButtonsToCodeBlocks,
     } = common;
 
@@ -32,8 +34,8 @@
     function attachSampleCopyButtons() {
         const blocks = document.querySelectorAll('#content pre.literal-block');
         for (const block of blocks) {
-            if (!block.dataset.seRawCode) {
-                block.dataset.seRawCode = block.textContent;
+            if (getRawCode(block) === undefined) {
+                setRawCode(block, block.textContent);
             }
         }
         addCopyButtonsToCodeBlocks(document, '#content pre.literal-block');

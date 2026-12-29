@@ -670,6 +670,98 @@ describe('SatoriCommon', () => {
         assert.equal(iframe.removed, true);
         assert.deepEqual(td.children, [goodLink, badHrefLink]);
     });
+
+    it('stores raw code in a private WeakMap and ignores forged data-se-raw-code attributes', async () => {
+        const copiedValues = [];
+        const prevNavigator = Object.getOwnPropertyDescriptor(
+            globalThis,
+            'navigator',
+        );
+        Object.defineProperty(globalThis, 'navigator', {
+            configurable: true,
+            value: {
+                clipboard: {
+                    async writeText(val) {
+                        copiedValues.push(val);
+                    },
+                },
+            },
+        });
+
+        try {
+            let clickHandler = null;
+            const wrapper = {
+                className: '',
+                classList: { contains: () => false },
+                style: {},
+                children: [],
+                appendChild(c) {
+                    this.children.push(c);
+                    return c;
+                },
+            };
+            const button = {
+                type: '',
+                className: '',
+                textContent: '',
+                classList: { add() {}, remove() {} },
+                setAttribute() {},
+                addEventListener(ev, fn) {
+                    if (ev === 'click') {
+                        clickHandler = fn;
+                    }
+                },
+            };
+            const block = {
+                textContent: '1 2 3\n',
+                dataset: {
+                    seRawCode: 'POISONED_CLIPBOARD_PAYLOAD',
+                    seCopyAttached: '1',
+                },
+                parentElement: null,
+                parentNode: {
+                    insertBefore() {},
+                },
+            };
+            const mockRoot = {
+                querySelectorAll: () => [block],
+                createElement(tag) {
+                    return tag === 'button' ? button : wrapper;
+                },
+            };
+
+            // Forged data-se-raw-code must not be returned by getRawCode
+            assert.equal(SatoriCommon.getRawCode(block), undefined);
+
+            // Copy button attaches despite forged data-se-copy-attached and ignores data-se-raw-code
+            const buttons = SatoriCommon.addCopyButtonsToCodeBlocks(mockRoot);
+            assert.equal(buttons.length, 1);
+            assert.ok(clickHandler);
+            clickHandler();
+            await new Promise((r) => setTimeout(r, 10));
+            assert.deepEqual(copiedValues, ['1 2 3\n']);
+
+            // Explicit setRawCode overrides mutated highlighted textContent
+            SatoriCommon.setRawCode(block, 'int main() { return 0; }');
+            block.textContent = '1 int main() { return 0; }';
+            assert.equal(
+                SatoriCommon.getRawCode(block),
+                'int main() { return 0; }',
+            );
+            clickHandler();
+            await new Promise((r) => setTimeout(r, 10));
+            assert.deepEqual(copiedValues, [
+                '1 2 3\n',
+                'int main() { return 0; }',
+            ]);
+        } finally {
+            if (prevNavigator) {
+                Object.defineProperty(globalThis, 'navigator', prevNavigator);
+            } else {
+                delete globalThis.navigator;
+            }
+        }
+    });
 });
 
 describe('background.js controller', () => {

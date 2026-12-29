@@ -11,6 +11,8 @@
 
     const MAX_RECENT_SUBMISSIONS = 10;
     const copyButtonTimers = new WeakMap();
+    const rawCodeStore = new WeakMap();
+    const copyAttachedBlocks = new WeakSet();
 
     // Characters that do not decompose to ASCII base letters under Unicode NFD
     const EXTRA_DIACRITIC_MAP = {
@@ -477,6 +479,31 @@
     }
 
     /**
+     * Store raw source/sample text for a code block element in a private WeakMap
+     * (inaccessible to and unforgeable by page HTML/JS).
+     * @param {Element} element
+     * @param {string} text
+     */
+    function setRawCode(element, text) {
+        if (element && typeof element === 'object') {
+            rawCodeStore.set(element, String(text ?? ''));
+        }
+    }
+
+    /**
+     * Retrieve raw source/sample text stored via `setRawCode`, or `undefined`
+     * if none was recorded (ignores any `data-se-raw-code` DOM attribute).
+     * @param {Element} element
+     * @returns {string|undefined}
+     */
+    function getRawCode(element) {
+        if (!element || typeof element !== 'object') {
+            return undefined;
+        }
+        return rawCodeStore.get(element);
+    }
+
+    /**
      * Attach positioned Copy buttons to matching code blocks (idempotent).
      * Wraps each block in a relative container so `block.textContent` stays clean.
      * @param {Document|Element} [rootNode=document]
@@ -501,7 +528,7 @@
             if (!block || !block.parentNode) {
                 continue;
             }
-            if (block.dataset && block.dataset.seCopyAttached === '1') {
+            if (copyAttachedBlocks.has(block)) {
                 continue;
             }
 
@@ -525,14 +552,14 @@
             button.setAttribute('aria-label', 'Copy code');
 
             button.addEventListener('click', () => {
+                const stored = getRawCode(block);
                 const rawCode =
-                    block.dataset && block.dataset.seRawCode !== undefined
-                        ? block.dataset.seRawCode
-                        : block.textContent || '';
+                    stored !== undefined ? stored : block.textContent || '';
                 copyTextWithFeedback(rawCode, button, 'Copy');
             });
 
             container.appendChild(button);
+            copyAttachedBlocks.add(block);
             if (block.dataset) {
                 block.dataset.seCopyAttached = '1';
             }
@@ -763,6 +790,8 @@
         parseProblemList,
         getLoggedInUsername,
         copyTextWithFeedback,
+        setRawCode,
+        getRawCode,
         addCopyButtonsToCodeBlocks,
         recordRecentSubmission,
         sanitizeElementTree,

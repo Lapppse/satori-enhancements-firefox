@@ -1,6 +1,13 @@
 (function (root) {
     'use strict';
 
+    const config =
+        root.SatoriConfig ||
+        (typeof require === 'function' ? require('./config.js') : null);
+    const common =
+        root.SatoriCommon ||
+        (typeof require === 'function' ? require('./common.js') : null);
+
     const NUMBER_REGEX = /-?(\d+\.?\d+|\d*\.?\d+)/;
     const TABLE_FOOTER_LABELS = ['Rank', 'Name', 'Score'];
 
@@ -8,31 +15,13 @@
     const PAGE_CONTENT_HEIGHT = 165;
     const MIN_TABLE_HEIGHT = 250;
 
-    // Characters that do not decompose to ASCII base letters under Unicode NFD
-    const EXTRA_DIACRITIC_MAP = {
-        ł: 'l',
-        Ł: 'l',
-        đ: 'd',
-        Đ: 'd',
-        ø: 'o',
-        Ø: 'o',
-        ß: 'ss',
-        æ: 'ae',
-        Æ: 'ae',
-        œ: 'oe',
-        Œ: 'oe',
-    };
-
     const RANK_HEADER_REGEX =
         /^(rank|lp\.?|#|place|miejsce|pos\.?|position)$/i;
     const STRING_HEADER_REGEX =
         /\b(name|imi[eę]|nazwisko|user|login|team|dru[zż]yna|uczestnik|contestant)\b/i;
-    const LOGGED_IN_TEXT_REGEX =
-        /(?:Logged in as|Zalogowany jako)\s*:?\s*([^\n|•·()[\]]+?)(?:\s*(?:[|\n•·()[\]]|Logout|Log out|Wyloguj|Change password|Profile|Profil)|$)/i;
-    const GENERIC_PROFILE_LINK_REGEX =
-        /^(profile|profil|logout|log out|wyloguj|account|konto|settings|ustawienia)$/i;
 
     const POLISH_COLLATOR = new Intl.Collator('pl', { numeric: true });
+    const normalizeSearchText = common.normalizeSearchText;
 
     /**
      * Extract a numeric score value from a Satori ranking cell.
@@ -83,20 +72,6 @@
             return null;
         }
         return val === 0 ? 0 : -val;
-    }
-
-    /**
-     * Normalize text for diacritic-insensitive, case-insensitive search,
-     * including Polish characters such as ł/Ł.
-     * @param {string} text
-     * @returns {string}
-     */
-    function normalizeSearchText(text) {
-        return String(text ?? '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[łŁđĐøØßæÆœŒ]/g, (ch) => EXTRA_DIACRITIC_MAP[ch] || ch)
-            .toLowerCase();
     }
 
     /**
@@ -248,52 +223,12 @@
     }
 
     /**
-     * Detect logged-in user's name/login from Satori's header.
-     * Prefers SatoriCommon.getLoggedInUsername(doc) when loaded, with safe fallback.
+     * Detect logged-in user's name/login from Satori's header via SatoriCommon.
      * @param {Document} doc
      * @returns {string|null}
      */
     function detectLoggedInUsername(doc) {
-        if (
-            root.SatoriCommon &&
-            typeof root.SatoriCommon.getLoggedInUsername === 'function'
-        ) {
-            try {
-                const name = root.SatoriCommon.getLoggedInUsername(doc);
-                if (typeof name === 'string' && name.trim() !== '') {
-                    return name.trim();
-                }
-            } catch (_err) {
-                // Fall through to local fallback
-            }
-        }
-        if (!doc || typeof doc.querySelector !== 'function') {
-            return null;
-        }
-        const header = doc.querySelector('#header');
-        if (!header) {
-            return null;
-        }
-        const text = header.textContent || '';
-        const textMatch = text.match(LOGGED_IN_TEXT_REGEX);
-        if (textMatch && textMatch[1]) {
-            const candidate = textMatch[1].trim();
-            if (candidate !== '') {
-                return candidate;
-            }
-        }
-        if (typeof header.querySelectorAll === 'function') {
-            const profileLinks = header.querySelectorAll(
-                'a[href*="/profile"], a[href*="/user/"], a[href*="/account"]',
-            );
-            for (const link of profileLinks) {
-                const label = (link.textContent || '').trim();
-                if (label !== '' && !GENERIC_PROFILE_LINK_REGEX.test(label)) {
-                    return label;
-                }
-            }
-        }
-        return null;
+        return common.getLoggedInUsername(doc);
     }
 
     /**
@@ -339,35 +274,13 @@
     }
 
     /**
-     * Safe helper to check whether the ranking enhancer feature toggle is enabled.
+     * Check whether the ranking enhancer feature toggle is enabled.
      * @returns {Promise<boolean>}
      */
     async function isRankingEnhancerEnabled() {
-        const featureKey =
-            (root.SatoriConfig &&
-                root.SatoriConfig.FEATURE_RANKING_ENHANCER_KEY) ||
-            'featureRankingEnhancer';
-        try {
-            if (
-                root.SatoriCommon &&
-                typeof root.SatoriCommon.getSettings === 'function'
-            ) {
-                const settings = await root.SatoriCommon.getSettings({
-                    [featureKey]: true,
-                });
-                return settings ? settings[featureKey] !== false : true;
-            }
-            if (typeof browser !== 'undefined' && browser.storage) {
-                const area = browser.storage.sync || browser.storage.local;
-                if (area && typeof area.get === 'function') {
-                    const result = await area.get({ [featureKey]: true });
-                    return result ? result[featureKey] !== false : true;
-                }
-            }
-        } catch (_err) {
-            return true;
-        }
-        return true;
+        const featureKey = config.FEATURE_RANKING_ENHANCER_KEY;
+        const settings = await common.getSettings({ [featureKey]: true });
+        return settings[featureKey] !== false;
     }
 
     function getDefaultLocalStorage() {

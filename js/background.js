@@ -41,6 +41,20 @@
         const memoryInjectedCss = new Map();
 
         let ruleUpdateQueue = Promise.resolve();
+        let itemListQueue = Promise.resolve();
+        let notificationTabsQueue = Promise.resolve();
+
+        function enqueueItemListOp(task) {
+            const next = itemListQueue.then(task, task);
+            itemListQueue = next.catch(() => {});
+            return next;
+        }
+
+        function enqueueNotificationTabsOp(task) {
+            const next = notificationTabsQueue.then(task, task);
+            notificationTabsQueue = next.catch(() => {});
+            return next;
+        }
 
         function isSatoriUrl(url) {
             return (
@@ -132,25 +146,29 @@
                             : null,
                     url: rawUrl,
                 };
-                const mapObj = await readNotificationTabsMap();
-                mapObj[notificationId] = entry;
-                await writeNotificationTabsMap(mapObj);
+                await enqueueNotificationTabsOp(async () => {
+                    const mapObj = await readNotificationTabsMap();
+                    mapObj[notificationId] = entry;
+                    await writeNotificationTabsMap(mapObj);
+                });
             }
 
             return notificationId;
         }
 
-        async function removeNotificationTabEntry(notificationId) {
+        function removeNotificationTabEntry(notificationId) {
             if (!notificationId) {
-                return null;
+                return Promise.resolve(null);
             }
-            const mapObj = await readNotificationTabsMap();
-            const entry = mapObj[notificationId] || null;
-            if (notificationId in mapObj) {
-                delete mapObj[notificationId];
-                await writeNotificationTabsMap(mapObj);
-            }
-            return entry;
+            return enqueueNotificationTabsOp(async () => {
+                const mapObj = await readNotificationTabsMap();
+                const entry = mapObj[notificationId] || null;
+                if (notificationId in mapObj) {
+                    delete mapObj[notificationId];
+                    await writeNotificationTabsMap(mapObj);
+                }
+                return entry;
+            });
         }
 
         async function handleNotificationClicked(notificationId) {
@@ -327,23 +345,25 @@
             await updateLastContestRedirectRules();
         }
 
-        async function modifyContestItemList(listName, contestID, value, add) {
+        function modifyContestItemList(listName, contestID, value, add) {
             if (!contestID || typeof listName !== 'string') {
-                return;
+                return Promise.resolve();
             }
-            const items = await storage.get({ [listName]: {} });
-            const list = items[listName] || {};
-            const current = Array.isArray(list[contestID])
-                ? list[contestID]
-                : [];
-            const set = new Set(current);
-            if (add) {
-                set.add(value);
-            } else {
-                set.delete(value);
-            }
-            list[contestID] = [...set];
-            await storage.set({ [listName]: list });
+            return enqueueItemListOp(async () => {
+                const items = await storage.get({ [listName]: {} });
+                const list = Object.assign({}, items[listName] || {});
+                const current = Array.isArray(list[contestID])
+                    ? list[contestID]
+                    : [];
+                const set = new Set(current);
+                if (add) {
+                    set.add(value);
+                } else {
+                    set.delete(value);
+                }
+                list[contestID] = [...set];
+                await storage.set({ [listName]: list });
+            });
         }
 
         async function getContestItemList(listName, contestID) {
@@ -753,11 +773,6 @@
         }
 
         function init() {
-            if (extBrowser.action && extBrowser.action.onClicked) {
-                extBrowser.action.onClicked.addListener(() => {
-                    extBrowser.runtime.openOptionsPage();
-                });
-            }
             if (
                 extBrowser.notifications &&
                 extBrowser.notifications.onClicked

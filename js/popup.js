@@ -9,7 +9,12 @@
 
     const { SATORI_HOST, SATORI_URL_HTTPS, THEME_MODE_KEY, DEFAULT_SETTINGS } =
         config;
-    const { getSettings, isSafeSatoriHref } = common;
+    const {
+        getSettings,
+        isSafeSatoriHref,
+        classifyStatus,
+        resolveIsDarkMode,
+    } = common;
 
     const storage = browser.storage.sync || browser.storage.local;
     const localStorage = browser.storage.local;
@@ -70,10 +75,10 @@
             : DEFAULT_SETTINGS[THEME_MODE_KEY];
         currentThemeMode = normalized;
 
-        const isDark =
-            normalized === 'dark' ||
-            (normalized === 'system' && Boolean(darkMediaQuery?.matches));
-        document.documentElement.classList.toggle('se-dark-mode', isDark);
+        document.documentElement.classList.toggle(
+            'se-dark-mode',
+            resolveIsDarkMode(normalized),
+        );
 
         const buttons = document.querySelectorAll('#theme-toggle .segment-btn');
         for (const btn of buttons) {
@@ -83,31 +88,9 @@
         }
     }
 
-    const TEST_NUMBER_REGEX = /^(\d+) \/ \1$/;
-    const ACCURACY_REGEX = /^\d\.\d+$/;
-
     function getStatusBadgeClass(status) {
-        const raw = String(status ?? '').trim();
-        if (raw === '') {
-            return '';
-        }
-        const upper = raw.toUpperCase();
-        if (upper.includes('QUE')) {
-            return 'status-que';
-        }
-        if (
-            upper.includes('OK') ||
-            upper === 'ANS' ||
-            raw.startsWith('100') ||
-            TEST_NUMBER_REGEX.test(raw) ||
-            ACCURACY_REGEX.test(raw)
-        ) {
-            return 'status-ok';
-        }
-        if (upper.includes('INT')) {
-            return 'status-int';
-        }
-        return 'status-err';
+        const kind = classifyStatus(status);
+        return kind === 'none' ? '' : `status-${kind}`;
     }
 
     function formatRelativeTime(timestamp) {

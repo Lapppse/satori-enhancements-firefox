@@ -177,8 +177,8 @@
         return;
     }
 
-    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
     const {
+        getSatoriBaseUrl,
         getContestID,
         insertProblemLinks,
         parseHtmlDocument,
@@ -190,10 +190,7 @@
         return;
     }
 
-    const satoriBaseUrl =
-        window.location.protocol === 'http:'
-            ? SATORI_URL_HTTP
-            : SATORI_URL_HTTPS;
+    const satoriBaseUrl = getSatoriBaseUrl();
 
     function addSubmitAnotherButton() {
         const problemID = new URLSearchParams(document.location.search).get(

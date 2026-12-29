@@ -8,9 +8,13 @@
         return;
     }
 
-    const { SATORI_URL_HTTP, SATORI_URL_HTTPS } = config;
-    const THEME_MODE_KEY = config.THEME_MODE_KEY || 'themeMode';
+    const { THEME_MODE_KEY } = config;
     const {
+        getSettings,
+        getSatoriBaseUrl,
+        resolveIsDarkMode: resolveThemeDark,
+        recordRecentSubmission,
+        addCopyButtonsToCodeBlocks,
         getContestID,
         insertProblemLinks,
         parseHtmlDocument,
@@ -24,111 +28,16 @@
 
     const url = document.location.href;
     const contestID = getContestID(url);
-    const satoriBaseUrl =
-        window.location.protocol === 'http:'
-            ? SATORI_URL_HTTP
-            : SATORI_URL_HTTPS;
+    const satoriBaseUrl = getSatoriBaseUrl();
 
     const originalTitle = document.title;
 
-    async function getSettingsSafe() {
-        if (typeof common.getSettings === 'function') {
-            return common.getSettings();
-        }
-        const storage = browser.storage.sync || browser.storage.local;
-        try {
-            return await storage.get({ [THEME_MODE_KEY]: 'system' });
-        } catch {
-            return { [THEME_MODE_KEY]: 'system' };
-        }
-    }
-
-    async function resolveIsDarkMode() {
+    async function isDarkModeEnabled() {
         if (document.documentElement.classList.contains('se-dark-mode')) {
             return true;
         }
-        const settings = await getSettingsSafe();
-        const mode = settings[THEME_MODE_KEY] || 'system';
-        if (mode === 'dark') {
-            return true;
-        }
-        if (mode === 'light') {
-            return false;
-        }
-        return (
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches
-        );
-    }
-
-    async function recordRecentSubmissionSafe(entry) {
-        if (!entry || !entry.submitID || !entry.contestID) {
-            return;
-        }
-        if (typeof common.recordRecentSubmission === 'function') {
-            try {
-                await common.recordRecentSubmission(entry);
-            } catch (error) {
-                console.error('Failed to record recent submission:', error);
-            }
-            return;
-        }
-        // Fallback persistence if shared helper is unavailable
-        try {
-            const stored = await browser.storage.local.get({
-                recentSubmissions: [],
-            });
-            const list = Array.isArray(stored.recentSubmissions)
-                ? stored.recentSubmissions
-                : [];
-            const filtered = list.filter(
-                (item) => String(item?.submitID) !== String(entry.submitID),
-            );
-            filtered.unshift(entry);
-            await browser.storage.local.set({
-                recentSubmissions: filtered.slice(0, 10),
-            });
-        } catch (error) {
-            console.error('Failed to store recent submission:', error);
-        }
-    }
-
-    function attachCopyButtons() {
-        if (typeof common.addCopyButtonsToCodeBlocks === 'function') {
-            common.addCopyButtonsToCodeBlocks(document, 'pre.literal-block');
-            return;
-        }
-        // Local fallback if shared helper is unavailable
-        const blocks = document.querySelectorAll('pre.literal-block');
-        for (const block of blocks) {
-            if (block.dataset.seCopyAttached === '1') {
-                continue;
-            }
-            block.dataset.seCopyAttached = '1';
-            const wrapper = document.createElement('div');
-            wrapper.className = 'se-code-block-wrapper';
-            wrapper.style.position = 'relative';
-            block.before(wrapper);
-            wrapper.appendChild(block);
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'se-copy-code-btn';
-            btn.textContent = 'Copy';
-            btn.addEventListener('click', async () => {
-                const text = block.dataset.seRawCode ?? block.textContent ?? '';
-                try {
-                    await navigator.clipboard.writeText(text);
-                    btn.textContent = 'Copied!';
-                    setTimeout(() => {
-                        btn.textContent = 'Copy';
-                    }, 1500);
-                } catch (error) {
-                    console.error('Failed to copy code block:', error);
-                }
-            });
-            wrapper.appendChild(btn);
-        }
+        const settings = await getSettings({ [THEME_MODE_KEY]: 'system' });
+        return resolveThemeDark(settings[THEME_MODE_KEY]);
     }
 
     function createSpinner() {
@@ -155,14 +64,14 @@
     const problemStatus = statusCell ? statusCell.textContent.trim() : '';
 
     if (submitID && contestID) {
-        recordRecentSubmissionSafe({
+        recordRecentSubmission({
             submitID,
             contestID,
             problemCode,
             status: problemStatus,
             url,
             timestamp: Date.now(),
-        });
+        }).catch(console.error);
     }
 
     /**
@@ -299,7 +208,7 @@
                     pollingStopped = true;
                     document.title = `[${status}] ${originalTitle}`;
                     if (submitID && contestID) {
-                        await recordRecentSubmissionSafe({
+                        await recordRecentSubmission({
                             submitID,
                             contestID,
                             problemCode,
@@ -350,7 +259,7 @@
             return;
         }
 
-        const isDark = await resolveIsDarkMode();
+        const isDark = await isDarkModeEnabled();
         let highlightEnabled = true;
 
         try {
@@ -404,7 +313,7 @@
             applySyntaxHighlighting();
         }
 
-        attachCopyButtons();
+        addCopyButtonsToCodeBlocks(document, 'pre.literal-block');
 
         // React if dark mode class toggles live while viewing this page
         if (typeof MutationObserver === 'function') {

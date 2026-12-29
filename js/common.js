@@ -12,6 +12,23 @@
     const MAX_RECENT_SUBMISSIONS = 10;
     const copyButtonTimers = new WeakMap();
 
+    // Characters that do not decompose to ASCII base letters under Unicode NFD
+    const EXTRA_DIACRITIC_MAP = {
+        ł: 'l',
+        Ł: 'l',
+        đ: 'd',
+        Đ: 'd',
+        ø: 'o',
+        Ø: 'o',
+        ß: 'ss',
+        æ: 'ae',
+        Æ: 'ae',
+        œ: 'oe',
+        Œ: 'oe',
+    };
+    const TEST_NUMBER_REGEX = /^(\d+) \/ \1$/;
+    const ACCURACY_REGEX = /^\d\.\d+$/;
+
     /**
      * Resolve the WebExtension browser API object if available.
      * @returns {typeof browser|null}
@@ -49,6 +66,81 @@
             console.error('Failed to read settings:', error);
             return base;
         }
+    }
+
+    /**
+     * Normalize text for diacritic-insensitive, case-insensitive search,
+     * including Polish ł/Ł and other non-decomposing Latin characters.
+     * @param {string} text
+     * @returns {string}
+     */
+    function normalizeSearchText(text) {
+        return String(text ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[łŁđĐøØßæÆœŒ]/g, (ch) => EXTRA_DIACRITIC_MAP[ch] || ch)
+            .toLowerCase();
+    }
+
+    /**
+     * Classify a Satori submission status string into a canonical status key.
+     * @param {string|null|undefined} statusText
+     * @returns {'que'|'ok'|'int'|'err'|'none'}
+     */
+    function classifyStatus(statusText) {
+        const raw = String(statusText ?? '').trim();
+        if (raw === '') {
+            return 'none';
+        }
+        const upper = raw.toUpperCase();
+        if (upper.includes('QUE')) {
+            return 'que';
+        }
+        if (
+            upper.includes('OK') ||
+            upper === 'ANS' ||
+            raw.startsWith('100') ||
+            TEST_NUMBER_REGEX.test(raw) ||
+            ACCURACY_REGEX.test(raw)
+        ) {
+            return 'ok';
+        }
+        if (upper.includes('INT')) {
+            return 'int';
+        }
+        return 'err';
+    }
+
+    /**
+     * Resolve whether dark mode is currently active for a given themeMode.
+     * @param {'system'|'light'|'dark'|string|undefined} themeMode
+     * @returns {boolean}
+     */
+    function resolveIsDarkMode(themeMode) {
+        if (themeMode === 'dark') {
+            return true;
+        }
+        if (themeMode === 'light') {
+            return false;
+        }
+        return (
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+        );
+    }
+
+    /**
+     * Return Satori base URL matching the given Location protocol (or window.location).
+     * @param {{ protocol?: string }|null|undefined} [loc]
+     * @returns {string}
+     */
+    function getSatoriBaseUrl(loc) {
+        const locationObj =
+            loc || (typeof window !== 'undefined' ? window.location : null);
+        return locationObj && locationObj.protocol === 'http:'
+            ? config.SATORI_URL_HTTP
+            : config.SATORI_URL_HTTPS;
     }
 
     /**
@@ -609,6 +701,10 @@
 
     const common = Object.freeze({
         getSettings,
+        normalizeSearchText,
+        classifyStatus,
+        resolveIsDarkMode,
+        getSatoriBaseUrl,
         getContestID,
         getContestAndProblemID,
         isSafeSatoriHref,

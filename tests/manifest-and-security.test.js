@@ -221,12 +221,20 @@ describe('extension security and runtime hygiene', () => {
     it('contains zero third-party URLs across extension JS, CSS, and HTML', () => {
         const urlRegex = /https?:\/\/([a-zA-Z0-9.-]+)/g;
         const allowedHosts = new Set(['satori.tcs.uj.edu.pl']);
+        const allowedNamespacePrefix = 'http://www.w3.org/1999/xhtml';
 
         for (const filePath of [...jsFiles, ...cssFiles, ...htmlFiles]) {
             const rel = path.relative(ROOT, filePath);
             const content = fs.readFileSync(filePath, 'utf8');
             let match;
             while ((match = urlRegex.exec(content)) !== null) {
+                if (
+                    content
+                        .slice(match.index)
+                        .startsWith(allowedNamespacePrefix)
+                ) {
+                    continue;
+                }
                 const host = match[1].toLowerCase();
                 assert.ok(
                     allowedHosts.has(host),

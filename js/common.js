@@ -611,21 +611,32 @@
         }
     }
 
-    const DISALLOWED_TAGS = new Set([
-        'SCRIPT',
-        'IFRAME',
-        'OBJECT',
-        'EMBED',
-        'STYLE',
-        'LINK',
-        'BASE',
-        'FORM',
-        'META',
+    const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+    const ALLOWED_HTML_TAGS = new Set([
+        'table',
+        'thead',
+        'tbody',
+        'tfoot',
+        'tr',
+        'th',
+        'td',
+        'a',
+        'span',
+        'div',
+        'p',
+        'strong',
+        'b',
+        'em',
+        'i',
+        'small',
+        'code',
+        'br',
     ]);
+    const SAFE_SPAN_VALUE_REGEX = /^\d+$/;
 
     /**
-     * Strip potentially unsafe elements and attributes from a cloned DOM tree
-     * before inserting it into the live page.
+     * Sanitize a DOM tree in place using a strict HTML-only tag and attribute
+     * allowlist before inserting it into the live page.
      * @param {Element} rootElement
      */
     function sanitizeElementTree(rootElement) {
@@ -634,21 +645,40 @@
         }
         const elements = [rootElement, ...rootElement.querySelectorAll('*')];
         for (const el of elements) {
-            if (DISALLOWED_TAGS.has(el.tagName)) {
-                el.remove();
+            if (!el) {
+                continue;
+            }
+            const ns = el.namespaceURI;
+            const isHtmlNs = !ns || ns === HTML_NAMESPACE;
+            const tag = String(el.localName || el.tagName || '').toLowerCase();
+            if (!isHtmlNs || !ALLOWED_HTML_TAGS.has(tag)) {
+                if (typeof el.remove === 'function') {
+                    el.remove();
+                }
                 continue;
             }
             if (el.attributes) {
                 for (const attr of Array.from(el.attributes)) {
-                    const name = attr.name.toLowerCase();
-                    if (name.startsWith('on') || name === 'srcdoc') {
-                        el.removeAttribute(attr.name);
-                    } else if (
-                        (name === 'href' || name === 'src') &&
-                        !isSafeSatoriHref(attr.value)
-                    ) {
-                        el.removeAttribute(attr.name);
+                    const name = String(attr.name || '').toLowerCase();
+                    const value = String(attr.value ?? '');
+                    if (name === 'class') {
+                        continue;
                     }
+                    if (
+                        (tag === 'td' || tag === 'th') &&
+                        (name === 'colspan' || name === 'rowspan') &&
+                        SAFE_SPAN_VALUE_REGEX.test(value.trim())
+                    ) {
+                        continue;
+                    }
+                    if (
+                        tag === 'a' &&
+                        name === 'href' &&
+                        isSafeSatoriHref(value)
+                    ) {
+                        continue;
+                    }
+                    el.removeAttribute(attr.name);
                 }
             }
         }

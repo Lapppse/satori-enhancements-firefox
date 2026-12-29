@@ -44,6 +44,11 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Replaced `data-se-raw-code` DOM attributes with a private `WeakMap` (`SatoriCommon.setRawCode` / `getRawCode`) to prevent HTML pastejacking.
   - Neutralized CSV spreadsheet formula injection in ranking exports while preserving dashes and plain negative numbers.
   - Enforced `runtime.onMessage` sender checks (`sender.id`, HTTPS Satori `sender.url`), strict `listName` allowlisting (`hiddenProblems`, `hiddenGroups`), and payload sanitization/caps in `background.js`.
+- **v1.3.4 — Low-Risk Security, Privacy & Resilience Hardening**
+  - Hardened dictionary lookups (`parseProblemListFromDocument`, `insertProblemLinks`, `parseResultsStatuses`, `PRIMARY_LOGO_URLS`, keyboard shortcuts) using `Object.create(null)` and `Object.hasOwn()` against prototype properties (`__proto__`, `toString`, `constructor`).
+  - Eliminated quadratic ReDoS/DoS in `detectLanguageExtension` (non-overlapping regexes + 8 KB cap), `highlighter.js` (O(1) line state tracking + 256 KB highlight cap), and `results-list.js` (4,000-row diff render cap with truncation notice).
+  - Stored extension dialog references in content-script closures with `instanceof HTMLDialogElement` checks to prevent DOM clobbering.
+  - Moved `contestList` storage from `browser.storage.sync` to `browser.storage.local` (with legacy sync read fallback) and moved `cookies` to `optional_permissions` requested on demand when enabling "Keep signed in".
 
 ## Loading Temporarily in Firefox
 

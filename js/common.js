@@ -8,6 +8,7 @@
     const config =
         root.SatoriConfig ||
         (typeof require === 'function' ? require('./config.js') : null);
+    const MAX_RECENT_SUBMISSIONS = 10;
 
     function getExtBrowser() {
         if (typeof browser !== 'undefined' && browser) {
@@ -132,6 +133,75 @@
         return parseProblemListFromDocument(parseHtmlDocument(htmlText));
     }
 
+    async function recordRecentSubmission(entry) {
+        if (!entry || typeof entry !== 'object') {
+            return [];
+        }
+        const submitID = String(entry.submitID ?? '').trim();
+        if (!submitID) {
+            return [];
+        }
+        const extBrowser = getExtBrowser();
+        const localStorage =
+            extBrowser && extBrowser.storage && extBrowser.storage.local;
+        if (
+            !localStorage ||
+            typeof localStorage.get !== 'function' ||
+            typeof localStorage.set !== 'function'
+        ) {
+            return [];
+        }
+        try {
+            const stored = await localStorage.get({ recentSubmissions: [] });
+            const current = Array.isArray(stored?.recentSubmissions)
+                ? stored.recentSubmissions
+                : [];
+            const existing = current.find(
+                (item) => item && String(item.submitID) === submitID,
+            );
+            const rawUrl = typeof entry.url === 'string' ? entry.url.trim() : '';
+            const safeUrl = isSafeSatoriHref(rawUrl)
+                ? rawUrl
+                : existing && isSafeSatoriHref(existing.url)
+                  ? existing.url
+                  : '';
+            const normalized = {
+                submitID,
+                contestID:
+                    entry.contestID != null && String(entry.contestID).trim()
+                        ? String(entry.contestID).trim()
+                        : existing?.contestID || '',
+                problemCode:
+                    entry.problemCode != null &&
+                    String(entry.problemCode).trim()
+                        ? String(entry.problemCode).trim()
+                        : existing?.problemCode || '',
+                status:
+                    entry.status != null && String(entry.status).trim()
+                        ? String(entry.status).trim()
+                        : existing?.status || '',
+                url: safeUrl,
+                timestamp:
+                    typeof entry.timestamp === 'number' &&
+                    Number.isFinite(entry.timestamp)
+                        ? entry.timestamp
+                        : Date.now(),
+            };
+            const deduped = current.filter(
+                (item) => item && String(item.submitID) !== submitID,
+            );
+            const updated = [normalized, ...deduped].slice(
+                0,
+                MAX_RECENT_SUBMISSIONS,
+            );
+            await localStorage.set({ recentSubmissions: updated });
+            return updated;
+        } catch (error) {
+            console.error('Failed to record recent submission:', error);
+            return [];
+        }
+    }
+
     const DISALLOWED_TAGS = new Set([
         'SCRIPT',
         'IFRAME',
@@ -218,7 +288,7 @@
         parseProblemListFromDocument,
         parseProblemList,
         
-        
+        recordRecentSubmission,
         sanitizeElementTree,
         insertProblemLinks,
     });

@@ -38,7 +38,8 @@
             "48": "icons/icon48.png",
             "128": "icons/icon128.png"
         },
-        "default_title": "Satori Enhancements"
+        "default_title": "Satori Enhancements",
+        "default_popup": "popup.html"
     },
     "background": {
         "scripts": [

@@ -30,6 +30,10 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - **Self-row highlight & "Jump to me"** button detecting the logged-in user and smoothly scrolling to + flashing their row.
   - **Pin favorite/friend rows** (`★` / `☆`) persisted per ranking page, keeping pinned rows grouped at the top while respecting the active sort order.
   - **Remembered sort column & direction** per ranking page, full dark mode styling, and one-click **Export CSV** (RFC-4180) of currently visible filtered & sorted rows.
+- **v1.3.1 — Architecture Cleanup, CSS Polish & Zero-Dependency Test Suite**
+  - Prevented `Enter` in Options inputs from reloading `options.html` and flushed pending quick-extension saves immediately.
+  - Pruned dead dark-mode selectors, moved the submission diff modal styling into a dedicated `css/results-list.css` stylesheet for live dark-mode reactivity, deduplicated shared helpers into `js/common.js`, and serialized concurrent background storage updates.
+  - Added a zero-dependency Node test suite (`tests/`) runnable via `node --test tests/`.
 
 ## Loading Temporarily in Firefox
 
@@ -52,9 +56,19 @@ In Firefox Manifest V3, host permissions (`*://satori.tcs.uj.edu.pl/*`) are not 
 3. **Via the Firefox Toolbar**
    - Visit `https://satori.tcs.uj.edu.pl`, click the **Extensions** (puzzle piece) button in the toolbar, click the gear icon next to **Satori Enhancements**, and select **Always Allow on satori.tcs.uj.edu.pl**.
 
+## Testing
+
+This repository includes a zero-dependency automated test suite using Node's built-in test runner (`node:test`, Node 18+):
+
+```bash
+node --test tests/
+```
+
+The suite validates `manifest.json` and HTML asset references, security/privacy invariants, overlapping content-script VM execution, shared `SatoriCommon` and `background.js` controllers, syntax highlighting, ranking logic, problem status classification, LCS submission diffing, and submit helpers. `tests/` is excluded from `.xpi` packages.
+
 ## Packaging as `.xpi`
 
-Since no bundling or compilation is required, packaging the extension is just zipping the runtime files with `manifest.json` at the root of the archive:
+Since no bundling or compilation is required, packaging the extension is just zipping the runtime files with `manifest.json` at the root of the archive (note that `tests/` is intentionally excluded):
 
 ```bash
 zip -r satori-enhancements-firefox.xpi manifest.json options.html popup.html css icons images js
@@ -82,11 +96,13 @@ Notes for installing the `.xpi`:
 │   ├── problem.css
 │   ├── problems.css
 │   ├── ranking.css
+│   ├── results-list.css
 │   ├── results.css
 │   ├── submit.css
 │   └── hjsstyles/         # 18 bundled syntax highlighter color themes
 ├── icons/                 # Extension toolbar/store icons (16, 48, 128 px)
 ├── images/                # Bundled Satori/TCS logo assets
+├── tests/                 # Zero-dependency Node test suite (`node --test tests/`, excluded from .xpi)
 └── js/                    # Pure Vanilla JS background, popup & content scripts
     ├── background.js      # MV3 event page (redirects, cookies, clickable notifications, dark CSS)
     ├── common.js          # Shared settings, URL/HTML parsing, clipboard & submission history helpers

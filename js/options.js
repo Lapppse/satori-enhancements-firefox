@@ -12,6 +12,8 @@
         THEME_MODE_KEY,
         CODE_FONT_SIZE_KEY,
         SUBMIT_QUICK_EXTENSIONS_KEY,
+        SUBMIT_TAB_SIZE_KEY,
+        SUBMIT_TAB_SIZE_DEFAULT,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,
         FEATURE_NOTIFICATIONS_KEY,
@@ -78,6 +80,7 @@
         const submitQuickExtensionsInput = document.getElementById(
             'submitQuickExtensions',
         );
+        const submitTabSizeSelect = document.getElementById('submitTabSize');
         const signedInDurationSelect = document.getElementById(
             'keepSignedInDuration',
         );
@@ -272,6 +275,21 @@
                 .catch(console.error);
         }
 
+        function saveSubmitTabSize() {
+            if (!submitTabSizeSelect) {
+                return;
+            }
+            const size =
+                Number(submitTabSizeSelect.value) === 2
+                    ? 2
+                    : SUBMIT_TAB_SIZE_DEFAULT;
+            storage
+                .set({
+                    [SUBMIT_TAB_SIZE_KEY]: size,
+                })
+                .catch(console.error);
+        }
+
         async function saveKeepSignedInDuration() {
             if (!signedInDurationSelect) {
                 return;
@@ -354,7 +372,19 @@
                         : SETTINGS_DEFAULTS[SUBMIT_QUICK_EXTENSIONS_KEY];
             }
 
-            for (const { key, input } of featureInputs) {
+            if (submitTabSizeSelect) {
+                const savedTab =
+                    Number(items[SUBMIT_TAB_SIZE_KEY]) === 2
+                        ? 2
+                        : SUBMIT_TAB_SIZE_DEFAULT;
+                submitTabSizeSelect.value = String(savedTab);
+            }
+
+            if (submitTabSizeSelect) {
+            submitTabSizeSelect.addEventListener('change', saveSubmitTabSize);
+        }
+
+        for (const { key, input } of featureInputs) {
                 input.checked = items[key] !== false;
             }
 
@@ -457,6 +487,13 @@
                 if (CODE_FONT_SIZE_KEY in changes) {
                     renderCodeFontSize(changes[CODE_FONT_SIZE_KEY].newValue);
                 }
+                if (SUBMIT_TAB_SIZE_KEY in changes && submitTabSizeSelect) {
+                    const nextTab =
+                        Number(changes[SUBMIT_TAB_SIZE_KEY].newValue) === 2
+                            ? 2
+                            : SUBMIT_TAB_SIZE_DEFAULT;
+                    submitTabSizeSelect.value = String(nextTab);
+                }
             });
         }
 
@@ -522,6 +559,10 @@
                     saveSubmitQuickExtensions();
                 }, 300);
             });
+        }
+
+        if (submitTabSizeSelect) {
+            submitTabSizeSelect.addEventListener('change', saveSubmitTabSize);
         }
 
         for (const { key, input } of featureInputs) {

@@ -680,6 +680,82 @@
         'where',
     ]);
 
+    const GO_KEYWORDS = new Set([
+        'break',
+        'case',
+        'chan',
+        'const',
+        'continue',
+        'default',
+        'defer',
+        'else',
+        'fallthrough',
+        'for',
+        'func',
+        'go',
+        'goto',
+        'if',
+        'import',
+        'interface',
+        'map',
+        'package',
+        'range',
+        'return',
+        'select',
+        'struct',
+        'switch',
+        'type',
+        'var',
+    ]);
+
+    const GO_TYPES = new Set([
+        'any',
+        'bool',
+        'byte',
+        'comparable',
+        'complex64',
+        'complex128',
+        'error',
+        'float32',
+        'float64',
+        'int',
+        'int8',
+        'int16',
+        'int32',
+        'int64',
+        'rune',
+        'string',
+        'uint',
+        'uint8',
+        'uint16',
+        'uint32',
+        'uint64',
+        'uintptr',
+    ]);
+
+    const GO_BUILTINS = new Set([
+        'append',
+        'cap',
+        'clear',
+        'close',
+        'complex',
+        'copy',
+        'delete',
+        'imag',
+        'len',
+        'make',
+        'max',
+        'min',
+        'new',
+        'panic',
+        'print',
+        'println',
+        'real',
+        'recover',
+    ]);
+
+    const GO_LITERALS = new Set(['true', 'false', 'iota', 'nil']);
+
     const JS_KEYWORDS = new Set([
         'async',
         'await',
@@ -756,6 +832,9 @@
         }
         if (['rs', 'rust'].includes(lower)) {
             return 'rust';
+        }
+        if (['go', 'golang'].includes(lower)) {
+            return 'go';
         }
         if (['pas', 'pascal', 'pp'].includes(lower)) {
             return 'pascal';
@@ -958,6 +1037,20 @@
                     return 'literal';
                 }
                 return null;
+            case 'go':
+                if (GO_KEYWORDS.has(word)) {
+                    return 'keyword';
+                }
+                if (GO_TYPES.has(word)) {
+                    return 'type';
+                }
+                if (GO_BUILTINS.has(word)) {
+                    return 'built_in';
+                }
+                if (GO_LITERALS.has(word)) {
+                    return 'literal';
+                }
+                return null;
             case 'pascal': {
                 const low = word.toLowerCase();
                 if (PASCAL_KEYWORDS.has(low)) {
@@ -1006,6 +1099,7 @@
     }
 
     const MAX_HIGHLIGHT_CHARS = 256 * 1024;
+    const MAX_INLINE_HIGHLIGHT_CHARS = 128 * 1024;
 
     /**
      * Tokenize source code into [{ type: string|null, value: string }].
@@ -1060,6 +1154,7 @@
                 (lang === 'cpp' ||
                     lang === 'java' ||
                     lang === 'rust' ||
+                    lang === 'go' ||
                     lang === 'js' ||
                     lang === 'pascal' ||
                     lang === 'generic') &&
@@ -1168,8 +1263,12 @@
                 continue;
             }
 
-            // Quoted strings / chars
-            if (ch === '"' || ch === "'" || (lang === 'js' && ch === '`')) {
+            // Quoted strings / chars (including backtick strings in JS and Go)
+            if (
+                ch === '"' ||
+                ch === "'" ||
+                ((lang === 'js' || lang === 'go') && ch === '`')
+            ) {
                 const end = readQuoted(code, i, ch, ch === '`');
                 push('string', code.slice(i, end));
                 i = end;
@@ -1351,12 +1450,79 @@
         block.replaceChildren(table);
     }
 
+    /**
+     * Render tokenized code directly into an element as inline Text nodes and
+     * `<span class="hljs-*">` elements (zero `innerHTML`, no line-number table)
+     * so metrics match a synchronized `<textarea>` overlay 1:1.
+     * Falls back to plain text above `maxChars`.
+     * @param {Element} targetEl
+     * @param {string} code
+     * @param {string|null|undefined} [language]
+     * @param {{ maxChars?: number, padTrailingNewline?: boolean }} [options]
+     * @returns {{ highlighted: boolean, truncated: boolean }}
+     */
+    function renderTokensToElement(targetEl, code, language, options = {}) {
+        if (!targetEl) {
+            return { highlighted: false, truncated: false };
+        }
+        const source = String(code ?? '');
+        const maxChars =
+            typeof options.maxChars === 'number' && options.maxChars > 0
+                ? options.maxChars
+                : MAX_INLINE_HIGHLIGHT_CHARS;
+        const padTrailingNewline = options.padTrailingNewline !== false;
+
+        if (source.length > maxChars) {
+            targetEl.textContent =
+                padTrailingNewline && source.endsWith('\n')
+                    ? source + '\n'
+                    : source;
+            return { highlighted: false, truncated: true };
+        }
+
+        const doc =
+            targetEl.ownerDocument ||
+            (typeof document !== 'undefined' ? document : null);
+        if (
+            !doc ||
+            typeof doc.createDocumentFragment !== 'function' ||
+            typeof doc.createElement !== 'function' ||
+            typeof doc.createTextNode !== 'function'
+        ) {
+            targetEl.textContent =
+                padTrailingNewline && source.endsWith('\n')
+                    ? source + '\n'
+                    : source;
+            return { highlighted: false, truncated: false };
+        }
+
+        const tokens = tokenize(source, language || 'cpp');
+        const fragment = doc.createDocumentFragment();
+        for (const token of tokens) {
+            if (token.type) {
+                const span = doc.createElement('span');
+                span.className = `hljs-${token.type}`;
+                span.textContent = token.value;
+                fragment.appendChild(span);
+            } else {
+                fragment.appendChild(doc.createTextNode(token.value));
+            }
+        }
+        if (padTrailingNewline && source.endsWith('\n')) {
+            fragment.appendChild(doc.createTextNode('\n'));
+        }
+        targetEl.replaceChildren(fragment);
+        return { highlighted: true, truncated: false };
+    }
+
     const api = Object.freeze({
         MAX_HIGHLIGHT_CHARS,
+        MAX_INLINE_HIGHLIGHT_CHARS,
         normalizeLanguage,
         tokenize,
         splitTokensByLine,
         highlightElement,
+        renderTokensToElement,
     });
 
     root.SatoriHighlighter = api;

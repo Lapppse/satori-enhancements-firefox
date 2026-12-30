@@ -186,6 +186,7 @@
             "js": [
                 "js/config.js",
                 "js/common.js",
+                "js/highlighter.js",
                 "js/submit.js"
             ],
             "run_at": "document_end",

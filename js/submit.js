@@ -39,6 +39,215 @@
     }
 
     const MAX_DETECT_CHARS = 8192;
+    const DEFAULT_TAB_SIZE = 4;
+
+    /**
+     * Normalize tab width to 2 or 4 spaces (default 4).
+     * @param {unknown} value
+     * @returns {2|4}
+     */
+    function normalizeTabSize(value) {
+        return Number(value) === 2 ? 2 : DEFAULT_TAB_SIZE;
+    }
+
+    /**
+     * Extract a sanitized lowercase file extension from a filename for syntax highlighting.
+     * @param {string|null|undefined} filename
+     * @returns {string|null}
+     */
+    function extractLanguageFromFilename(filename) {
+        const trimmed = String(filename ?? '').trim();
+        const dotIdx = trimmed.lastIndexOf('.');
+        if (dotIdx <= 0 || dotIdx === trimmed.length - 1) {
+            return null;
+        }
+        const ext = trimmed.slice(dotIdx + 1).toLowerCase();
+        return /^[a-z0-9+_-]+$/.test(ext) ? ext : null;
+    }
+
+    /**
+     * Compute a Tab / Shift+Tab edit descriptor for single-caret or multi-line selection.
+     * @param {string} value
+     * @param {number} start
+     * @param {number} end
+     * @param {boolean} shiftKey
+     * @param {number} [tabSize=4]
+     * @returns {{ replaceStart: number, replaceEnd: number, replacement: string, nextStart: number, nextEnd: number }}
+     */
+    function computeTabEdit(value, start, end, shiftKey, tabSize = 4) {
+        const size = normalizeTabSize(tabSize);
+        const unit = ' '.repeat(size);
+        const val = String(value ?? '');
+
+        if (!shiftKey && start === end) {
+            return {
+                replaceStart: start,
+                replaceEnd: end,
+                replacement: unit,
+                nextStart: start + size,
+                nextEnd: start + size,
+            };
+        }
+
+        const lineStart =
+            start > 0 ? val.lastIndexOf('\n', start - 1) + 1 : 0;
+        const lineEndIdx = val.indexOf('\n', end);
+        const blockEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+        const block = val.slice(lineStart, blockEnd);
+        const lines = block.split('\n');
+        const outdentRe = new RegExp(`^( {1,${size}}|\\t)`);
+
+        let firstLineDelta = 0;
+        let totalDelta = 0;
+        const updatedLines = lines.map((line, idx) => {
+            if (shiftKey) {
+                const match = outdentRe.exec(line);
+                if (match) {
+                    const removed = match[1].length;
+                    if (idx === 0) {
+                        firstLineDelta = -removed;
+                    }
+                    totalDelta -= removed;
+                    return line.slice(removed);
+                }
+                return line;
+            }
+            if (idx === 0) {
+                firstLineDelta = size;
+            }
+            totalDelta += size;
+            return unit + line;
+        });
+
+        const nextStart = Math.max(lineStart, start + firstLineDelta);
+        const nextEnd = Math.max(nextStart, end + totalDelta);
+        return {
+            replaceStart: lineStart,
+            replaceEnd: blockEnd,
+            replacement: updatedLines.join('\n'),
+            nextStart,
+            nextEnd,
+        };
+    }
+
+    const OPEN_INDENT_TRIGGERS = new Set(['{', '(', '[', ':']);
+    const MATCHING_CLOSE = Object.assign(Object.create(null), {
+        '{': '}',
+        '(': ')',
+        '[': ']',
+    });
+
+    /**
+     * Compute auto-indentation on Enter, preserving leading whitespace, adding
+     * one indent unit after `{`, `(`, `[`, `:`, and expanding `{|}` / `(|)` / `[|]`
+     * onto an indented middle line.
+     * @param {string} value
+     * @param {number} start
+     * @param {number} end
+     * @param {number} [tabSize=4]
+     * @returns {{ replaceStart: number, replaceEnd: number, replacement: string, nextStart: number, nextEnd: number }}
+     */
+    function computeEnterAutoIndent(value, start, end, tabSize = 4) {
+        const size = normalizeTabSize(tabSize);
+        const unit = ' '.repeat(size);
+        const val = String(value ?? '');
+        const lineStart =
+            start > 0 ? val.lastIndexOf('\n', start - 1) + 1 : 0;
+        const lineBefore = val.slice(lineStart, start);
+        const indentMatch = /^[ \t]*/.exec(lineBefore);
+        const baseIndent = indentMatch ? indentMatch[0] : '';
+        const trimmedBefore = lineBefore.trimEnd();
+        const lastChar = trimmedBefore.slice(-1);
+
+        if (OPEN_INDENT_TRIGGERS.has(lastChar)) {
+            const expectedClose = Object.hasOwn(MATCHING_CLOSE, lastChar)
+                ? MATCHING_CLOSE[lastChar]
+                : null;
+            const nextChar = val[end] || '';
+            if (expectedClose && nextChar === expectedClose) {
+                const innerIndent = baseIndent + unit;
+                const replacement = `\n${innerIndent}\n${baseIndent}`;
+                const caretPos = start + 1 + innerIndent.length;
+                return {
+                    replaceStart: start,
+                    replaceEnd: end,
+                    replacement,
+                    nextStart: caretPos,
+                    nextEnd: caretPos,
+                };
+            }
+            const nextIndent = baseIndent + unit;
+            const replacement = `\n${nextIndent}`;
+            const caretPos = start + replacement.length;
+            return {
+                replaceStart: start,
+                replaceEnd: end,
+                replacement,
+                nextStart: caretPos,
+                nextEnd: caretPos,
+            };
+        }
+
+        const replacement = `\n${baseIndent}`;
+        const caretPos = start + replacement.length;
+        return {
+            replaceStart: start,
+            replaceEnd: end,
+            replacement,
+            nextStart: caretPos,
+            nextEnd: caretPos,
+        };
+    }
+
+    /**
+     * Compute smart dedent when typing `}` on a whitespace-only line prefix.
+     * Returns null when no dedent should occur.
+     * @param {string} value
+     * @param {number} start
+     * @param {number} end
+     * @param {number} [tabSize=4]
+     * @returns {{ replaceStart: number, replaceEnd: number, replacement: string, nextStart: number, nextEnd: number } | null}
+     */
+    function computeClosingBraceDedent(value, start, end, tabSize = 4) {
+        if (start !== end) {
+            return null;
+        }
+        const size = normalizeTabSize(tabSize);
+        const val = String(value ?? '');
+        const lineStart =
+            start > 0 ? val.lastIndexOf('\n', start - 1) + 1 : 0;
+        const lineBefore = val.slice(lineStart, start);
+        if (!/^[ \t]+$/.test(lineBefore)) {
+            return null;
+        }
+
+        let removeCount = 0;
+        if (lineBefore.endsWith('\t')) {
+            removeCount = 1;
+        } else {
+            let trailingSpaces = 0;
+            for (let k = lineBefore.length - 1; k >= 0; k--) {
+                if (lineBefore[k] === ' ') {
+                    trailingSpaces++;
+                } else {
+                    break;
+                }
+            }
+            removeCount = Math.min(size, trailingSpaces);
+        }
+
+        if (removeCount <= 0) {
+            return null;
+        }
+        const replaceStart = start - removeCount;
+        return {
+            replaceStart,
+            replaceEnd: end,
+            replacement: '}',
+            nextStart: replaceStart + 1,
+            nextEnd: replaceStart + 1,
+        };
+    }
 
     /**
      * Detect a probable source file extension from pasted code content.
@@ -86,8 +295,14 @@
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             DEFAULT_QUICK_EXTENSIONS,
+            DEFAULT_TAB_SIZE,
             parseQuickExtensions,
             detectLanguageExtension,
+            normalizeTabSize,
+            extractLanguageFromFilename,
+            computeTabEdit,
+            computeEnterAutoIndent,
+            computeClosingBraceDedent,
         };
     }
 
@@ -97,14 +312,22 @@
 
     const config = globalThis.SatoriConfig;
     const common = globalThis.SatoriCommon;
+    const highlighter = globalThis.SatoriHighlighter || null;
     if (!config || !common) {
         return;
     }
 
-    const { SUBMIT_QUICK_EXTENSIONS_KEY } = config;
+    const {
+        SUBMIT_QUICK_EXTENSIONS_KEY,
+        SUBMIT_TAB_SIZE_KEY,
+        THEME_MODE_KEY,
+        HIGHLIGHT_JS_STYLE_KEY,
+        HIGHLIGHT_JS_STYLE_DARK_KEY,
+    } = config;
     const {
         isIncognitoContext,
         getSettings,
+        resolveIsDarkMode,
         createFontSizeControls,
         getSatoriBaseUrl,
         getContestID,
@@ -153,7 +376,7 @@
 
     const tableBody = table.tBodies[0] || table;
 
-    // Code textarea row
+    // Code editor row (synchronized syntax-highlighted <pre> backdrop + <textarea>)
     const codeRow = document.createElement('tr');
     const codeTh = document.createElement('th');
     codeTh.textContent = 'Code:';
@@ -165,18 +388,55 @@
     const codeEditorTitle = document.createElement('span');
     codeEditorTitle.className = 'se-code-block-title';
     codeEditorTitle.textContent = 'Code editor';
+
     const codeEditorActions = document.createElement('div');
     codeEditorActions.className = 'se-code-block-actions';
+
+    const tabSizeGroup = document.createElement('div');
+    tabSizeGroup.className = 'se-tab-size-group';
+    tabSizeGroup.setAttribute('role', 'group');
+    tabSizeGroup.setAttribute('aria-label', 'Tab width');
+
+    const tabSizeLabel = document.createElement('span');
+    tabSizeLabel.className = 'se-tab-size-label';
+    tabSizeLabel.textContent = 'Tab:';
+    tabSizeGroup.appendChild(tabSizeLabel);
+
+    /** @type {HTMLButtonElement[]} */
+    const tabSizeButtons = [2, 4].map((size) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'se-tab-size-btn';
+        btn.dataset.tabSize = String(size);
+        btn.textContent = String(size);
+        btn.title = `Use ${size}-space indentation`;
+        btn.setAttribute('aria-pressed', size === DEFAULT_TAB_SIZE ? 'true' : 'false');
+        tabSizeGroup.appendChild(btn);
+        return btn;
+    });
+
+    codeEditorActions.appendChild(tabSizeGroup);
     for (const sizeBtn of createFontSizeControls(document)) {
         codeEditorActions.appendChild(sizeBtn);
     }
     codeEditorHeader.append(codeEditorTitle, codeEditorActions);
 
+    const codeEditorContainer = document.createElement('div');
+    codeEditorContainer.className = 'se-code-editor mainsphinx';
+
+    const codeBackdrop = document.createElement('pre');
+    codeBackdrop.id = 'se-code-backdrop';
+    codeBackdrop.className = 'se-code-backdrop hljs';
+    codeBackdrop.setAttribute('aria-hidden', 'true');
+
     const codeTextarea = document.createElement('textarea');
     codeTextarea.id = 'code-textarea';
     codeTextarea.tabIndex = 4;
     codeTextarea.spellcheck = false;
-    codeTd.append(codeEditorHeader, codeTextarea);
+    codeTextarea.setAttribute('wrap', 'off');
+
+    codeEditorContainer.append(codeBackdrop, codeTextarea);
+    codeTd.append(codeEditorHeader, codeEditorContainer);
     codeRow.append(codeTh, codeTd);
     tableBody.appendChild(codeRow);
 
@@ -215,10 +475,132 @@
     let filenameManuallyEdited = false;
     let filenameAutoDetected = false;
     let resubmitPayloadConsumed = false;
+    let currentTabSize = DEFAULT_TAB_SIZE;
+    let highlightEnabled = Boolean(
+        highlighter && typeof highlighter.renderTokensToElement === 'function',
+    );
+    let highlightFrameId = null;
     /** @type {File | null} */
     let droppedFile = null;
     /** @type {HTMLButtonElement[]} */
     let setExtButtons = [];
+
+    function applyTabSize(size) {
+        currentTabSize = normalizeTabSize(size);
+        codeEditorContainer.style.setProperty(
+            '--se-submit-tab-size',
+            String(currentTabSize),
+        );
+        for (const btn of tabSizeButtons) {
+            const active = Number(btn.dataset.tabSize) === currentTabSize;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+    }
+
+    function syncBackdropScroll() {
+        codeBackdrop.scrollTop = codeTextarea.scrollTop;
+        codeBackdrop.scrollLeft = codeTextarea.scrollLeft;
+    }
+
+    function syncCaretColor() {
+        if (typeof window.getComputedStyle !== 'function') {
+            return;
+        }
+        const computedColor = window.getComputedStyle(codeBackdrop).color;
+        if (computedColor) {
+            codeTextarea.style.caretColor = computedColor;
+        }
+    }
+
+    function renderHighlightOverlayNow() {
+        highlightFrameId = null;
+        if (
+            !highlightEnabled ||
+            !highlighter ||
+            typeof highlighter.renderTokensToElement !== 'function' ||
+            codeTextarea.disabled
+        ) {
+            codeEditorContainer.classList.remove('se-highlight-active');
+            codeTextarea.style.caretColor = '';
+            return;
+        }
+        const ext = extractLanguageFromFilename(codeFilename.value);
+        const lang = ext === 'asm' ? 'x86asm' : ext || 'cpp';
+        const res = highlighter.renderTokensToElement(
+            codeBackdrop,
+            codeTextarea.value,
+            lang,
+            { padTrailingNewline: true },
+        );
+        if (res.truncated || !res.highlighted) {
+            codeEditorContainer.classList.remove('se-highlight-active');
+            codeTextarea.style.caretColor = '';
+            return;
+        }
+        codeEditorContainer.classList.add('se-highlight-active');
+        syncBackdropScroll();
+        syncCaretColor();
+    }
+
+    function scheduleHighlightRender() {
+        if (highlightFrameId !== null) {
+            return;
+        }
+        if (typeof window.requestAnimationFrame === 'function') {
+            highlightFrameId = window.requestAnimationFrame(
+                renderHighlightOverlayNow,
+            );
+        } else {
+            renderHighlightOverlayNow();
+        }
+    }
+
+    async function refreshHighlightThemeCss() {
+        if (
+            !highlighter ||
+            typeof highlighter.renderTokensToElement !== 'function'
+        ) {
+            highlightEnabled = false;
+            scheduleHighlightRender();
+            return;
+        }
+        let isDark = document.documentElement.classList.contains('se-dark-mode');
+        if (!isDark) {
+            const settings = await getSettings({ [THEME_MODE_KEY]: 'system' });
+            isDark = resolveIsDarkMode(settings[THEME_MODE_KEY]);
+        }
+        try {
+            const result = await browser.runtime.sendMessage({
+                action: 'injectHighlightJsCss',
+                isDark,
+            });
+            highlightEnabled = !(result && result.enabled === false);
+        } catch (error) {
+            console.error('Failed to inject submit highlighter CSS:', error);
+            highlightEnabled = false;
+        }
+        scheduleHighlightRender();
+        setTimeout(syncCaretColor, 50);
+    }
+
+    for (const btn of tabSizeButtons) {
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            const nextSize = normalizeTabSize(btn.dataset.tabSize);
+            applyTabSize(nextSize);
+            if (!isIncognitoContext()) {
+                const storage = browser.storage.sync || browser.storage.local;
+                if (storage && typeof storage.set === 'function') {
+                    storage
+                        .set({ [SUBMIT_TAB_SIZE_KEY]: nextSize })
+                        .catch(console.error);
+                }
+            }
+        });
+    }
+
+    applyTabSize(DEFAULT_TAB_SIZE);
 
     function getBaseFilename(filename) {
         const trimmed = String(filename ?? '').trim();
@@ -251,19 +633,21 @@
 
     renderQuickExtensionButtons(DEFAULT_QUICK_EXTENSIONS);
 
-    async function loadConfigurableQuickExtensions() {
+    async function loadConfigurableEditorSettings() {
         try {
             const settings = await getSettings({
                 [SUBMIT_QUICK_EXTENSIONS_KEY]:
                     DEFAULT_QUICK_EXTENSIONS.join(', '),
+                [SUBMIT_TAB_SIZE_KEY]: DEFAULT_TAB_SIZE,
             });
             const parsed = parseQuickExtensions(
                 settings?.[SUBMIT_QUICK_EXTENSIONS_KEY],
             );
             renderQuickExtensionButtons(parsed);
+            applyTabSize(settings?.[SUBMIT_TAB_SIZE_KEY]);
             updatePickers();
         } catch (error) {
-            console.error('Failed to load quick extension settings:', error);
+            console.error('Failed to load submit editor settings:', error);
         }
     }
 
@@ -316,6 +700,8 @@
             // NXOR - disable submit if somehow both file and text are set:
             textEntered === fileSelected ||
             (textEntered && !filenameEntered);
+
+        scheduleHighlightRender();
     }
 
     // Draft auto-save / restore in extension-isolated browser.storage.session
@@ -458,8 +844,49 @@
 
     initializeDraftAndFilename();
 
-    // Tab / Shift+Tab indentation and Ctrl+Enter / Cmd+Enter submit
+    function applyTextareaEdit(edit) {
+        if (!edit) {
+            return;
+        }
+        codeTextarea.focus();
+        codeTextarea.selectionStart = edit.replaceStart;
+        codeTextarea.selectionEnd = edit.replaceEnd;
+        const expected =
+            codeTextarea.value.slice(0, edit.replaceStart) +
+            edit.replacement +
+            codeTextarea.value.slice(edit.replaceEnd);
+        let appliedViaExecCommand = false;
+        if (typeof document.execCommand === 'function') {
+            try {
+                appliedViaExecCommand = Boolean(
+                    document.execCommand('insertText', false, edit.replacement),
+                );
+            } catch {
+                appliedViaExecCommand = false;
+            }
+        }
+        if (!appliedViaExecCommand || codeTextarea.value !== expected) {
+            if (typeof codeTextarea.setRangeText === 'function') {
+                codeTextarea.setRangeText(
+                    edit.replacement,
+                    edit.replaceStart,
+                    edit.replaceEnd,
+                    'end',
+                );
+            } else {
+                codeTextarea.value = expected;
+            }
+        }
+        codeTextarea.selectionStart = edit.nextStart;
+        codeTextarea.selectionEnd = edit.nextEnd;
+    }
+
+    // Tab / Shift+Tab, Enter auto-indent, smart `}` dedent, and Ctrl/Cmd+Enter submit
     codeTextarea.addEventListener('keydown', (event) => {
+        if (event.isComposing || event.keyCode === 229) {
+            return;
+        }
+
         if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
             event.preventDefault();
             if (!submitButton.disabled) {
@@ -477,65 +904,95 @@
             return;
         }
 
-        if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (event.ctrlKey || event.altKey || event.metaKey) {
+            return;
+        }
+
+        if (event.key === 'Tab') {
             event.preventDefault();
-            const val = codeTextarea.value;
-            const start = codeTextarea.selectionStart;
-            const end = codeTextarea.selectionEnd;
+            const edit = computeTabEdit(
+                codeTextarea.value,
+                codeTextarea.selectionStart,
+                codeTextarea.selectionEnd,
+                event.shiftKey,
+                currentTabSize,
+            );
+            applyTextareaEdit(edit);
+            saveDraft(problemSelect.value, true);
+            updatePickers();
+            return;
+        }
 
-            if (!event.shiftKey && start === end) {
-                codeTextarea.value =
-                    val.slice(0, start) + '    ' + val.slice(end);
-                codeTextarea.selectionStart = start + 4;
-                codeTextarea.selectionEnd = start + 4;
-            } else {
-                const lineStart =
-                    start > 0 ? val.lastIndexOf('\n', start - 1) + 1 : 0;
-                const lineEndIdx = val.indexOf('\n', end);
-                const blockEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
-                const block = val.slice(lineStart, blockEnd);
-                const lines = block.split('\n');
-
-                let firstLineDelta = 0;
-                let totalDelta = 0;
-                const updatedLines = lines.map((line, idx) => {
-                    if (event.shiftKey) {
-                        const match = /^( {1,4}|\t)/.exec(line);
-                        if (match) {
-                            const removed = match[1].length;
-                            if (idx === 0) {
-                                firstLineDelta = -removed;
-                            }
-                            totalDelta -= removed;
-                            return line.slice(removed);
-                        }
-                        return line;
-                    }
-                    if (idx === 0) {
-                        firstLineDelta = 4;
-                    }
-                    totalDelta += 4;
-                    return '    ' + line;
-                });
-
-                codeTextarea.value =
-                    val.slice(0, lineStart) +
-                    updatedLines.join('\n') +
-                    val.slice(blockEnd);
-                codeTextarea.selectionStart = Math.max(
-                    lineStart,
-                    start + firstLineDelta,
-                );
-                codeTextarea.selectionEnd = Math.max(
-                    codeTextarea.selectionStart,
-                    end + totalDelta,
-                );
-            }
-
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            const edit = computeEnterAutoIndent(
+                codeTextarea.value,
+                codeTextarea.selectionStart,
+                codeTextarea.selectionEnd,
+                currentTabSize,
+            );
+            applyTextareaEdit(edit);
             saveDraft(problemSelect.value);
             updatePickers();
+            return;
+        }
+
+        if (event.key === '}') {
+            const edit = computeClosingBraceDedent(
+                codeTextarea.value,
+                codeTextarea.selectionStart,
+                codeTextarea.selectionEnd,
+                currentTabSize,
+            );
+            if (edit) {
+                event.preventDefault();
+                applyTextareaEdit(edit);
+                saveDraft(problemSelect.value);
+                updatePickers();
+            }
         }
     });
+
+    codeTextarea.addEventListener('scroll', syncBackdropScroll);
+
+    if (typeof ResizeObserver === 'function') {
+        const resizeObserver = new ResizeObserver(() => {
+            syncBackdropScroll();
+        });
+        resizeObserver.observe(codeTextarea);
+    }
+
+    if (typeof MutationObserver === 'function') {
+        let lastDark = document.documentElement.classList.contains('se-dark-mode');
+        const themeObserver = new MutationObserver(() => {
+            const nowDark =
+                document.documentElement.classList.contains('se-dark-mode');
+            if (nowDark !== lastDark) {
+                lastDark = nowDark;
+                refreshHighlightThemeCss();
+            } else {
+                syncCaretColor();
+            }
+        });
+        themeObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class'],
+        });
+    }
+
+    if (browser.storage && browser.storage.onChanged) {
+        browser.storage.onChanged.addListener((changes) => {
+            if (SUBMIT_TAB_SIZE_KEY in changes) {
+                applyTabSize(changes[SUBMIT_TAB_SIZE_KEY].newValue);
+            }
+            if (
+                HIGHLIGHT_JS_STYLE_KEY in changes ||
+                HIGHLIGHT_JS_STYLE_DARK_KEY in changes
+            ) {
+                refreshHighlightThemeCss();
+            }
+        });
+    }
 
     // Auto-detect language extension on paste into textarea
     codeTextarea.addEventListener('paste', (event) => {
@@ -652,7 +1109,8 @@
         updatePickers();
     });
 
-    loadConfigurableQuickExtensions();
+    loadConfigurableEditorSettings();
+    refreshHighlightThemeCss();
     updatePickers();
 
     /**

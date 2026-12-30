@@ -55,6 +55,10 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Fixed unreadable dark-mode Status column cells (`OK`, `RTE`, `TLE`, `QUE`, `INT`) via semantic `se-status-*` tagging and high-contrast overrides, and added **Gruvbox Light** & **Gruvbox Dark** page themes and syntax highlighter stylesheets (`css/hjsstyles/gruvbox-*.css`, 20 total themes).
   - Added per-category **Hide solved** / **Show solved** buttons (and **Hide all solved**), **Previous / Next** problem navigation on problem pages, and **Problem statement** buttons on results list & single submission pages.
   - Added a **Results status filter bar** (`All`, `OK`, `QUE`, `Errors`, plus dynamic verdict chips with counts) and quick submission notification toggles in the toolbar popup and submission result page.
+- **v1.5.0 — Zero-Dependency Submit Syntax Editor, Auto-Indentation & 2/4-Space Tab Width**
+  - Added live zero-dependency syntax highlighting in the Submit page typing window using a synchronized transparent `<textarea>` over `<pre>` backdrop powered by `js/highlighter.js` and all 20 bundled themes (including newly added Go language highlighting and 128 KB interactive size cap).
+  - Added automatic `Enter` indentation (preserving leading whitespace, indenting after `{`, `(`, `[`, `:`, and expanding `{|}` onto an indented middle line) plus smart `}` dedent with native Firefox undo & IME composition safety.
+  - Added a **2 / 4-space tab width** toggle (`Tab: 2 | 4`) right in the Submit editor header bar and in Options (`submitTabSize`), synced live across tabs.
 
 ## Loading Temporarily in Firefox
 

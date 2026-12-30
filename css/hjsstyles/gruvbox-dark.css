@@ -1,0 +1,60 @@
+.mainsphinx .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0.5em;
+    background: #282828;
+    color: #ebdbb2;
+}
+
+.mainsphinx .hljs-comment {
+    color: #928374;
+    font-style: italic;
+}
+
+.mainsphinx .hljs-keyword {
+    color: #fb4934;
+}
+
+.mainsphinx .hljs-type {
+    color: #fabd2f;
+}
+
+.mainsphinx .hljs-built_in {
+    color: #fe8019;
+}
+
+.mainsphinx .hljs-literal {
+    color: #d3869b;
+}
+
+.mainsphinx .hljs-number {
+    color: #d3869b;
+}
+
+.mainsphinx .hljs-string {
+    color: #b8bb26;
+}
+
+.mainsphinx .hljs-meta {
+    color: #8ec07c;
+}
+
+.mainsphinx .hljs-meta-string {
+    color: #b8bb26;
+}
+
+.mainsphinx .hljs-title {
+    color: #83a598;
+}
+
+.mainsphinx .hljs-attr {
+    color: #fabd2f;
+}
+
+.mainsphinx .hljs-symbol {
+    color: #83a598;
+}
+
+.mainsphinx .hljs-variable {
+    color: #83a598;
+}

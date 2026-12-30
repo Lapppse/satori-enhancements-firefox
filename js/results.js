@@ -13,6 +13,7 @@
         getSettings,
         getSatoriBaseUrl,
         resolveIsDarkMode: resolveThemeDark,
+        tagStatusCells,
         recordRecentSubmission,
         setRawCode,
         getRawCode,
@@ -64,6 +65,8 @@
     const statusCell =
         rowCells.length > 0 ? rowCells[rowCells.length - 1] : null;
     const problemStatus = statusCell ? statusCell.textContent.trim() : '';
+
+    tagStatusCells(document);
 
     if (submitID && contestID) {
         recordRecentSubmission({

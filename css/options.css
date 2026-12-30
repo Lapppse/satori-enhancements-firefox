@@ -206,3 +206,43 @@ html.se-dark-mode .mainsphinx pre:not(.hljs) {
     color: #e6edf3;
     border: 1px solid #30363d;
 }
+
+/* Gruvbox Dark overrides */
+html.se-theme-gruvbox-dark,
+html.se-theme-gruvbox-dark body {
+    color: #ebdbb2;
+    background-color: #282828;
+}
+
+html.se-theme-gruvbox-dark .permission-box,
+html.se-theme-gruvbox-dark select,
+html.se-theme-gruvbox-dark input[type='text'] {
+    border-color: #504945;
+    background-color: #32302f;
+    color: #ebdbb2;
+}
+
+html.se-theme-gruvbox-dark .hint,
+html.se-theme-gruvbox-dark .range-bound {
+    color: #bdae93;
+}
+
+/* Gruvbox Light overrides */
+html.se-theme-gruvbox-light,
+html.se-theme-gruvbox-light body {
+    color: #3c3836;
+    background-color: #fbf1c7;
+}
+
+html.se-theme-gruvbox-light .permission-box,
+html.se-theme-gruvbox-light select,
+html.se-theme-gruvbox-light input[type='text'] {
+    border-color: #d5c4a1;
+    background-color: #f2e5bc;
+    color: #3c3836;
+}
+
+html.se-theme-gruvbox-light .hint,
+html.se-theme-gruvbox-light .range-bound {
+    color: #665c54;
+}

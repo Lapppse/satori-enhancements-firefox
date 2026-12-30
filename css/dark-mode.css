@@ -237,25 +237,65 @@ html.se-dark-mode table.results tbody tr:hover {
     background-color: #2d3444 !important;
 }
 
-/* Problem status cell tints */
-html.se-dark-mode table.results td.satori-enhancements-status-ok {
+/* Status cells safety net + semantic high-contrast dark theme tints */
+html.se-dark-mode table.results td.status,
+html.se-dark-mode table.results td.status > div,
+html.se-dark-mode table.results td.status > span,
+html.se-dark-mode table.results td.status > a,
+html.se-dark-mode table.results td[style*='background'],
+html.se-dark-mode table.results td > div[style*='background'] {
+    background-color: #272d3a !important;
+    background: #272d3a !important;
+    color: #f0f3f8 !important;
+}
+
+/* Problem & submission status cell tints (high-contrast dark palette) */
+html.se-dark-mode table.results td.satori-enhancements-status-ok,
+html.se-dark-mode table.results td.se-status-ok,
+html.se-dark-mode table.results td.se-status-ok > *,
+html.se-dark-mode table.results .se-status-ok {
     background-color: #1b3b26 !important;
+    background: #1b3b26 !important;
     color: #a7f3be !important;
+    border-color: #2d6a42 !important;
+    font-weight: 600;
 }
 
-html.se-dark-mode table.results td.satori-enhancements-status-que {
+html.se-dark-mode table.results td.satori-enhancements-status-que,
+html.se-dark-mode table.results td.se-status-que,
+html.se-dark-mode table.results td.se-status-que > *,
+html.se-dark-mode table.results .se-status-que {
     background-color: #3f3114 !important;
+    background: #3f3114 !important;
     color: #fde68a !important;
+    border-color: #755a20 !important;
+    font-weight: 600;
 }
 
-html.se-dark-mode table.results td.satori-enhancements-status-int {
+html.se-dark-mode table.results td.satori-enhancements-status-int,
+html.se-dark-mode table.results td.se-status-int,
+html.se-dark-mode table.results td.se-status-int > *,
+html.se-dark-mode table.results .se-status-int {
     background-color: #133645 !important;
+    background: #133645 !important;
     color: #99e9f2 !important;
+    border-color: #22617a !important;
+    font-weight: 600;
 }
 
-html.se-dark-mode table.results td.satori-enhancements-status-err {
+html.se-dark-mode table.results td.satori-enhancements-status-err,
+html.se-dark-mode table.results td.se-status-err,
+html.se-dark-mode table.results td.se-status-err > *,
+html.se-dark-mode table.results .se-status-err {
     background-color: #441d28 !important;
+    background: #441d28 !important;
     color: #fda4af !important;
+    border-color: #7a2e42 !important;
+    font-weight: 600;
+}
+
+html.se-dark-mode font[color] {
+    color: #e2e6ee !important;
 }
 
 /* Forms, inputs, selects, textareas */

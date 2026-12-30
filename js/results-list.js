@@ -208,6 +208,7 @@
     const {
         getSatoriBaseUrl,
         getContestID,
+        tagStatusCells,
         insertProblemLinks,
         parseHtmlDocument,
         isSafeSatoriHref,
@@ -598,6 +599,7 @@
         buttonBar.appendChild(compareBtn);
     }
 
+    tagStatusCells(document);
     addSubmitAnotherButton();
     setupSubmissionDiff();
     insertProblemLinks(true).catch(console.error);

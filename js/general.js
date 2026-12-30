@@ -12,8 +12,12 @@
         DEFAULT_SETTINGS: SETTINGS_DEFAULTS,
     } = globalThis.SatoriConfig;
 
-    const { getSettings, resolveIsDarkMode, applyCodeFontSize } =
-        globalThis.SatoriCommon;
+    const {
+        getSettings,
+        applyThemeClasses,
+        tagStatusCells,
+        applyCodeFontSize,
+    } = globalThis.SatoriCommon;
 
     const BANNER_URL = browser.runtime.getURL('images/satori_banner.png');
     const TCS_LOGO_URL = browser.runtime.getURL('images/tcslogo.svg');
@@ -45,14 +49,8 @@
     let shortcutsDialogEl = null;
 
     function applyThemeMode(mode) {
-        currentThemeMode =
-            mode === 'dark' || mode === 'light' || mode === 'system'
-                ? mode
-                : 'system';
-        document.documentElement.classList.toggle(
-            'se-dark-mode',
-            resolveIsDarkMode(currentThemeMode),
-        );
+        const applied = applyThemeClasses(mode);
+        currentThemeMode = applied.mode;
     }
 
     /** Change the website logo to our custom version. */
@@ -346,6 +344,7 @@
 
     async function init() {
         setTabIndex();
+        tagStatusCells(document);
 
         const settings = await getSettings({
             [CHOSEN_LOGO_PRIMARY_KEY]:

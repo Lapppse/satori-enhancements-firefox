@@ -74,7 +74,8 @@
             "run_at": "document_end",
             "css": [
                 "css/general.css",
-                "css/dark-mode.css"
+                "css/dark-mode.css",
+                "css/themes.css"
             ]
         },
         {

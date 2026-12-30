@@ -848,5 +848,38 @@ describe('submit.js helpers', () => {
             solved.map((o) => o.value),
             ['101'],
         );
+
+        // View switcher labels and hidden CSS rules
+        assert.deepEqual(SatoriSubmit.getProblemChooserToggleMeta('custom'), {
+            mode: 'custom',
+            isCustom: true,
+            buttonLabel: 'Native view',
+            title: 'Switch to browser-native problem view',
+        });
+        assert.deepEqual(SatoriSubmit.getProblemChooserToggleMeta('native'), {
+            mode: 'native',
+            isCustom: false,
+            buttonLabel: 'Custom view',
+            title: 'Switch to searchable custom problem view',
+        });
+
+        const fs = require('node:fs');
+        const submitCss = fs.readFileSync(
+            path.join(ROOT, 'css/submit.css'),
+            'utf8',
+        );
+        assert.match(
+            submitCss,
+            /\.se-problem-trigger\[hidden\][\s\S]*display:\s*none\s*!important/,
+        );
+        assert.match(
+            submitCss,
+            /\.se-native-select-hidden[\s\S]*display:\s*none\s*!important/,
+        );
+        for (const htmlFile of ['popup.html', 'options.html']) {
+            const html = fs.readFileSync(path.join(ROOT, htmlFile), 'utf8');
+            assert.ok(html.includes('Custom view (searchable)'), htmlFile);
+            assert.ok(html.includes('Native view (browser default)'), htmlFile);
+        }
     });
 });

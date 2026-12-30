@@ -59,6 +59,24 @@
     }
 
     /**
+     * Return button label and tooltip metadata for the Submit problem chooser view switcher.
+     * @param {unknown} mode
+     * @returns {{ mode: 'custom'|'native', isCustom: boolean, buttonLabel: string, title: string }}
+     */
+    function getProblemChooserToggleMeta(mode) {
+        const normalized = normalizeProblemChooserMode(mode);
+        const isCustom = normalized === 'custom';
+        return {
+            mode: normalized,
+            isCustom,
+            buttonLabel: isCustom ? 'Native view' : 'Custom view',
+            title: isCustom
+                ? 'Switch to browser-native problem view'
+                : 'Switch to searchable custom problem view',
+        };
+    }
+
+    /**
      * Extract problem code from a Satori `<option>` label (e.g. "A - Title", "Z1: Foo", "A").
      * @param {string} label
      * @returns {string}
@@ -438,6 +456,7 @@
             computeEnterAutoIndent,
             computeClosingBraceDedent,
             normalizeProblemChooserMode,
+            getProblemChooserToggleMeta,
             extractProblemCodeFromOption,
             filterProblemOptions,
         };
@@ -773,17 +792,19 @@
     }
 
     function applyProblemChooserMode(mode) {
-        problemChooserMode = normalizeProblemChooserMode(mode);
-        const isCustom = problemChooserMode === 'custom';
+        const meta = getProblemChooserToggleMeta(mode);
+        problemChooserMode = meta.mode;
+        const isCustom = meta.isCustom;
+        problemSelect.hidden = isCustom;
         problemSelect.classList.toggle('se-native-select-hidden', isCustom);
         problemTrigger.hidden = !isCustom;
+        problemTrigger.classList.toggle('hidden', !isCustom);
         if (!isCustom) {
             closeProblemPopover(false);
         }
-        chooserModeBtn.textContent = isCustom ? 'Native' : 'Custom';
-        chooserModeBtn.title = isCustom
-            ? 'Switch to browser-native problem select'
-            : 'Switch to searchable custom problem chooser';
+        chooserModeBtn.textContent = meta.buttonLabel;
+        chooserModeBtn.title = meta.title;
+        chooserModeBtn.setAttribute('aria-label', meta.title);
         syncProblemTrigger();
     }
 

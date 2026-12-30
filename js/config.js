@@ -52,12 +52,22 @@
         [FEATURE_KEYBOARD_SHORTCUTS_KEY]: true,
     });
 
+    const THEME_MODES = Object.freeze([
+        'system',
+        'light',
+        'dark',
+        'gruvbox-light',
+        'gruvbox-dark',
+    ]);
+
     const HIGHLIGHT_JS_STYLES = Object.freeze([
         'agate',
         'atom-one-dark',
         'atom-one-light',
         'color-brewer',
         'darcula',
+        'gruvbox-dark',
+        'gruvbox-light',
         'idea',
         'mono-blue',
         'monokai-sublime',
@@ -99,6 +109,7 @@
         FEATURE_PROBLEM_SIDEBAR_KEY,
         FEATURE_KEYBOARD_SHORTCUTS_KEY,
         DEFAULT_SETTINGS,
+        THEME_MODES,
         HIGHLIGHT_JS_STYLES,
     });
 

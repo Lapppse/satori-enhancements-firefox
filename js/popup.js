@@ -12,19 +12,20 @@
         SATORI_ORIGIN_PATTERN,
         SATORI_URL_HTTPS,
         THEME_MODE_KEY,
+        THEME_MODES,
         DEFAULT_SETTINGS,
     } = config;
     const {
         getSettings,
         isSafeSatoriHref,
         classifyStatus,
-        resolveIsDarkMode,
+        applyThemeClasses,
     } = common;
 
     const storage = browser.storage.sync || browser.storage.local;
     const localStorage = browser.storage.local;
     const HOST_PERMISSION = { origins: [SATORI_ORIGIN_PATTERN] };
-    const VALID_THEMES = new Set(['system', 'light', 'dark']);
+    const VALID_THEMES = new Set(THEME_MODES);
 
     const darkMediaQuery =
         typeof window.matchMedia === 'function'
@@ -75,15 +76,9 @@
     }
 
     function applyThemeMode(mode) {
-        const normalized = VALID_THEMES.has(mode)
-            ? mode
-            : DEFAULT_SETTINGS[THEME_MODE_KEY];
+        const applied = applyThemeClasses(mode);
+        const normalized = applied.mode;
         currentThemeMode = normalized;
-
-        document.documentElement.classList.toggle(
-            'se-dark-mode',
-            resolveIsDarkMode(normalized),
-        );
 
         const buttons = document.querySelectorAll('#theme-toggle .segment-btn');
         for (const btn of buttons) {

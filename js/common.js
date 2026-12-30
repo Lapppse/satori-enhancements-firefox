@@ -126,16 +126,33 @@
         return 'err';
     }
 
+    const VALID_THEME_MODES = new Set(
+        config?.THEME_MODES || [
+            'system',
+            'light',
+            'dark',
+            'gruvbox-light',
+            'gruvbox-dark',
+        ],
+    );
+
+    const STATUS_BADGE_CLASSES = [
+        'se-status-ok',
+        'se-status-err',
+        'se-status-que',
+        'se-status-int',
+    ];
+
     /**
      * Resolve whether dark mode is currently active for a given themeMode.
-     * @param {'system'|'light'|'dark'|string|undefined} themeMode
+     * @param {'system'|'light'|'dark'|'gruvbox-light'|'gruvbox-dark'|string|undefined} themeMode
      * @returns {boolean}
      */
     function resolveIsDarkMode(themeMode) {
-        if (themeMode === 'dark') {
+        if (themeMode === 'dark' || themeMode === 'gruvbox-dark') {
             return true;
         }
-        if (themeMode === 'light') {
+        if (themeMode === 'light' || themeMode === 'gruvbox-light') {
             return false;
         }
         return (
@@ -143,6 +160,121 @@
             typeof window.matchMedia === 'function' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches
         );
+    }
+
+    /**
+     * Normalize a theme mode and apply corresponding CSS theme classes to rootEl.
+     * @param {string|undefined} themeMode
+     * @param {Element|null} [rootEl]
+     * @returns {{ mode: string, isDark: boolean }}
+     */
+    function applyThemeClasses(
+        themeMode,
+        rootEl = typeof document !== 'undefined'
+            ? document.documentElement
+            : null,
+    ) {
+        const mode = VALID_THEME_MODES.has(themeMode) ? themeMode : 'system';
+        const isDark = resolveIsDarkMode(mode);
+        if (rootEl && rootEl.classList && typeof rootEl.classList.toggle === 'function') {
+            rootEl.classList.toggle('se-dark-mode', isDark);
+            rootEl.classList.toggle(
+                'se-theme-gruvbox-dark',
+                mode === 'gruvbox-dark',
+            );
+            rootEl.classList.toggle(
+                'se-theme-gruvbox-light',
+                mode === 'gruvbox-light',
+            );
+        }
+        return { mode, isDark };
+    }
+
+    /**
+     * Tag Satori status cells (`td.status` and columns headed "Status") and
+     * their direct badge children with semantic `se-status-*` classes so dark
+     * and Gruvbox themes render legible contrast over Satori's inline colors.
+     * @param {Document|Element|null} [rootNode=document]
+     * @returns {number} number of tagged status cells
+     */
+    function tagStatusCells(
+        rootNode = typeof document !== 'undefined' ? document : null,
+    ) {
+        if (!rootNode || typeof rootNode.querySelectorAll !== 'function') {
+            return 0;
+        }
+        const cells = new Set();
+
+        for (const td of rootNode.querySelectorAll('table.results td.status')) {
+            cells.add(td);
+        }
+
+        const tables = [];
+        if (
+            rootNode.tagName &&
+            String(rootNode.tagName).toLowerCase() === 'table'
+        ) {
+            tables.push(rootNode);
+        }
+        for (const table of rootNode.querySelectorAll('table.results')) {
+            tables.push(table);
+        }
+
+        for (const table of tables) {
+            if (!table || typeof table.querySelectorAll !== 'function') {
+                continue;
+            }
+            const rows = Array.from(table.querySelectorAll('tr'));
+            if (rows.length < 2) {
+                continue;
+            }
+            const headerCells = Array.from(
+                rows[0].querySelectorAll('th, td'),
+            );
+            const statusColIndices = [];
+            headerCells.forEach((cell, idx) => {
+                const text = String(cell.textContent || '')
+                    .trim()
+                    .toLowerCase();
+                if (text === 'status' || text === 'result' || text === 'wynik') {
+                    statusColIndices.push(idx);
+                }
+            });
+            for (let r = 1; r < rows.length; r++) {
+                const rowCells = rows[r].querySelectorAll('td');
+                for (const colIdx of statusColIndices) {
+                    if (rowCells[colIdx]) {
+                        cells.add(rowCells[colIdx]);
+                    }
+                }
+            }
+        }
+
+        let taggedCount = 0;
+        for (const td of cells) {
+            if (!td || !td.classList) {
+                continue;
+            }
+            const kind = classifyStatus(td.textContent);
+            const targets = [td];
+            if (td.children) {
+                for (const child of Array.from(td.children)) {
+                    if (child && child.classList) {
+                        targets.push(child);
+                    }
+                }
+            }
+            for (const target of targets) {
+                target.classList.remove(...STATUS_BADGE_CLASSES);
+                if (kind !== 'none') {
+                    target.classList.add(`se-status-${kind}`);
+                }
+            }
+            if (kind !== 'none') {
+                taggedCount++;
+            }
+        }
+        return taggedCount;
     }
 
     /**
@@ -1030,6 +1162,8 @@
         normalizeSearchText,
         classifyStatus,
         resolveIsDarkMode,
+        applyThemeClasses,
+        tagStatusCells,
         normalizeCodeFontSize,
         applyCodeFontSize,
         adjustCodeFontSize,

@@ -19,12 +19,14 @@
         FEATURE_PROBLEM_SIDEBAR_KEY,
         FEATURE_KEYBOARD_SHORTCUTS_KEY,
         DEFAULT_SETTINGS: SETTINGS_DEFAULTS,
+        THEME_MODES,
         HIGHLIGHT_JS_STYLES,
     } = globalThis.SatoriConfig;
 
     const {
         getSettings,
         resolveIsDarkMode,
+        applyThemeClasses,
         normalizeCodeFontSize,
         applyCodeFontSize,
     } = globalThis.SatoriCommon;
@@ -32,7 +34,7 @@
     const highlighter = globalThis.SatoriHighlighter;
     const storage = browser.storage.sync || browser.storage.local;
     const VALID_STYLES = new Set(HIGHLIGHT_JS_STYLES);
-    const VALID_THEME_MODES = new Set(['system', 'light', 'dark']);
+    const VALID_THEME_MODES = new Set(THEME_MODES);
     const HOST_PERMISSION = { origins: [SATORI_ORIGIN_PATTERN] };
     const COOKIES_PERMISSION = { permissions: ['cookies'] };
 
@@ -187,11 +189,8 @@
         }
 
         function applyTheme() {
-            const darkActive = isDarkModeActive();
-            document.documentElement.classList.toggle(
-                'se-dark-mode',
-                darkActive,
-            );
+            const mode = themeModeSelect ? themeModeSelect.value : 'system';
+            applyThemeClasses(mode);
             refreshHighlighterPreview();
         }
 

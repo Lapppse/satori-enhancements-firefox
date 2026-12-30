@@ -14,6 +14,7 @@
         getContestAndProblemID,
         parseHtmlDocument,
         sanitizeElementTree,
+        tagStatusCells,
         setRawCode,
         getRawCode,
         addCopyButtonsToCodeBlocks,
@@ -87,6 +88,7 @@
 
         sanitizeElementTree(remoteTable);
         const table = document.importNode(remoteTable, true);
+        tagStatusCells(table);
 
         // Remove the Problem column (redundant on the problem statement page)
         for (const cell of table.querySelectorAll(

@@ -1,0 +1,580 @@
+/* Gruvbox Dark & Gruvbox Light page themes for Satori Online Judge */
+
+/* ==========================================================================
+   Gruvbox Dark (applied alongside html.se-dark-mode)
+   ========================================================================== */
+
+html.se-theme-gruvbox-dark {
+    color-scheme: dark;
+    background-color: #282828 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark body {
+    background-color: #282828 !important;
+    background-image: none !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark #container,
+html.se-theme-gruvbox-dark #container > .colmask,
+html.se-theme-gruvbox-dark #container > .colmask > .colmid,
+html.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft,
+html.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft > .col1,
+html.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft > .col2,
+html.se-theme-gruvbox-dark #content,
+html.se-theme-gruvbox-dark #footer {
+    background-color: #282828 !important;
+    background-image: none !important;
+    color: #ebdbb2 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark #header {
+    background-color: #1d2021 !important;
+    border-bottom: 1px solid #504945 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark #navigationPanel {
+    background-color: #32302f !important;
+    border-color: #504945 !important;
+    color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-dark #navigationPanel a,
+html.se-theme-gruvbox-dark #navigationPanel a:visited {
+    color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-dark #navigationPanel a:hover,
+html.se-theme-gruvbox-dark #navigationPanel li.active > a,
+html.se-theme-gruvbox-dark #navigationPanel li.selected > a {
+    background-color: #3c3836 !important;
+    color: #fbf1c7 !important;
+}
+
+html.se-theme-gruvbox-dark h1,
+html.se-theme-gruvbox-dark h2,
+html.se-theme-gruvbox-dark h3,
+html.se-theme-gruvbox-dark h4,
+html.se-theme-gruvbox-dark h5,
+html.se-theme-gruvbox-dark h6 {
+    color: #fbf1c7 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark a,
+html.se-theme-gruvbox-dark a.stdlink,
+html.se-theme-gruvbox-dark #header a,
+html.se-theme-gruvbox-dark body .mainsphinx a {
+    color: #83a598 !important;
+}
+
+html.se-theme-gruvbox-dark a:visited,
+html.se-theme-gruvbox-dark a.stdlink:visited,
+html.se-theme-gruvbox-dark #header a:visited,
+html.se-theme-gruvbox-dark body .mainsphinx a:visited {
+    color: #d3869b !important;
+}
+
+html.se-theme-gruvbox-dark a:hover,
+html.se-theme-gruvbox-dark a.stdlink:hover,
+html.se-theme-gruvbox-dark #header a:hover,
+html.se-theme-gruvbox-dark body .mainsphinx a:hover {
+    color: #fabd2f !important;
+}
+
+html.se-theme-gruvbox-dark .mainsphinx,
+html.se-theme-gruvbox-dark .mainsphinx table.docutils td {
+    color: #ebdbb2 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark .mainsphinx blockquote,
+html.se-theme-gruvbox-dark .mainsphinx .admonition,
+html.se-theme-gruvbox-dark .mainsphinx .note,
+html.se-theme-gruvbox-dark .mainsphinx .warning,
+html.se-theme-gruvbox-dark .mainsphinx table.docutils th {
+    background-color: #3c3836 !important;
+    border-color: #665c54 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark .mainsphinx table.docutils td {
+    background-color: #32302f !important;
+}
+
+html.se-theme-gruvbox-dark .se-code-block-wrapper {
+    border-color: #504945 !important;
+    background-color: #1d2021 !important;
+}
+
+html.se-theme-gruvbox-dark .se-code-block-header {
+    background-color: #3c3836 !important;
+    border-bottom-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark .se-code-block-title {
+    color: #fabd2f !important;
+}
+
+html.se-theme-gruvbox-dark .se-font-size-btn,
+html.se-theme-gruvbox-dark .se-copy-code-btn {
+    background-color: #504945 !important;
+    color: #ebdbb2 !important;
+    border-color: #665c54 !important;
+}
+
+html.se-theme-gruvbox-dark .se-font-size-btn:hover,
+html.se-theme-gruvbox-dark .se-copy-code-btn:hover {
+    background-color: #665c54 !important;
+    color: #fbf1c7 !important;
+}
+
+html.se-theme-gruvbox-dark .se-copy-code-btn.se-copied {
+    background-color: #3d4820 !important;
+    color: #b8bb26 !important;
+    border-color: #79740e !important;
+}
+
+html.se-theme-gruvbox-dark code,
+html.se-theme-gruvbox-dark tt,
+html.se-theme-gruvbox-dark .mainsphinx tt.literal {
+    background-color: #3c3836 !important;
+    color: #fabd2f !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark pre:not(.hljs),
+html.se-theme-gruvbox-dark pre.literal-block:not(.hljs),
+html.se-theme-gruvbox-dark .mainsphinx pre:not(.hljs) {
+    background-color: #1d2021 !important;
+    color: #ebdbb2 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark table.results {
+    background-color: #32302f !important;
+    border-color: #504945 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark table.results th {
+    background-color: #3c3836 !important;
+    color: #fbf1c7 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark table.results td {
+    border-color: #504945 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark table.results tr:nth-child(odd),
+html.se-theme-gruvbox-dark table.results tr.satoriEnhancementsEven {
+    background-color: #282828 !important;
+}
+
+html.se-theme-gruvbox-dark table.results tr:nth-child(even),
+html.se-theme-gruvbox-dark table.results tr.satoriEnhancementsOdd {
+    background-color: #32302f !important;
+}
+
+html.se-theme-gruvbox-dark table.results tbody tr:hover {
+    background-color: #3c3836 !important;
+}
+
+/* Gruvbox Dark status cells & badges */
+html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-ok,
+html.se-theme-gruvbox-dark table.results td.se-status-ok,
+html.se-theme-gruvbox-dark table.results td.se-status-ok > *,
+html.se-theme-gruvbox-dark table.results .se-status-ok {
+    background-color: #343d1b !important;
+    background: #343d1b !important;
+    color: #b8bb26 !important;
+    border-color: #79740e !important;
+}
+
+html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-que,
+html.se-theme-gruvbox-dark table.results td.se-status-que,
+html.se-theme-gruvbox-dark table.results td.se-status-que > *,
+html.se-theme-gruvbox-dark table.results .se-status-que {
+    background-color: #4a3813 !important;
+    background: #4a3813 !important;
+    color: #fabd2f !important;
+    border-color: #b57614 !important;
+}
+
+html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-int,
+html.se-theme-gruvbox-dark table.results td.se-status-int,
+html.se-theme-gruvbox-dark table.results td.se-status-int > *,
+html.se-theme-gruvbox-dark table.results .se-status-int {
+    background-color: #1f3b3b !important;
+    background: #1f3b3b !important;
+    color: #83a598 !important;
+    border-color: #458588 !important;
+}
+
+html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-err,
+html.se-theme-gruvbox-dark table.results td.se-status-err,
+html.se-theme-gruvbox-dark table.results td.se-status-err > *,
+html.se-theme-gruvbox-dark table.results .se-status-err {
+    background-color: #4c1f1c !important;
+    background: #4c1f1c !important;
+    color: #fb4934 !important;
+    border-color: #9d0006 !important;
+}
+
+html.se-theme-gruvbox-dark input,
+html.se-theme-gruvbox-dark textarea,
+html.se-theme-gruvbox-dark select {
+    background-color: #1d2021 !important;
+    color: #ebdbb2 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark input:focus,
+html.se-theme-gruvbox-dark textarea:focus,
+html.se-theme-gruvbox-dark select:focus {
+    outline: 1px solid #fabd2f;
+    border-color: #fabd2f !important;
+}
+
+html.se-theme-gruvbox-dark .button,
+html.se-theme-gruvbox-dark a.button,
+html.se-theme-gruvbox-dark input[type='submit'],
+html.se-theme-gruvbox-dark input[type='button'],
+html.se-theme-gruvbox-dark
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-filter-btn) {
+    background: #3c3836 !important;
+    color: #ebdbb2 !important;
+    border-color: #665c54 !important;
+}
+
+html.se-theme-gruvbox-dark .button:hover,
+html.se-theme-gruvbox-dark a.button:hover,
+html.se-theme-gruvbox-dark input[type='submit']:hover,
+html.se-theme-gruvbox-dark
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-filter-btn):hover {
+    background: #504945 !important;
+    color: #fbf1c7 !important;
+}
+
+html.se-theme-gruvbox-dark #se-problems-filter-bar,
+html.se-theme-gruvbox-dark .se-results-filter-bar,
+html.se-theme-gruvbox-dark #results-sidebar,
+html.se-theme-gruvbox-dark #contest-select-dialog,
+html.se-theme-gruvbox-dark #se-shortcuts-dialog,
+html.se-theme-gruvbox-dark #se-diff-dialog.se-diff-dialog {
+    background-color: #32302f !important;
+    border-color: #504945 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark .se-filter-btn {
+    background-color: #3c3836;
+    border-color: #665c54;
+    color: #ebdbb2;
+}
+
+html.se-theme-gruvbox-dark .se-filter-btn.se-filter-active {
+    background-color: #d79921;
+    border-color: #fabd2f;
+    color: #1d2021;
+}
+
+html.se-theme-gruvbox-dark .se-problems-progress {
+    color: #b8bb26;
+}
+
+html.se-theme-gruvbox-dark .se-group-progress-badge {
+    background-color: #343d1b;
+    border-color: #79740e;
+    color: #b8bb26;
+}
+
+html.se-theme-gruvbox-dark div.ranking table.se-ranking-table thead > tr > th {
+    background-color: #3c3836 !important;
+    color: #fbf1c7 !important;
+}
+
+html.se-theme-gruvbox-dark div.ranking table.se-ranking-table tbody tr.se-odd > td {
+    background-color: #282828 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark div.ranking table.se-ranking-table tbody tr.se-even > td {
+    background-color: #32302f !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-dark div.ranking table.se-ranking-table tbody tr.se-my-row > td {
+    background-color: #1f3b3b !important;
+    color: #fbf1c7 !important;
+}
+
+/* ==========================================================================
+   Gruvbox Light
+   ========================================================================== */
+
+html.se-theme-gruvbox-light {
+    color-scheme: light;
+    background-color: #fbf1c7 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light body {
+    background-color: #fbf1c7 !important;
+    background-image: none !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light #container,
+html.se-theme-gruvbox-light #container > .colmask,
+html.se-theme-gruvbox-light #container > .colmask > .colmid,
+html.se-theme-gruvbox-light #container > .colmask > .colmid > .colleft,
+html.se-theme-gruvbox-light #container > .colmask > .colmid > .colleft > .col1,
+html.se-theme-gruvbox-light #container > .colmask > .colmid > .colleft > .col2,
+html.se-theme-gruvbox-light #content,
+html.se-theme-gruvbox-light #footer {
+    background-color: #fbf1c7 !important;
+    background-image: none !important;
+    color: #3c3836 !important;
+    border-color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-light #header {
+    background-color: #ebdbb2 !important;
+    background-image: none !important;
+    border-bottom: 1px solid #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light #navigationPanel {
+    background-color: #f2e5bc !important;
+    background-image: none !important;
+    border-color: #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light #navigationPanel a,
+html.se-theme-gruvbox-light #navigationPanel a:visited {
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light #navigationPanel a:hover,
+html.se-theme-gruvbox-light #navigationPanel li.active > a,
+html.se-theme-gruvbox-light #navigationPanel li.selected > a {
+    background-color: #ebdbb2 !important;
+    color: #282828 !important;
+}
+
+html.se-theme-gruvbox-light h1,
+html.se-theme-gruvbox-light h2,
+html.se-theme-gruvbox-light h3,
+html.se-theme-gruvbox-light h4,
+html.se-theme-gruvbox-light h5,
+html.se-theme-gruvbox-light h6 {
+    color: #282828 !important;
+    border-color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-light a,
+html.se-theme-gruvbox-light a.stdlink,
+html.se-theme-gruvbox-light #header a,
+html.se-theme-gruvbox-light body .mainsphinx a {
+    color: #076678 !important;
+}
+
+html.se-theme-gruvbox-light a:visited,
+html.se-theme-gruvbox-light a.stdlink:visited,
+html.se-theme-gruvbox-light #header a:visited,
+html.se-theme-gruvbox-light body .mainsphinx a:visited {
+    color: #8f3f71 !important;
+}
+
+html.se-theme-gruvbox-light a:hover,
+html.se-theme-gruvbox-light a.stdlink:hover,
+html.se-theme-gruvbox-light #header a:hover,
+html.se-theme-gruvbox-light body .mainsphinx a:hover {
+    color: #b57614 !important;
+}
+
+html.se-theme-gruvbox-light .se-code-block-wrapper {
+    border-color: #d5c4a1;
+    background-color: #f9f5d7;
+}
+
+html.se-theme-gruvbox-light .se-code-block-header {
+    background-color: #ebdbb2;
+    border-bottom-color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light .se-code-block-title {
+    color: #3c3836;
+}
+
+html.se-theme-gruvbox-light .se-font-size-btn,
+html.se-theme-gruvbox-light .se-copy-code-btn {
+    background-color: #fbf1c7;
+    color: #3c3836;
+    border-color: #bdae93;
+}
+
+html.se-theme-gruvbox-light .se-font-size-btn:hover,
+html.se-theme-gruvbox-light .se-copy-code-btn:hover {
+    background-color: #d5c4a1;
+    color: #282828;
+}
+
+html.se-theme-gruvbox-light code,
+html.se-theme-gruvbox-light tt,
+html.se-theme-gruvbox-light .mainsphinx tt.literal {
+    background-color: #ebdbb2 !important;
+    color: #3c3836 !important;
+    border-color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-light pre:not(.hljs),
+html.se-theme-gruvbox-light pre.literal-block:not(.hljs),
+html.se-theme-gruvbox-light .mainsphinx pre:not(.hljs) {
+    background-color: #f9f5d7 !important;
+    color: #3c3836 !important;
+    border-color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-light table.results {
+    background-color: #f9f5d7 !important;
+    border-color: #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light table.results th {
+    background-color: #ebdbb2 !important;
+    background-image: none !important;
+    color: #282828 !important;
+    border-color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-light table.results td {
+    border-color: #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light table.results tr:nth-child(odd),
+html.se-theme-gruvbox-light table.results tr.satoriEnhancementsEven {
+    background-color: #fbf1c7 !important;
+}
+
+html.se-theme-gruvbox-light table.results tr:nth-child(even),
+html.se-theme-gruvbox-light table.results tr.satoriEnhancementsOdd {
+    background-color: #f2e5bc !important;
+}
+
+html.se-theme-gruvbox-light table.results tbody tr:hover {
+    background-color: #ebdbb2 !important;
+}
+
+/* Gruvbox Light status cells & badges */
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-ok,
+html.se-theme-gruvbox-light table.results td.se-status-ok,
+html.se-theme-gruvbox-light table.results td.se-status-ok > *,
+html.se-theme-gruvbox-light table.results .se-status-ok {
+    background-color: #e4eac0 !important;
+    background: #e4eac0 !important;
+    color: #4f5209 !important;
+    border-color: #98971a !important;
+}
+
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-que,
+html.se-theme-gruvbox-light table.results td.se-status-que,
+html.se-theme-gruvbox-light table.results td.se-status-que > *,
+html.se-theme-gruvbox-light table.results .se-status-que {
+    background-color: #f7e3b5 !important;
+    background: #f7e3b5 !important;
+    color: #7a4b06 !important;
+    border-color: #d79921 !important;
+}
+
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-int,
+html.se-theme-gruvbox-light table.results td.se-status-int,
+html.se-theme-gruvbox-light table.results td.se-status-int > *,
+html.se-theme-gruvbox-light table.results .se-status-int {
+    background-color: #d6e9e3 !important;
+    background: #d6e9e3 !important;
+    color: #076678 !important;
+    border-color: #458588 !important;
+}
+
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-err,
+html.se-theme-gruvbox-light table.results td.se-status-err,
+html.se-theme-gruvbox-light table.results td.se-status-err > *,
+html.se-theme-gruvbox-light table.results .se-status-err {
+    background-color: #f5d2cf !important;
+    background: #f5d2cf !important;
+    color: #9d0006 !important;
+    border-color: #cc241d !important;
+}
+
+html.se-theme-gruvbox-light input,
+html.se-theme-gruvbox-light textarea,
+html.se-theme-gruvbox-light select {
+    background-color: #f9f5d7 !important;
+    color: #3c3836 !important;
+    border-color: #bdae93 !important;
+}
+
+html.se-theme-gruvbox-light .button,
+html.se-theme-gruvbox-light a.button,
+html.se-theme-gruvbox-light input[type='submit'],
+html.se-theme-gruvbox-light input[type='button'] {
+    background: #ebdbb2 !important;
+    background-image: none !important;
+    color: #3c3836 !important;
+    border: 1px solid #bdae93 !important;
+}
+
+html.se-theme-gruvbox-light .button:hover,
+html.se-theme-gruvbox-light a.button:hover,
+html.se-theme-gruvbox-light input[type='submit']:hover {
+    background: #d5c4a1 !important;
+    color: #282828 !important;
+}
+
+html.se-theme-gruvbox-light #se-problems-filter-bar,
+html.se-theme-gruvbox-light .se-results-filter-bar,
+html.se-theme-gruvbox-light #results-sidebar,
+html.se-theme-gruvbox-light #contest-select-dialog,
+html.se-theme-gruvbox-light #se-shortcuts-dialog,
+html.se-theme-gruvbox-light #se-diff-dialog.se-diff-dialog {
+    background-color: #f2e5bc !important;
+    border-color: #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light .se-filter-btn {
+    background-color: #fbf1c7;
+    border-color: #bdae93;
+    color: #3c3836;
+}
+
+html.se-theme-gruvbox-light .se-filter-btn.se-filter-active {
+    background-color: #b57614;
+    border-color: #9d6310;
+    color: #fbf1c7;
+}
+
+html.se-theme-gruvbox-light .se-problems-progress {
+    color: #79740e;
+}
+
+html.se-theme-gruvbox-light .se-group-progress-badge {
+    background-color: #e4eac0;
+    border-color: #98971a;
+    color: #4f5209;
+}

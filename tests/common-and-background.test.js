@@ -208,7 +208,22 @@ describe('SatoriConfig', () => {
             ],
             true,
         );
-        assert.equal(SatoriConfig.HIGHLIGHT_JS_STYLES.length, 18);
+        assert.equal(SatoriConfig.HIGHLIGHT_JS_STYLES.length, 20);
+        assert.equal(
+            SatoriConfig.HIGHLIGHT_JS_STYLES.includes('gruvbox-dark'),
+            true,
+        );
+        assert.equal(
+            SatoriConfig.HIGHLIGHT_JS_STYLES.includes('gruvbox-light'),
+            true,
+        );
+        assert.deepEqual(SatoriConfig.THEME_MODES, [
+            'system',
+            'light',
+            'dark',
+            'gruvbox-light',
+            'gruvbox-dark',
+        ]);
     });
 });
 
@@ -344,8 +359,79 @@ describe('SatoriCommon', () => {
 
     it('resolves dark mode and Satori base URL accurately', async () => {
         assert.equal(SatoriCommon.resolveIsDarkMode('dark'), true);
+        assert.equal(SatoriCommon.resolveIsDarkMode('gruvbox-dark'), true);
         assert.equal(SatoriCommon.resolveIsDarkMode('light'), false);
+        assert.equal(SatoriCommon.resolveIsDarkMode('gruvbox-light'), false);
         assert.equal(SatoriCommon.resolveIsDarkMode('system'), false);
+
+        // applyThemeClasses sets se-dark-mode and Gruvbox theme classes cleanly
+        const classSet = new Set();
+        const mockThemeRoot = {
+            classList: {
+                toggle(cls, force) {
+                    if (force) {
+                        classSet.add(cls);
+                    } else {
+                        classSet.delete(cls);
+                    }
+                },
+            },
+        };
+        assert.deepEqual(
+            SatoriCommon.applyThemeClasses('gruvbox-dark', mockThemeRoot),
+            { mode: 'gruvbox-dark', isDark: true },
+        );
+        assert.equal(classSet.has('se-dark-mode'), true);
+        assert.equal(classSet.has('se-theme-gruvbox-dark'), true);
+        assert.equal(classSet.has('se-theme-gruvbox-light'), false);
+
+        assert.deepEqual(
+            SatoriCommon.applyThemeClasses('gruvbox-light', mockThemeRoot),
+            { mode: 'gruvbox-light', isDark: false },
+        );
+        assert.equal(classSet.has('se-dark-mode'), false);
+        assert.equal(classSet.has('se-theme-gruvbox-dark'), false);
+        assert.equal(classSet.has('se-theme-gruvbox-light'), true);
+
+        // tagStatusCells tags OK/RTE/TLE/QUE/INT cells and child badges for dark-mode contrast
+        const makeClassList = () => {
+            const set = new Set();
+            return {
+                _set: set,
+                add: (...cls) => cls.forEach((c) => set.add(c)),
+                remove: (...cls) => cls.forEach((c) => set.delete(c)),
+                contains: (c) => set.has(c),
+            };
+        };
+        const childBadge = { classList: makeClassList() };
+        const okCell = {
+            textContent: 'OK',
+            classList: makeClassList(),
+            children: [childBadge],
+        };
+        const rteCell = {
+            textContent: 'RTE',
+            classList: makeClassList(),
+            children: [],
+        };
+        const queCell = {
+            textContent: 'QUE',
+            classList: makeClassList(),
+            children: [],
+        };
+        const mockStatusRoot = {
+            querySelectorAll(sel) {
+                if (sel === 'table.results td.status') {
+                    return [okCell, rteCell, queCell];
+                }
+                return [];
+            },
+        };
+        assert.equal(SatoriCommon.tagStatusCells(mockStatusRoot), 3);
+        assert.equal(okCell.classList.contains('se-status-ok'), true);
+        assert.equal(childBadge.classList.contains('se-status-ok'), true);
+        assert.equal(rteCell.classList.contains('se-status-err'), true);
+        assert.equal(queCell.classList.contains('se-status-que'), true);
 
         const prevWindow = globalThis.window;
         try {

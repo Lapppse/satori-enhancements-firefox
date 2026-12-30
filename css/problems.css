@@ -91,11 +91,91 @@ div#content {
 }
 
 table.results td.satoriEnhancementsProblemHide {
-    text-align: center;
+    padding: 5px 8px;
+    background-color: #f3f5fb !important;
+    border-left: 3px solid #3b5998 !important;
 }
 
-table.results td.satoriEnhancementsProblemHide > a:hover {
-    cursor: pointer;
+.se-hidden-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.se-hidden-banner-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.se-hidden-count-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: #dde5f7;
+    border: 1px solid #b5c6eb;
+    color: #26427a;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.se-hidden-banner-text {
+    font-size: 12px;
+    color: #3f4859;
+}
+
+.se-hidden-toggle-btn {
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+html.se-dark-mode table.results td.satoriEnhancementsProblemHide {
+    background-color: #202532 !important;
+    border-left: 3px solid #5e88df !important;
+}
+
+html.se-dark-mode .se-hidden-count-badge {
+    background-color: #2b3854;
+    border-color: #465d8a;
+    color: #b7d2ff;
+}
+
+html.se-dark-mode .se-hidden-banner-text {
+    color: #c2cada;
+}
+
+html.se-theme-gruvbox-dark table.results td.satoriEnhancementsProblemHide {
+    background-color: #32302f !important;
+    border-left: 3px solid #d79921 !important;
+}
+
+html.se-theme-gruvbox-dark .se-hidden-count-badge {
+    background-color: #4a3813;
+    border-color: #b57614;
+    color: #fabd2f;
+}
+
+html.se-theme-gruvbox-dark .se-hidden-banner-text {
+    color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light table.results td.satoriEnhancementsProblemHide {
+    background-color: #f2e5bc !important;
+    border-left: 3px solid #b57614 !important;
+}
+
+html.se-theme-gruvbox-light .se-hidden-count-badge {
+    background-color: #f7e3b5;
+    border-color: #d79921;
+    color: #7a4b06;
+}
+
+html.se-theme-gruvbox-light .se-hidden-banner-text {
+    color: #504945;
 }
 
 table.results .satori-enhancements-collapsed,

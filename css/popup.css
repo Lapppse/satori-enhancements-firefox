@@ -109,7 +109,7 @@ html,
 body {
     margin: 0;
     padding: 0;
-    width: 340px;
+    width: 368px;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
         'Helvetica Neue', Arial, sans-serif;
     font-size: 13px;
@@ -168,13 +168,56 @@ body {
     font-size: 12px;
 }
 
+/* Dark-Reader-inspired top tab bar */
+.popup-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background-color: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+}
+
+.popup-tab {
+    appearance: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 4px;
+    cursor: pointer;
+    transition:
+        color 0.12s ease,
+        border-color 0.12s ease,
+        background-color 0.12s ease;
+}
+
+.popup-tab:hover {
+    color: var(--text);
+    background-color: var(--bg-hover);
+}
+
+.popup-tab.is-active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background-color: var(--bg);
+}
+
 .popup-main {
     padding: 10px 12px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
     max-height: 460px;
     overflow-y: auto;
+}
+
+.tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.tab-panel[hidden] {
+    display: none;
 }
 
 .popup-section {
@@ -199,18 +242,40 @@ body {
     color: var(--text-muted);
 }
 
+.field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+}
+
 .header-link,
-.empty-state a {
+.empty-state a,
+.link-btn {
     color: var(--accent);
     text-decoration: none;
     font-size: 12px;
     font-weight: 500;
 }
 
+.link-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
 .header-link:hover,
-.empty-state a:hover {
+.empty-state a:hover,
+.link-btn:hover {
     color: var(--accent-hover);
     text-decoration: underline;
+}
+
+.active-theme-note {
+    margin: 0;
+    font-size: 11px;
+    color: var(--text-muted);
 }
 
 .btn-primary,
@@ -222,7 +287,9 @@ body {
     border-radius: 4px;
     cursor: pointer;
     border: 1px solid var(--border);
-    transition: background-color 0.12s ease, border-color 0.12s ease;
+    transition:
+        background-color 0.12s ease,
+        border-color 0.12s ease;
 }
 
 .btn-primary {
@@ -259,16 +326,8 @@ html.se-dark-mode .btn-primary {
     border-radius: 6px;
 }
 
-.segmented-control.theme-grid {
-    grid-template-columns: repeat(6, 1fr);
-}
-
-.segmented-control.theme-grid .segment-btn {
-    grid-column: span 2;
-}
-
-.segmented-control.theme-grid .segment-btn.segment-wide {
-    grid-column: span 3;
+.segmented-control.segmented-two {
+    grid-template-columns: repeat(2, 1fr);
 }
 
 .segment-btn {
@@ -299,17 +358,149 @@ html.se-dark-mode .btn-primary {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 5px 8px;
-    border-radius: 4px;
+    padding: 6px 9px;
+    border-radius: 5px;
     background-color: var(--bg-subtle);
     border: 1px solid var(--border);
     font-size: 12px;
     cursor: pointer;
 }
 
+.popup-toggle-row:hover {
+    background-color: var(--bg-hover);
+}
+
 .popup-toggle-row input[type='checkbox'] {
     margin: 0;
     cursor: pointer;
+    flex-shrink: 0;
+}
+
+.popup-field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.popup-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.popup-select,
+.popup-input {
+    width: 100%;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+.popup-select:focus,
+.popup-input:focus {
+    outline: 1px solid var(--accent);
+    border-color: var(--accent);
+}
+
+.popup-hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.popup-preview-box pre {
+    margin: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family:
+        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        'Liberation Mono', monospace;
+    font-size: var(--se-code-font-size, 13px);
+    line-height: 1.4;
+    overflow-x: auto;
+    background-color: var(--bg-subtle);
+    color: var(--text);
+}
+
+.popup-range-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.popup-range-row input[type='range'] {
+    flex: 1;
+}
+
+.range-readout {
+    font-size: 12px;
+    color: var(--accent);
+}
+
+.range-bound {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.logo-chooser-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.logo-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 5px;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    text-align: center;
+}
+
+.logo-tile:hover {
+    background-color: var(--bg-hover);
+}
+
+.logo-tile img {
+    max-width: 100%;
+    max-height: 36px;
+    object-fit: contain;
+}
+
+html.se-dark-mode .logo-tile img.logo-thumb-mono {
+    filter: invert(0.92) brightness(1.08);
+}
+
+html.se-theme-gruvbox-dark .logo-tile img.logo-thumb-mono {
+    filter: invert(0.88) sepia(0.25) saturate(0.8) brightness(1.05);
+}
+
+.logo-none-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.logo-tile-caption {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.logo-tile input[type='radio'] {
+    margin: 0;
 }
 
 .item-list {
@@ -319,7 +510,7 @@ html.se-dark-mode .btn-primary {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    max-height: 150px;
+    max-height: 140px;
     overflow-y: auto;
 }
 

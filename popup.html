@@ -22,9 +22,9 @@
                 type="button"
                 id="open-options-btn"
                 class="btn-secondary"
-                title="Open extension options"
+                title="Open full extension options page"
             >
-                Options
+                Full Options
             </button>
         </header>
 
@@ -46,111 +46,489 @@
             </button>
         </section>
 
+        <nav class="popup-tabs" role="tablist" aria-label="Extension sections">
+            <button
+                type="button"
+                id="tab-home"
+                class="popup-tab is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-home"
+                data-tab="home"
+            >
+                Home
+            </button>
+            <button
+                type="button"
+                id="tab-appearance"
+                class="popup-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-appearance"
+                data-tab="appearance"
+                tabindex="-1"
+            >
+                Appearance
+            </button>
+            <button
+                type="button"
+                id="tab-editor"
+                class="popup-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-editor"
+                data-tab="editor"
+                tabindex="-1"
+            >
+                Editor
+            </button>
+            <button
+                type="button"
+                id="tab-features"
+                class="popup-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-features"
+                data-tab="features"
+                tabindex="-1"
+            >
+                Features
+            </button>
+        </nav>
+
         <main class="popup-main">
-            <section class="popup-section" aria-labelledby="theme-heading">
-                <div class="section-header">
-                    <h2 id="theme-heading" class="section-title">Theme</h2>
-                </div>
-                <div
-                    id="theme-toggle"
-                    class="segmented-control theme-grid"
-                    role="group"
-                    aria-label="Theme mode"
+            <!-- Tab 1: Home -->
+            <div
+                id="panel-home"
+                class="tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-home"
+            >
+                <section class="popup-section" aria-labelledby="theme-heading">
+                    <div class="section-header">
+                        <h2 id="theme-heading" class="section-title">Theme</h2>
+                        <button
+                            type="button"
+                            id="more-themes-btn"
+                            class="link-btn"
+                        >
+                            More themes…
+                        </button>
+                    </div>
+                    <div
+                        id="theme-toggle"
+                        class="segmented-control"
+                        role="group"
+                        aria-label="Quick theme mode"
+                    >
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-theme="system"
+                            aria-pressed="false"
+                        >
+                            System
+                        </button>
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-theme="light"
+                            aria-pressed="false"
+                        >
+                            Light
+                        </button>
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-theme="dark"
+                            aria-pressed="false"
+                        >
+                            Dark
+                        </button>
+                    </div>
+                    <p
+                        id="active-theme-note"
+                        class="active-theme-note"
+                        hidden
+                    ></p>
+                </section>
+
+                <section class="popup-section" aria-label="Quick settings">
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-notifications-toggle"
+                    >
+                        <span>Submission status notifications</span>
+                        <input
+                            type="checkbox"
+                            id="popup-notifications-toggle"
+                            checked
+                        />
+                    </label>
+                </section>
+
+                <section
+                    class="popup-section"
+                    aria-labelledby="contests-heading"
                 >
-                    <button
-                        type="button"
-                        class="segment-btn"
-                        data-theme="system"
-                        aria-pressed="false"
-                    >
-                        System
-                    </button>
-                    <button
-                        type="button"
-                        class="segment-btn"
-                        data-theme="light"
-                        aria-pressed="false"
-                    >
-                        Light
-                    </button>
-                    <button
-                        type="button"
-                        class="segment-btn"
-                        data-theme="dark"
-                        aria-pressed="false"
-                    >
-                        Dark
-                    </button>
-                    <button
-                        type="button"
-                        class="segment-btn segment-wide"
-                        data-theme="gruvbox-light"
-                        aria-pressed="false"
-                    >
-                        Gruvbox Light
-                    </button>
-                    <button
-                        type="button"
-                        class="segment-btn segment-wide"
-                        data-theme="gruvbox-dark"
-                        aria-pressed="false"
-                    >
-                        Gruvbox Dark
-                    </button>
-                </div>
-            </section>
+                    <div class="section-header">
+                        <h2 id="contests-heading" class="section-title">
+                            Quick Contest Switcher
+                        </h2>
+                        <a
+                            id="open-satori-link"
+                            class="header-link"
+                            href="https://satori.tcs.uj.edu.pl/"
+                        >
+                            Open Satori
+                        </a>
+                    </div>
+                    <ul id="contest-list" class="item-list"></ul>
+                    <p id="contest-empty" class="empty-state" hidden>
+                        No joined contests cached yet.
+                        <a
+                            id="select-contest-link"
+                            href="https://satori.tcs.uj.edu.pl/contest/select"
+                        >
+                            Open Select Contest
+                        </a>
+                    </p>
+                </section>
 
-            <section class="popup-section" aria-label="Quick settings">
-                <label class="popup-toggle-row" for="popup-notifications-toggle">
-                    <span>Submission status notifications</span>
-                    <input
-                        type="checkbox"
-                        id="popup-notifications-toggle"
-                        checked
-                    />
-                </label>
-            </section>
+                <section
+                    class="popup-section"
+                    aria-labelledby="submissions-heading"
+                >
+                    <div class="section-header">
+                        <h2 id="submissions-heading" class="section-title">
+                            Recent Submissions
+                        </h2>
+                    </div>
+                    <ul id="recent-submissions-list" class="item-list"></ul>
+                    <p id="submissions-empty" class="empty-state" hidden>
+                        No recent submissions recorded yet.
+                    </p>
+                </section>
+            </div>
 
-            <section class="popup-section" aria-labelledby="contests-heading">
-                <div class="section-header">
-                    <h2 id="contests-heading" class="section-title">
-                        Quick Contest Switcher
-                    </h2>
-                    <a
-                        id="open-satori-link"
-                        class="header-link"
-                        href="https://satori.tcs.uj.edu.pl/"
-                    >
-                        Open Satori
-                    </a>
-                </div>
-                <ul id="contest-list" class="item-list"></ul>
-                <p id="contest-empty" class="empty-state" hidden>
-                    No joined contests cached yet.
-                    <a
-                        id="select-contest-link"
-                        href="https://satori.tcs.uj.edu.pl/contest/select"
-                    >
-                        Open Select Contest
-                    </a>
-                </p>
-            </section>
+            <!-- Tab 2: Appearance -->
+            <div
+                id="panel-appearance"
+                class="tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-appearance"
+                hidden
+            >
+                <section class="popup-section">
+                    <label class="field-label" for="popup-theme-select">
+                        Page theme
+                    </label>
+                    <select id="popup-theme-select" class="popup-select">
+                        <option value="system">System (follow browser)</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                        <option value="gruvbox-light">Gruvbox Light</option>
+                        <option value="gruvbox-dark">Gruvbox Dark</option>
+                    </select>
+                </section>
 
-            <section class="popup-section" aria-labelledby="submissions-heading">
-                <div class="section-header">
-                    <h2 id="submissions-heading" class="section-title">
-                        Recent Submissions
-                    </h2>
-                </div>
-                <ul id="recent-submissions-list" class="item-list"></ul>
-                <p id="submissions-empty" class="empty-state" hidden>
-                    No recent submissions recorded yet.
-                </p>
-            </section>
+                <section class="popup-section">
+                    <div class="popup-field-grid">
+                        <div class="popup-field">
+                            <label class="field-label" for="popup-hjsstyle">
+                                Light code theme
+                            </label>
+                            <select id="popup-hjsstyle" class="popup-select">
+                                <option value="none">None (disabled)</option>
+                            </select>
+                        </div>
+                        <div class="popup-field">
+                            <label
+                                class="field-label"
+                                for="popup-hjsstyle-dark"
+                            >
+                                Dark code theme
+                            </label>
+                            <select
+                                id="popup-hjsstyle-dark"
+                                class="popup-select"
+                            >
+                                <option value="none">None (disabled)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mainsphinx popup-preview-box">
+                        <pre id="popup-syntax-preview" class="lang-cpp">int fib(int n) {
+    return n &lt;= 1 ? n : fib(n - 1) + fib(n - 2);
+}</pre>
+                    </div>
+                </section>
+
+                <section class="popup-section">
+                    <div class="section-header">
+                        <label class="field-label" for="popup-code-font-size">
+                            Code font size
+                        </label>
+                        <strong
+                            id="popup-code-font-size-value"
+                            class="range-readout"
+                        >
+                            13 px
+                        </strong>
+                    </div>
+                    <div class="popup-range-row">
+                        <span class="range-bound">10</span>
+                        <input
+                            type="range"
+                            id="popup-code-font-size"
+                            min="10"
+                            max="24"
+                            step="1"
+                            value="13"
+                        />
+                        <span class="range-bound">24</span>
+                    </div>
+                </section>
+
+                <section class="popup-section">
+                    <span class="field-label">Primary logo</span>
+                    <div class="logo-chooser-grid">
+                        <label class="logo-tile">
+                            <img
+                                src="images/satori_banner.png"
+                                alt="Satori Premium logo"
+                            />
+                            <span class="logo-tile-caption">Premium</span>
+                            <input
+                                type="radio"
+                                name="popup-primary-logo"
+                                value="satoriPremium"
+                            />
+                        </label>
+                        <label class="logo-tile">
+                            <img
+                                src="images/tcslogo.svg"
+                                alt="TCS logo"
+                                class="logo-thumb-mono"
+                            />
+                            <span class="logo-tile-caption">TCS</span>
+                            <input
+                                type="radio"
+                                name="popup-primary-logo"
+                                value="tcs"
+                            />
+                        </label>
+                        <label class="logo-tile">
+                            <img
+                                src="images/alttcslogo.png"
+                                alt="Alternative TCS logo"
+                                class="logo-thumb-mono"
+                            />
+                            <span class="logo-tile-caption">Alt TCS</span>
+                            <input
+                                type="radio"
+                                name="popup-primary-logo"
+                                value="alternative"
+                            />
+                        </label>
+                    </div>
+                </section>
+
+                <section class="popup-section">
+                    <span class="field-label">Secondary sidebar logo</span>
+                    <div class="logo-chooser-grid">
+                        <label class="logo-tile">
+                            <span class="logo-none-label">None</span>
+                            <span class="logo-tile-caption">Hidden</span>
+                            <input
+                                type="radio"
+                                name="popup-secondary-logo"
+                                value="none"
+                            />
+                        </label>
+                        <label class="logo-tile">
+                            <img
+                                src="images/tcslogo.svg"
+                                alt="TCS logo"
+                                class="logo-thumb-mono"
+                            />
+                            <span class="logo-tile-caption">TCS</span>
+                            <input
+                                type="radio"
+                                name="popup-secondary-logo"
+                                value="tcs"
+                            />
+                        </label>
+                        <label class="logo-tile">
+                            <img
+                                src="images/alttcslogo.png"
+                                alt="Alternative TCS logo"
+                                class="logo-thumb-mono"
+                            />
+                            <span class="logo-tile-caption">Alt TCS</span>
+                            <input
+                                type="radio"
+                                name="popup-secondary-logo"
+                                value="alternative"
+                            />
+                        </label>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Tab 3: Editor -->
+            <div
+                id="panel-editor"
+                class="tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-editor"
+                hidden
+            >
+                <section class="popup-section">
+                    <span class="field-label">Submit editor tab size</span>
+                    <div
+                        id="popup-tab-size-toggle"
+                        class="segmented-control segmented-two"
+                        role="group"
+                        aria-label="Submit editor tab size"
+                    >
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-tab-size="2"
+                            aria-pressed="false"
+                        >
+                            2 spaces
+                        </button>
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-tab-size="4"
+                            aria-pressed="true"
+                        >
+                            4 spaces
+                        </button>
+                    </div>
+                </section>
+
+                <section class="popup-section">
+                    <form id="popup-extensions-form" class="popup-field">
+                        <label
+                            class="field-label"
+                            for="popup-quick-extensions"
+                        >
+                            Submit quick extensions
+                        </label>
+                        <input
+                            type="text"
+                            id="popup-quick-extensions"
+                            class="popup-input"
+                            placeholder="c, cpp, py, asm, sql, java, rs, go"
+                        />
+                        <p class="popup-hint">
+                            Comma-separated extensions for quick filename
+                            buttons on the Submit page.
+                        </p>
+                    </form>
+                </section>
+
+                <section class="popup-section">
+                    <label class="field-label" for="popup-keep-signed-in">
+                        Keep signed in duration
+                    </label>
+                    <select id="popup-keep-signed-in" class="popup-select">
+                        <option value="none">Disable</option>
+                        <option value="1">1 day</option>
+                        <option value="3">3 days</option>
+                        <option value="7">7 days</option>
+                        <option value="30">30 days</option>
+                        <option value="60">60 days</option>
+                        <option value="180">180 days</option>
+                        <option value="365">365 days</option>
+                    </select>
+                    <p class="popup-hint">
+                        Requests optional cookies permission when enabled.
+                        Private Browsing cookies are never modified.
+                    </p>
+                </section>
+            </div>
+
+            <!-- Tab 4: Features -->
+            <div
+                id="panel-features"
+                class="tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-features"
+                hidden
+            >
+                <section class="popup-section" aria-label="Feature toggles">
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-featureRemoveEuLogos"
+                    >
+                        <span>Remove EU logos from pages</span>
+                        <input
+                            type="checkbox"
+                            id="popup-featureRemoveEuLogos"
+                        />
+                    </label>
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-featureLastContestRedirect"
+                    >
+                        <span>Redirect home/news to last contest</span>
+                        <input
+                            type="checkbox"
+                            id="popup-featureLastContestRedirect"
+                        />
+                    </label>
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-featureNotifications"
+                    >
+                        <span>Submission status notifications</span>
+                        <input
+                            type="checkbox"
+                            id="popup-featureNotifications"
+                        />
+                    </label>
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-featureRankingEnhancer"
+                    >
+                        <span>Enhance ranking tables &amp; CSV export</span>
+                        <input
+                            type="checkbox"
+                            id="popup-featureRankingEnhancer"
+                        />
+                    </label>
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-featureProblemSidebar"
+                    >
+                        <span>Recent submissions sidebar on problems</span>
+                        <input
+                            type="checkbox"
+                            id="popup-featureProblemSidebar"
+                        />
+                    </label>
+                    <label
+                        class="popup-toggle-row"
+                        for="popup-featureKeyboardShortcuts"
+                    >
+                        <span>Keyboard shortcuts (Alt+Shift+C, g+…, ?)</span>
+                        <input
+                            type="checkbox"
+                            id="popup-featureKeyboardShortcuts"
+                        />
+                    </label>
+                </section>
+            </div>
         </main>
 
         <script src="js/config.js"></script>
         <script src="js/common.js"></script>
+        <script src="js/highlighter.js"></script>
         <script src="js/popup.js"></script>
     </body>
 </html>

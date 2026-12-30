@@ -414,6 +414,30 @@ describe('problems.js', () => {
         assert.equal(classes.has('satori-enhancements-collapsed'), true);
         SatoriProblems.applyRowHiddenVisibility(mockRow, false, true);
         assert.equal(classes.has('satori-enhancements-collapsed'), false);
+
+        // Dynamic table column count sums colSpan and skips our banner row
+        const mockTbody = {
+            querySelectorAll() {
+                return [
+                    {
+                        children: [
+                            { colSpan: 1 },
+                            { colSpan: 1 },
+                            { colSpan: 1 },
+                            { colSpan: 4 },
+                        ],
+                    },
+                    {
+                        classList: { contains: (c) => c === 'se-hidden-problems-row' },
+                        children: [{ colSpan: 99 }],
+                    },
+                    {
+                        children: Array.from({ length: 7 }, () => ({ colSpan: 1 })),
+                    },
+                ];
+            },
+        };
+        assert.equal(SatoriProblems.computeTableColumnCount(mockTbody), 7);
     });
 });
 

@@ -137,6 +137,38 @@
         }
     }
 
+    /**
+     * Compute the true column count of a table section by summing `colSpan`
+     * across header and data rows (ignoring our own banner row).
+     * @param {Element|null|undefined} tbody
+     * @returns {number}
+     */
+    function computeTableColumnCount(tbody) {
+        if (!tbody || typeof tbody.querySelectorAll !== 'function') {
+            return 1;
+        }
+        let maxCols = 0;
+        const rows = Array.from(tbody.querySelectorAll(':scope > tr'));
+        for (const row of rows) {
+            if (
+                row.classList &&
+                row.classList.contains('se-hidden-problems-row')
+            ) {
+                continue;
+            }
+            const cells = row.children ? Array.from(row.children) : [];
+            let sum = 0;
+            for (const cell of cells) {
+                const span = Number(cell.colSpan);
+                sum += Number.isInteger(span) && span > 0 ? span : 1;
+            }
+            if (sum > maxCols) {
+                maxCols = sum;
+            }
+        }
+        return maxCols > 0 ? maxCols : 1;
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             STATUS_ERR,
@@ -149,6 +181,7 @@
             parseResultsStatusesFromDocument,
             computeSolvedToggleTargets,
             applyRowHiddenVisibility,
+            computeTableColumnCount,
         };
     }
 
@@ -505,37 +538,50 @@
         }
 
         /**
-         * Top table row showing "n problems hidden, unhide" / "n problems can be hidden".
+         * Top table banner row showing hidden count badge + Show hidden / Re-hide button.
          */
         class HiddenProblemsController {
             /**
              * @param {() => void} toggleHiddenCallback
-             * @param {number} colSpan
+             * @param {() => number} getColSpan
              */
-            constructor(toggleHiddenCallback, colSpan) {
+            constructor(toggleHiddenCallback, getColSpan) {
                 this.toggleProblemsHiddenCallback = toggleHiddenCallback;
-                // true if "unhide" link wasn't clicked yet
+                this._getColSpan = getColSpan;
+                this._count = 0;
+                // true if hidden problems are currently collapsed
                 this._problemsHidden = true;
 
-                this.hiddenProblemsNumEl = document.createElement('span');
+                this.badgeEl = document.createElement('span');
+                this.badgeEl.className = 'se-hidden-count-badge';
+
                 this.textSpan = document.createElement('span');
-                this.showLink = document.createElement('a');
-                this.showLink.className = 'stdlink';
-                this.showLink.addEventListener('click', (event) => {
+                this.textSpan.className = 'se-hidden-banner-text';
+
+                const infoWrap = document.createElement('div');
+                infoWrap.className = 'se-hidden-banner-info';
+                infoWrap.append(this.badgeEl, this.textSpan);
+
+                this.toggleBtn = document.createElement('button');
+                this.toggleBtn.type = 'button';
+                this.toggleBtn.className =
+                    'se-filter-btn se-hidden-toggle-btn';
+                this.toggleBtn.addEventListener('click', (event) => {
                     event.preventDefault();
                     this._toggleProblemsHidden();
                 });
 
+                const banner = document.createElement('div');
+                banner.className = 'se-hidden-banner';
+                banner.append(infoWrap, this.toggleBtn);
+
                 this.td = document.createElement('td');
-                this.td.colSpan = colSpan;
+                this.td.colSpan = this._getColSpan();
                 this.td.className = 'satoriEnhancementsProblemHide';
-                this.td.append(
-                    this.hiddenProblemsNumEl,
-                    this.textSpan,
-                    this.showLink,
-                );
+                this.td.appendChild(banner);
 
                 this.tr = document.createElement('tr');
+                this.tr.className = 'se-hidden-problems-row';
                 this.tr.appendChild(this.td);
 
                 this.updateHiddenProblemsNum(0);
@@ -556,23 +602,38 @@
                 return this.tr;
             }
 
+            refreshColSpan() {
+                this.td.colSpan = this._getColSpan();
+            }
+
             /**
              * Update displayed number of hidden problems and toggle row visibility.
              * @param {number} problemsNum
              */
             updateHiddenProblemsNum(problemsNum) {
-                const count = Number.isFinite(problemsNum) ? problemsNum : 0;
-                this.hiddenProblemsNumEl.textContent = String(count);
-                setTrVisibility(this.tr, count !== 0);
+                this._count = Number.isFinite(problemsNum) ? problemsNum : 0;
+                this.refreshColSpan();
+                this._updateTexts();
+                setTrVisibility(this.tr, this._count !== 0);
             }
 
             _updateTexts() {
+                const count = this._count;
+                this.badgeEl.textContent = this._problemsHidden
+                    ? `${count} hidden`
+                    : `${count} shown`;
                 this.textSpan.textContent = this._problemsHidden
-                    ? ' problems hidden, '
-                    : ' problems ';
-                this.showLink.textContent = this._problemsHidden
-                    ? 'unhide'
-                    : 'can be hidden';
+                    ? count === 1
+                        ? 'Hidden problem'
+                        : 'Hidden problems'
+                    : 'Hidden problems temporarily visible';
+                this.toggleBtn.textContent = this._problemsHidden
+                    ? 'Show hidden'
+                    : 'Re-hide';
+                this.toggleBtn.setAttribute(
+                    'aria-expanded',
+                    this._problemsHidden ? 'false' : 'true',
+                );
             }
 
             _toggleProblemsHidden() {
@@ -675,14 +736,10 @@
             })
             .then((response) => {
                 const hiddenList = Array.isArray(response) ? response : [];
-                const colCount =
-                    headerRow && headerRow.children.length > 0
-                        ? headerRow.children.length
-                        : 7;
 
                 hiddenProblemsController = new HiddenProblemsController(
                     toggleProblemsHidden,
-                    colCount,
+                    () => computeTableColumnCount(tbody),
                 );
 
                 // Add "Hide"/"Show" button to each problem row
@@ -738,6 +795,7 @@
                 } else {
                     tbody.prepend(hiddenProblemsController.element);
                 }
+                hiddenProblemsController.refreshColSpan();
 
                 if (groupMeta[groupIndex]) {
                     groupMeta[groupIndex].controller = {

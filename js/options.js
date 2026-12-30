@@ -10,6 +10,7 @@
         HIGHLIGHT_JS_STYLE_DARK_KEY,
         KEEP_SIGNED_IN_DURATION_KEY,
         THEME_MODE_KEY,
+        CODE_FONT_SIZE_KEY,
         SUBMIT_QUICK_EXTENSIONS_KEY,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,
@@ -21,7 +22,12 @@
         HIGHLIGHT_JS_STYLES,
     } = globalThis.SatoriConfig;
 
-    const { getSettings, resolveIsDarkMode } = globalThis.SatoriCommon;
+    const {
+        getSettings,
+        resolveIsDarkMode,
+        normalizeCodeFontSize,
+        applyCodeFontSize,
+    } = globalThis.SatoriCommon;
 
     const highlighter = globalThis.SatoriHighlighter;
     const storage = browser.storage.sync || browser.storage.local;
@@ -61,6 +67,8 @@
         };
         const styleSelect = document.getElementById('hjsstyle');
         const darkStyleSelect = document.getElementById('hjsstyle-dark');
+        const codeFontSizeInput = document.getElementById('codeFontSize');
+        const codeFontSizeValue = document.getElementById('codeFontSizeValue');
         const previewModeLabel = document.getElementById('syntax-preview-mode');
         const sampleBlock = document.getElementById(
             'syntax-highlighter-example',
@@ -230,6 +238,29 @@
                 .catch(console.error);
         }
 
+        function renderCodeFontSize(size) {
+            const normalized = applyCodeFontSize(size);
+            if (codeFontSizeInput) {
+                codeFontSizeInput.value = String(normalized);
+            }
+            if (codeFontSizeValue) {
+                codeFontSizeValue.textContent = `${normalized} px`;
+            }
+            return normalized;
+        }
+
+        function saveCodeFontSize() {
+            if (!codeFontSizeInput) {
+                return;
+            }
+            const normalized = renderCodeFontSize(codeFontSizeInput.value);
+            storage
+                .set({
+                    [CODE_FONT_SIZE_KEY]: normalized,
+                })
+                .catch(console.error);
+        }
+
         function saveSubmitQuickExtensions() {
             if (!submitQuickExtensionsInput) {
                 return;
@@ -311,6 +342,10 @@
                         ? savedDarkStyle
                         : SETTINGS_DEFAULTS[HIGHLIGHT_JS_STYLE_DARK_KEY];
             }
+
+            renderCodeFontSize(
+                normalizeCodeFontSize(items[CODE_FONT_SIZE_KEY]),
+            );
 
             if (submitQuickExtensionsInput) {
                 const savedExts = items[SUBMIT_QUICK_EXTENSIONS_KEY];
@@ -420,6 +455,9 @@
                         applyTheme();
                     }
                 }
+                if (CODE_FONT_SIZE_KEY in changes) {
+                    renderCodeFontSize(changes[CODE_FONT_SIZE_KEY].newValue);
+                }
             });
         }
 
@@ -441,6 +479,13 @@
                 refreshHighlighterPreview();
                 saveStyle(darkStyleSelect, HIGHLIGHT_JS_STYLE_DARK_KEY);
             });
+        }
+
+        if (codeFontSizeInput) {
+            codeFontSizeInput.addEventListener('input', () => {
+                renderCodeFontSize(codeFontSizeInput.value);
+            });
+            codeFontSizeInput.addEventListener('change', saveCodeFontSize);
         }
 
         function flushSubmitQuickExtensionsSave() {

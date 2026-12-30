@@ -6,12 +6,14 @@
         CHOSEN_LOGO_PRIMARY_KEY,
         CHOSEN_LOGO_SECONDARY_KEY,
         THEME_MODE_KEY,
+        CODE_FONT_SIZE_KEY,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_KEYBOARD_SHORTCUTS_KEY,
         DEFAULT_SETTINGS: SETTINGS_DEFAULTS,
     } = globalThis.SatoriConfig;
 
-    const { getSettings, resolveIsDarkMode } = globalThis.SatoriCommon;
+    const { getSettings, resolveIsDarkMode, applyCodeFontSize } =
+        globalThis.SatoriCommon;
 
     const BANNER_URL = browser.runtime.getURL('images/satori_banner.png');
     const TCS_LOGO_URL = browser.runtime.getURL('images/tcslogo.svg');
@@ -351,6 +353,7 @@
             [CHOSEN_LOGO_SECONDARY_KEY]:
                 SETTINGS_DEFAULTS[CHOSEN_LOGO_SECONDARY_KEY],
             [THEME_MODE_KEY]: SETTINGS_DEFAULTS[THEME_MODE_KEY],
+            [CODE_FONT_SIZE_KEY]: SETTINGS_DEFAULTS[CODE_FONT_SIZE_KEY],
             [FEATURE_REMOVE_EU_LOGOS_KEY]:
                 SETTINGS_DEFAULTS[FEATURE_REMOVE_EU_LOGOS_KEY],
             [FEATURE_KEYBOARD_SHORTCUTS_KEY]:
@@ -358,6 +361,7 @@
         });
 
         applyThemeMode(settings[THEME_MODE_KEY]);
+        applyCodeFontSize(settings[CODE_FONT_SIZE_KEY]);
         modifyLogo(settings[CHOSEN_LOGO_PRIMARY_KEY]);
         addTCSLogo(settings[CHOSEN_LOGO_SECONDARY_KEY]);
 
@@ -381,6 +385,9 @@
         browser.storage.onChanged.addListener((changes) => {
             if (THEME_MODE_KEY in changes) {
                 applyThemeMode(changes[THEME_MODE_KEY].newValue);
+            }
+            if (CODE_FONT_SIZE_KEY in changes) {
+                applyCodeFontSize(changes[CODE_FONT_SIZE_KEY].newValue);
             }
             if (FEATURE_KEYBOARD_SHORTCUTS_KEY in changes) {
                 keyboardShortcutsEnabled =

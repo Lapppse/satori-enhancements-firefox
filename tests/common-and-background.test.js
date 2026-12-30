@@ -193,6 +193,10 @@ describe('SatoriConfig', () => {
             'system',
         );
         assert.equal(
+            SatoriConfig.DEFAULT_SETTINGS[SatoriConfig.CODE_FONT_SIZE_KEY],
+            13,
+        );
+        assert.equal(
             SatoriConfig.DEFAULT_SETTINGS[
                 SatoriConfig.HIGHLIGHT_JS_STYLE_DARK_KEY
             ],
@@ -338,7 +342,7 @@ describe('SatoriCommon', () => {
         assert.equal(SatoriCommon.classifyStatus(null), 'none');
     });
 
-    it('resolves dark mode and Satori base URL accurately', () => {
+    it('resolves dark mode and Satori base URL accurately', async () => {
         assert.equal(SatoriCommon.resolveIsDarkMode('dark'), true);
         assert.equal(SatoriCommon.resolveIsDarkMode('light'), false);
         assert.equal(SatoriCommon.resolveIsDarkMode('system'), false);
@@ -373,6 +377,52 @@ describe('SatoriCommon', () => {
             SatoriCommon.getSatoriBaseUrl(null),
             SatoriConfig.SATORI_URL_HTTPS,
         );
+
+        // Code font size normalization, clamping, and incognito-safe persistence
+        assert.equal(SatoriCommon.normalizeCodeFontSize(16), 16);
+        assert.equal(SatoriCommon.normalizeCodeFontSize('18'), 18);
+        assert.equal(SatoriCommon.normalizeCodeFontSize(4), 10);
+        assert.equal(SatoriCommon.normalizeCodeFontSize(99), 24);
+        assert.equal(SatoriCommon.normalizeCodeFontSize('bad'), 13);
+        assert.equal(SatoriCommon.normalizeCodeFontSize(null), 13);
+
+        const cssProps = {};
+        const mockRootEl = {
+            style: {
+                setProperty(k, v) {
+                    cssProps[k] = v;
+                },
+                getPropertyValue(k) {
+                    return cssProps[k] || '';
+                },
+            },
+        };
+        assert.equal(SatoriCommon.applyCodeFontSize(15, mockRootEl), 15);
+        assert.equal(cssProps['--se-code-font-size'], '15px');
+
+        const mockSync = createMockStorageArea();
+        const prevBrowser = globalThis.browser;
+        globalThis.browser = { storage: { sync: mockSync } };
+        try {
+            assert.equal(await SatoriCommon.adjustCodeFontSize(2, mockRootEl), 17);
+            assert.equal(cssProps['--se-code-font-size'], '17px');
+            assert.equal(mockSync._store[SatoriConfig.CODE_FONT_SIZE_KEY], 17);
+
+            // Private browsing updates live CSS but does not persist to sync storage
+            globalThis.browser = {
+                extension: { inIncognitoContext: true },
+                storage: { sync: mockSync },
+            };
+            assert.equal(await SatoriCommon.adjustCodeFontSize(2, mockRootEl), 19);
+            assert.equal(cssProps['--se-code-font-size'], '19px');
+            assert.equal(mockSync._store[SatoriConfig.CODE_FONT_SIZE_KEY], 17);
+        } finally {
+            if (prevBrowser === undefined) {
+                delete globalThis.browser;
+            } else {
+                globalThis.browser = prevBrowser;
+            }
+        }
     });
 
     it('records, deduplicates, and caps recentSubmissions in local storage', async () => {

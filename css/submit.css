@@ -35,6 +35,16 @@ html.se-dark-mode #content form.se-drop-active {
     box-sizing: border-box;
 }
 
+#content .se-submit-code-header {
+    border: 1px solid #c5cdd4;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+}
+
+html.se-dark-mode #content .se-submit-code-header {
+    border-color: #3c4456;
+}
+
 #content table td > textarea {
     resize: vertical;
     min-height: 120px;
@@ -42,9 +52,11 @@ html.se-dark-mode #content form.se-drop-active {
     font-family:
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         'Liberation Mono', 'Courier New', monospace;
-    font-size: 13px;
+    font-size: var(--se-code-font-size, 13px);
     line-height: 1.4;
     tab-size: 4;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
 }
 
 #content .input-row {

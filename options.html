@@ -129,6 +129,24 @@
                 </select>
             </div>
         </form>
+        <form class="field-group range-field-group">
+            <label for="codeFontSize">
+                Code font size:
+                <strong id="codeFontSizeValue">13 px</strong>
+            </label>
+            <div class="range-row">
+                <span class="range-bound">10 px</span>
+                <input
+                    type="range"
+                    id="codeFontSize"
+                    min="10"
+                    max="24"
+                    step="1"
+                    value="13"
+                />
+                <span class="range-bound">24 px</span>
+            </div>
+        </form>
         <p id="syntax-preview-mode" class="hint"></p>
         <div class="mainsphinx">
             <pre id="syntax-highlighter-example" class="lang-cpp">

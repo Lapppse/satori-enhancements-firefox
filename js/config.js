@@ -22,6 +22,10 @@
     const HIGHLIGHT_JS_STYLE_DARK_KEY = 'highlightJsStyleDark';
     const KEEP_SIGNED_IN_DURATION_KEY = 'keepSignedInDuration';
     const THEME_MODE_KEY = 'themeMode';
+    const CODE_FONT_SIZE_KEY = 'codeFontSize';
+    const CODE_FONT_SIZE_DEFAULT = 13;
+    const CODE_FONT_SIZE_MIN = 10;
+    const CODE_FONT_SIZE_MAX = 24;
     const SUBMIT_QUICK_EXTENSIONS_KEY = 'submitQuickExtensions';
 
     const FEATURE_REMOVE_EU_LOGOS_KEY = 'featureRemoveEuLogos';
@@ -38,6 +42,7 @@
         [HIGHLIGHT_JS_STYLE_DARK_KEY]: 'atom-one-dark',
         [KEEP_SIGNED_IN_DURATION_KEY]: 'none',
         [THEME_MODE_KEY]: 'system',
+        [CODE_FONT_SIZE_KEY]: CODE_FONT_SIZE_DEFAULT,
         [SUBMIT_QUICK_EXTENSIONS_KEY]: 'c, cpp, py, asm, sql, java, rs, go',
         [FEATURE_REMOVE_EU_LOGOS_KEY]: true,
         [FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
@@ -82,6 +87,10 @@
         HIGHLIGHT_JS_STYLE_DARK_KEY,
         KEEP_SIGNED_IN_DURATION_KEY,
         THEME_MODE_KEY,
+        CODE_FONT_SIZE_KEY,
+        CODE_FONT_SIZE_DEFAULT,
+        CODE_FONT_SIZE_MIN,
+        CODE_FONT_SIZE_MAX,
         SUBMIT_QUICK_EXTENSIONS_KEY,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,

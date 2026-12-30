@@ -146,6 +146,125 @@
     }
 
     /**
+     * Clamp and normalize a code font size in pixels to [CODE_FONT_SIZE_MIN, CODE_FONT_SIZE_MAX].
+     * @param {unknown} value
+     * @returns {number}
+     */
+    function normalizeCodeFontSize(value) {
+        const min = config?.CODE_FONT_SIZE_MIN ?? 10;
+        const max = config?.CODE_FONT_SIZE_MAX ?? 24;
+        const fallback = config?.CODE_FONT_SIZE_DEFAULT ?? 13;
+        const parsed =
+            typeof value === 'number'
+                ? value
+                : typeof value === 'string' && value.trim() !== ''
+                  ? Number(value)
+                  : NaN;
+        if (!Number.isFinite(parsed)) {
+            return fallback;
+        }
+        return Math.min(max, Math.max(min, Math.round(parsed)));
+    }
+
+    /**
+     * Apply `--se-code-font-size` custom property on the given root element.
+     * @param {unknown} size
+     * @param {Element|null} [rootEl]
+     * @returns {number}
+     */
+    function applyCodeFontSize(
+        size,
+        rootEl = typeof document !== 'undefined'
+            ? document.documentElement
+            : null,
+    ) {
+        const normalized = normalizeCodeFontSize(size);
+        if (rootEl && rootEl.style && typeof rootEl.style.setProperty === 'function') {
+            rootEl.style.setProperty('--se-code-font-size', `${normalized}px`);
+        }
+        return normalized;
+    }
+
+    /**
+     * Adjust code font size by `delta` px, apply immediately, and persist to
+     * extension storage when not in Private Browsing.
+     * @param {number} delta
+     * @param {Element|null} [rootEl]
+     * @returns {Promise<number>}
+     */
+    async function adjustCodeFontSize(
+        delta,
+        rootEl = typeof document !== 'undefined'
+            ? document.documentElement
+            : null,
+    ) {
+        let current = config?.CODE_FONT_SIZE_DEFAULT ?? 13;
+        if (
+            rootEl &&
+            rootEl.style &&
+            typeof rootEl.style.getPropertyValue === 'function'
+        ) {
+            const raw = rootEl.style.getPropertyValue('--se-code-font-size');
+            if (raw) {
+                const parsed = parseInt(raw, 10);
+                if (Number.isFinite(parsed)) {
+                    current = parsed;
+                }
+            }
+        }
+        const next = applyCodeFontSize(current + delta, rootEl);
+        if (!isIncognitoContext()) {
+            try {
+                const extBrowser = getExtBrowser();
+                const storage =
+                    extBrowser &&
+                    extBrowser.storage &&
+                    (extBrowser.storage.sync || extBrowser.storage.local);
+                if (storage && typeof storage.set === 'function' && config) {
+                    await storage.set({ [config.CODE_FONT_SIZE_KEY]: next });
+                }
+            } catch (error) {
+                console.error('Failed to persist code font size:', error);
+            }
+        }
+        return next;
+    }
+
+    /**
+     * Build compact A− / A+ buttons that live-adjust `--se-code-font-size`.
+     * @param {Document} ownerDoc
+     * @returns {HTMLButtonElement[]}
+     */
+    function createFontSizeControls(ownerDoc) {
+        if (!ownerDoc || typeof ownerDoc.createElement !== 'function') {
+            return [];
+        }
+        const decBtn = ownerDoc.createElement('button');
+        decBtn.type = 'button';
+        decBtn.className = 'se-font-size-btn';
+        decBtn.textContent = 'A\u2212';
+        decBtn.title = 'Decrease code font size';
+        decBtn.setAttribute('aria-label', 'Decrease code font size');
+        decBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            adjustCodeFontSize(-1, ownerDoc.documentElement);
+        });
+
+        const incBtn = ownerDoc.createElement('button');
+        incBtn.type = 'button';
+        incBtn.className = 'se-font-size-btn';
+        incBtn.textContent = 'A+';
+        incBtn.title = 'Increase code font size';
+        incBtn.setAttribute('aria-label', 'Increase code font size');
+        incBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            adjustCodeFontSize(1, ownerDoc.documentElement);
+        });
+
+        return [decBtn, incBtn];
+    }
+
+    /**
      * Return the HTTPS Satori base URL (HTTPS-only).
      * @returns {string}
      */
@@ -647,6 +766,12 @@
             const actions = ownerDoc.createElement('div');
             actions.className = 'se-code-block-actions';
 
+            if (!options || options.showFontSizeControls !== false) {
+                for (const sizeBtn of createFontSizeControls(ownerDoc)) {
+                    actions.appendChild(sizeBtn);
+                }
+            }
+
             const button = ownerDoc.createElement('button');
             button.type = 'button';
             button.className = 'se-copy-code-btn';
@@ -905,6 +1030,10 @@
         normalizeSearchText,
         classifyStatus,
         resolveIsDarkMode,
+        normalizeCodeFontSize,
+        applyCodeFontSize,
+        adjustCodeFontSize,
+        createFontSizeControls,
         getSatoriBaseUrl,
         getContestID,
         getContestAndProblemID,

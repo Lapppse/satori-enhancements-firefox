@@ -105,6 +105,7 @@
     const {
         isIncognitoContext,
         getSettings,
+        createFontSizeControls,
         getSatoriBaseUrl,
         getContestID,
         parseHtmlDocument,
@@ -158,11 +159,24 @@
     codeTh.textContent = 'Code:';
     const codeTd = document.createElement('td');
     codeTd.colSpan = 2;
+
+    const codeEditorHeader = document.createElement('div');
+    codeEditorHeader.className = 'se-code-block-header se-submit-code-header';
+    const codeEditorTitle = document.createElement('span');
+    codeEditorTitle.className = 'se-code-block-title';
+    codeEditorTitle.textContent = 'Code editor';
+    const codeEditorActions = document.createElement('div');
+    codeEditorActions.className = 'se-code-block-actions';
+    for (const sizeBtn of createFontSizeControls(document)) {
+        codeEditorActions.appendChild(sizeBtn);
+    }
+    codeEditorHeader.append(codeEditorTitle, codeEditorActions);
+
     const codeTextarea = document.createElement('textarea');
     codeTextarea.id = 'code-textarea';
     codeTextarea.tabIndex = 4;
     codeTextarea.spellcheck = false;
-    codeTd.appendChild(codeTextarea);
+    codeTd.append(codeEditorHeader, codeTextarea);
     codeRow.append(codeTh, codeTd);
     tableBody.appendChild(codeRow);
 

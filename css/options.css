@@ -129,6 +129,31 @@ input[type='text'] {
     padding: 0.5em;
     overflow-x: auto;
     border-radius: 3px;
+    font-size: var(--se-code-font-size, 13px);
+}
+
+.range-field-group {
+    margin-top: 12px;
+}
+
+.range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.range-row input[type='range'] {
+    flex: 1;
+}
+
+.range-bound {
+    font-size: 0.85em;
+    color: #57606a;
+    white-space: nowrap;
+}
+
+html.se-dark-mode .range-bound {
+    color: #8b949e;
 }
 
 /* Dark mode */

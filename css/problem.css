@@ -21,7 +21,12 @@
 }
 
 #content .se-code-block-wrapper {
-    position: relative;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#content table.docutils td .se-code-block-wrapper {
+    margin: 0;
 }
 
 @media screen and (max-width: 1200px) {

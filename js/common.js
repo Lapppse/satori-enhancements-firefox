@@ -503,16 +503,113 @@
         return rawCodeStore.get(element);
     }
 
+    const SAMPLE_LABEL_REGEX =
+        /(?:sample|example|przyk[łl]ad|input|output|wej[śs]cie|wyj[śs]cie|test|\bin\b|\bout\b)/i;
+
     /**
-     * Attach positioned Copy buttons to matching code blocks (idempotent).
-     * Wraps each block in a relative container so `block.textContent` stays clean.
+     * Infer a concise Codeforces-style header label for a code/sample `<pre>` block
+     * from its enclosing table column header or preceding heading/label element.
+     * @param {Element} block
+     * @param {{ getLabel?: (block: Element) => string|null|undefined, defaultLabel?: string }} [options]
+     * @returns {string}
+     */
+    function detectCodeBlockLabel(block, options = {}) {
+        if (options && typeof options.getLabel === 'function') {
+            const custom = options.getLabel(block);
+            if (typeof custom === 'string' && custom.trim() !== '') {
+                return custom.trim();
+            }
+        }
+
+        // 1. Check enclosing table column header (common in Satori sample tables)
+        const cell =
+            typeof block?.closest === 'function'
+                ? block.closest('td, th')
+                : null;
+        if (cell && cell.parentElement) {
+            const row = cell.parentElement;
+            const table =
+                typeof cell.closest === 'function'
+                    ? cell.closest('table')
+                    : null;
+            if (table && row.children) {
+                const colIdx = Array.from(row.children).indexOf(cell);
+                if (colIdx >= 0 && typeof table.querySelector === 'function') {
+                    const headerRow =
+                        table.querySelector('thead tr') ||
+                        table.querySelector('tr');
+                    if (
+                        headerRow &&
+                        headerRow !== row &&
+                        headerRow.children &&
+                        headerRow.children[colIdx]
+                    ) {
+                        const headerText = String(
+                            headerRow.children[colIdx].textContent || '',
+                        )
+                            .replace(/\s+/g, ' ')
+                            .replace(/[:\s]+$/, '')
+                            .trim();
+                        if (headerText && headerText.length <= 40) {
+                            return headerText;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Check preceding sibling heading or short label (e.g. "Sample Input", "Wejście:")
+        let sibling = block?.previousElementSibling || null;
+        let steps = 0;
+        while (sibling && steps < 2) {
+            const tag = String(
+                sibling.localName || sibling.tagName || '',
+            ).toLowerCase();
+            const text = String(sibling.textContent || '')
+                .replace(/\s+/g, ' ')
+                .replace(/[:\s]+$/, '')
+                .trim();
+            if (
+                text &&
+                text.length <= 60 &&
+                (/^h[1-6]$/.test(tag) ||
+                    (['p', 'div', 'strong', 'b', 'dt', 'caption'].includes(
+                        tag,
+                    ) &&
+                        SAMPLE_LABEL_REGEX.test(text)))
+            ) {
+                if (SAMPLE_LABEL_REGEX.test(text)) {
+                    return text;
+                }
+            }
+            if (text !== '') {
+                break;
+            }
+            sibling = sibling.previousElementSibling || null;
+            steps++;
+        }
+
+        const fallback =
+            options && typeof options.defaultLabel === 'string'
+                ? options.defaultLabel.trim()
+                : '';
+        return fallback || 'Code';
+    }
+
+    /**
+     * Attach Codeforces-style header bars with flush Copy buttons above matching
+     * code/sample `<pre>` blocks (idempotent).
+     * Wraps each block in `.se-code-block-wrapper` so raw code stays cleanly
+     * separated from UI controls.
      * @param {Document|Element} [rootNode=document]
      * @param {string} [selector='#content pre.literal-block']
+     * @param {{ defaultLabel?: string, getLabel?: (block: Element) => string|null|undefined }} [options]
      * @returns {HTMLButtonElement[]}
      */
     function addCopyButtonsToCodeBlocks(
         rootNode = typeof document !== 'undefined' ? document : null,
         selector = '#content pre.literal-block',
+        options = {},
     ) {
         const addedButtons = [];
         if (!rootNode || typeof rootNode.querySelectorAll !== 'function') {
@@ -531,25 +628,30 @@
             if (copyAttachedBlocks.has(block)) {
                 continue;
             }
-
-            let container = block.parentElement;
             if (
-                !container ||
-                !container.classList ||
-                !container.classList.contains('se-code-block-wrapper')
+                typeof block.closest === 'function' &&
+                block.closest('#results-sidebar, dialog')
             ) {
-                container = ownerDoc.createElement('div');
-                container.className = 'se-code-block-wrapper';
-                container.style.position = 'relative';
-                block.parentNode.insertBefore(container, block);
-                container.appendChild(block);
+                continue;
             }
+
+            const label = detectCodeBlockLabel(block, options);
+
+            const header = ownerDoc.createElement('div');
+            header.className = 'se-code-block-header';
+
+            const titleSpan = ownerDoc.createElement('span');
+            titleSpan.className = 'se-code-block-title';
+            titleSpan.textContent = label;
+
+            const actions = ownerDoc.createElement('div');
+            actions.className = 'se-code-block-actions';
 
             const button = ownerDoc.createElement('button');
             button.type = 'button';
             button.className = 'se-copy-code-btn';
             button.textContent = 'Copy';
-            button.setAttribute('aria-label', 'Copy code');
+            button.setAttribute('aria-label', `Copy ${label}`);
 
             button.addEventListener('click', () => {
                 const stored = getRawCode(block);
@@ -558,7 +660,27 @@
                 copyTextWithFeedback(rawCode, button, 'Copy');
             });
 
-            container.appendChild(button);
+            actions.appendChild(button);
+            header.appendChild(titleSpan);
+            header.appendChild(actions);
+
+            let container = block.parentElement;
+            const createdContainer =
+                !container ||
+                !container.classList ||
+                !container.classList.contains('se-code-block-wrapper');
+            if (createdContainer) {
+                container = ownerDoc.createElement('div');
+                container.className = 'se-code-block-wrapper';
+                block.parentNode.insertBefore(container, block);
+                container.appendChild(header);
+                container.appendChild(block);
+            } else if (typeof container.insertBefore === 'function') {
+                container.insertBefore(header, block);
+            } else {
+                container.appendChild(header);
+            }
+
             copyAttachedBlocks.add(block);
             if (block.dataset) {
                 block.dataset.seCopyAttached = '1';
@@ -794,6 +916,7 @@
         copyTextWithFeedback,
         setRawCode,
         getRawCode,
+        detectCodeBlockLabel,
         addCopyButtonsToCodeBlocks,
         recordRecentSubmission,
         sanitizeElementTree,

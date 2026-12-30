@@ -32,13 +32,18 @@
     const SIDEBAR_MAX_POLL_MS = 15 * 60 * 1000;
 
     function attachSampleCopyButtons() {
-        const blocks = document.querySelectorAll('#content pre.literal-block');
+        const blocks = document.querySelectorAll('#content pre');
         for (const block of blocks) {
+            if (block.closest('#results-sidebar, dialog')) {
+                continue;
+            }
             if (getRawCode(block) === undefined) {
                 setRawCode(block, block.textContent);
             }
         }
-        addCopyButtonsToCodeBlocks(document, '#content pre.literal-block');
+        addCopyButtonsToCodeBlocks(document, '#content pre', {
+            defaultLabel: 'Sample',
+        });
     }
 
     // Note: Satori uses the misspelled class `.buttton_bar` on problem pages

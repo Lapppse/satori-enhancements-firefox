@@ -508,7 +508,13 @@ html.se-theme-gruvbox-light
     min-width: 0;
 }
 
-.se-native-select-hidden {
+.se-native-select-hidden,
+.se-problem-trigger[hidden],
+.se-problem-trigger.hidden,
+.se-problem-popover[hidden],
+.se-problem-popover.hidden,
+.se-problem-chooser[hidden],
+.se-problem-chooser.hidden {
     display: none !important;
 }
 

@@ -55,14 +55,18 @@
 
     /** Change the website logo to our custom version. */
     function modifyLogo(chosenPrimary) {
+        const isMonochrome =
+            chosenPrimary === 'tcs' || chosenPrimary === 'alternative';
         const newLogoUrl = Object.hasOwn(PRIMARY_LOGO_URLS, chosenPrimary)
             ? PRIMARY_LOGO_URLS[chosenPrimary]
             : BANNER_URL;
         const logos = document.querySelectorAll(
-            'img[src="/files/satori_banner.png"]',
+            'img[src="/files/satori_banner.png"], img.se-primary-logo',
         );
         for (const img of logos) {
+            img.classList.add('se-primary-logo');
             img.setAttribute('src', newLogoUrl);
+            img.classList.toggle('se-primary-logo-monochrome', isMonochrome);
         }
     }
 
@@ -78,18 +82,26 @@
 
     /** Add our custom SVG TCS logo to the bottom of the sidebar. */
     function addTCSLogo(chosenLogo) {
+        const existing = document.getElementById('satoriEnhancementsTCSLogo');
         if (chosenLogo === 'none') {
-            return;
-        }
-        const navigationPanel = document.getElementById('navigationPanel');
-        if (
-            !navigationPanel ||
-            document.getElementById('satoriEnhancementsTCSLogo')
-        ) {
+            if (existing) {
+                existing.remove();
+            }
             return;
         }
         const url =
             chosenLogo === 'alternative' ? ALT_TCS_LOGO_URL : TCS_LOGO_URL;
+        if (existing) {
+            const img = existing.querySelector('img');
+            if (img) {
+                img.setAttribute('src', url);
+            }
+            return;
+        }
+        const navigationPanel = document.getElementById('navigationPanel');
+        if (!navigationPanel) {
+            return;
+        }
         const logo = document.createElement('img');
         logo.setAttribute('src', url);
         logo.setAttribute('alt', 'TCS logo');
@@ -387,6 +399,12 @@
             }
             if (CODE_FONT_SIZE_KEY in changes) {
                 applyCodeFontSize(changes[CODE_FONT_SIZE_KEY].newValue);
+            }
+            if (CHOSEN_LOGO_PRIMARY_KEY in changes) {
+                modifyLogo(changes[CHOSEN_LOGO_PRIMARY_KEY].newValue);
+            }
+            if (CHOSEN_LOGO_SECONDARY_KEY in changes) {
+                addTCSLogo(changes[CHOSEN_LOGO_SECONDARY_KEY].newValue);
             }
             if (FEATURE_KEYBOARD_SHORTCUTS_KEY in changes) {
                 keyboardShortcutsEnabled =

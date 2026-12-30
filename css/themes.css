@@ -1,320 +1,693 @@
 /* Gruvbox Dark & Gruvbox Light page themes for Satori Online Judge */
 
 /* ==========================================================================
-   Gruvbox Dark (applied alongside html.se-dark-mode)
+   Gruvbox Dark (scoped with html.se-dark-mode.se-theme-gruvbox-dark so it
+   strictly out-ranks html.se-dark-mode rules in later-loaded page stylesheets)
    ========================================================================== */
 
-html.se-theme-gruvbox-dark {
+html.se-dark-mode.se-theme-gruvbox-dark {
     color-scheme: dark;
     background-color: #282828 !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark body {
+html.se-dark-mode.se-theme-gruvbox-dark body {
     background-color: #282828 !important;
     background-image: none !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark #container,
-html.se-theme-gruvbox-dark #container > .colmask,
-html.se-theme-gruvbox-dark #container > .colmask > .colmid,
-html.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft,
-html.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft > .col1,
-html.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft > .col2,
-html.se-theme-gruvbox-dark #content,
-html.se-theme-gruvbox-dark #footer {
+html.se-dark-mode.se-theme-gruvbox-dark #container,
+html.se-dark-mode.se-theme-gruvbox-dark #container > .colmask,
+html.se-dark-mode.se-theme-gruvbox-dark #container > .colmask > .colmid,
+html.se-dark-mode.se-theme-gruvbox-dark #container > .colmask > .colmid > .colleft,
+html.se-dark-mode.se-theme-gruvbox-dark
+    #container
+    > .colmask
+    > .colmid
+    > .colleft
+    > .col1,
+html.se-dark-mode.se-theme-gruvbox-dark
+    #container
+    > .colmask
+    > .colmid
+    > .colleft
+    > .col2,
+html.se-dark-mode.se-theme-gruvbox-dark #content,
+html.se-dark-mode.se-theme-gruvbox-dark #footer {
     background-color: #282828 !important;
     background-image: none !important;
     color: #ebdbb2 !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark #header {
+html.se-dark-mode.se-theme-gruvbox-dark #header {
     background-color: #1d2021 !important;
+    background-image: none !important;
     border-bottom: 1px solid #504945 !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark #navigationPanel {
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel {
     background-color: #32302f !important;
+    background-image: none !important;
     border-color: #504945 !important;
     color: #d5c4a1 !important;
 }
 
-html.se-theme-gruvbox-dark #navigationPanel a,
-html.se-theme-gruvbox-dark #navigationPanel a:visited {
-    color: #d5c4a1 !important;
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel ul,
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel li {
+    background-color: transparent !important;
+    border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark #navigationPanel a:hover,
-html.se-theme-gruvbox-dark #navigationPanel li.active > a,
-html.se-theme-gruvbox-dark #navigationPanel li.selected > a {
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel a,
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel a:visited {
+    color: #d5c4a1 !important;
+    background-color: transparent !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel a:hover,
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel li.active > a,
+html.se-dark-mode.se-theme-gruvbox-dark #navigationPanel li.selected > a {
     background-color: #3c3836 !important;
     color: #fbf1c7 !important;
 }
 
-html.se-theme-gruvbox-dark h1,
-html.se-theme-gruvbox-dark h2,
-html.se-theme-gruvbox-dark h3,
-html.se-theme-gruvbox-dark h4,
-html.se-theme-gruvbox-dark h5,
-html.se-theme-gruvbox-dark h6 {
+/* Monochrome TCS logos in warm Gruvbox Dark tone */
+html.se-dark-mode.se-theme-gruvbox-dark img.se-primary-logo-monochrome {
+    filter: invert(0.88) sepia(0.22) saturate(0.8) brightness(1.05);
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark #satoriEnhancementsTCSLogo > img {
+    filter: invert(0.85) sepia(0.22) opacity(0.55);
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark h1,
+html.se-dark-mode.se-theme-gruvbox-dark h2,
+html.se-dark-mode.se-theme-gruvbox-dark h3,
+html.se-dark-mode.se-theme-gruvbox-dark h4,
+html.se-dark-mode.se-theme-gruvbox-dark h5,
+html.se-dark-mode.se-theme-gruvbox-dark h6 {
     color: #fbf1c7 !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark a,
-html.se-theme-gruvbox-dark a.stdlink,
-html.se-theme-gruvbox-dark #header a,
-html.se-theme-gruvbox-dark body .mainsphinx a {
+html.se-dark-mode.se-theme-gruvbox-dark hr {
+    border-color: #504945 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark a,
+html.se-dark-mode.se-theme-gruvbox-dark a.stdlink,
+html.se-dark-mode.se-theme-gruvbox-dark #header a,
+html.se-dark-mode.se-theme-gruvbox-dark body .mainsphinx a {
     color: #83a598 !important;
 }
 
-html.se-theme-gruvbox-dark a:visited,
-html.se-theme-gruvbox-dark a.stdlink:visited,
-html.se-theme-gruvbox-dark #header a:visited,
-html.se-theme-gruvbox-dark body .mainsphinx a:visited {
+html.se-dark-mode.se-theme-gruvbox-dark a:visited,
+html.se-dark-mode.se-theme-gruvbox-dark a.stdlink:visited,
+html.se-dark-mode.se-theme-gruvbox-dark #header a:visited,
+html.se-dark-mode.se-theme-gruvbox-dark body .mainsphinx a:visited {
     color: #d3869b !important;
 }
 
-html.se-theme-gruvbox-dark a:hover,
-html.se-theme-gruvbox-dark a.stdlink:hover,
-html.se-theme-gruvbox-dark #header a:hover,
-html.se-theme-gruvbox-dark body .mainsphinx a:hover {
+html.se-dark-mode.se-theme-gruvbox-dark a:hover,
+html.se-dark-mode.se-theme-gruvbox-dark a.stdlink:hover,
+html.se-dark-mode.se-theme-gruvbox-dark #header a:hover,
+html.se-dark-mode.se-theme-gruvbox-dark body .mainsphinx a:hover {
     color: #fabd2f !important;
 }
 
-html.se-theme-gruvbox-dark .mainsphinx,
-html.se-theme-gruvbox-dark .mainsphinx table.docutils td {
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx table.docutils,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx table.docutils td {
     color: #ebdbb2 !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark .mainsphinx blockquote,
-html.se-theme-gruvbox-dark .mainsphinx .admonition,
-html.se-theme-gruvbox-dark .mainsphinx .note,
-html.se-theme-gruvbox-dark .mainsphinx .warning,
-html.se-theme-gruvbox-dark .mainsphinx table.docutils th {
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx blockquote,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx .admonition,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx .note,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx .warning,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx table.docutils th {
     background-color: #3c3836 !important;
     border-color: #665c54 !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark .mainsphinx table.docutils td {
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx table.docutils td {
     background-color: #32302f !important;
 }
 
-html.se-theme-gruvbox-dark .se-code-block-wrapper {
+html.se-dark-mode.se-theme-gruvbox-dark .se-code-block-wrapper {
     border-color: #504945 !important;
     background-color: #1d2021 !important;
 }
 
-html.se-theme-gruvbox-dark .se-code-block-header {
+html.se-dark-mode.se-theme-gruvbox-dark .se-code-block-header {
     background-color: #3c3836 !important;
     border-bottom-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark .se-code-block-title {
+html.se-dark-mode.se-theme-gruvbox-dark .se-code-block-title {
     color: #fabd2f !important;
 }
 
-html.se-theme-gruvbox-dark .se-font-size-btn,
-html.se-theme-gruvbox-dark .se-copy-code-btn {
+html.se-dark-mode.se-theme-gruvbox-dark .se-font-size-btn,
+html.se-dark-mode.se-theme-gruvbox-dark .se-copy-code-btn {
     background-color: #504945 !important;
     color: #ebdbb2 !important;
     border-color: #665c54 !important;
 }
 
-html.se-theme-gruvbox-dark .se-font-size-btn:hover,
-html.se-theme-gruvbox-dark .se-copy-code-btn:hover {
+html.se-dark-mode.se-theme-gruvbox-dark .se-font-size-btn:hover,
+html.se-dark-mode.se-theme-gruvbox-dark .se-copy-code-btn:hover {
     background-color: #665c54 !important;
     color: #fbf1c7 !important;
 }
 
-html.se-theme-gruvbox-dark .se-copy-code-btn.se-copied {
+html.se-dark-mode.se-theme-gruvbox-dark .se-copy-code-btn.se-copied {
     background-color: #3d4820 !important;
     color: #b8bb26 !important;
     border-color: #79740e !important;
 }
 
-html.se-theme-gruvbox-dark code,
-html.se-theme-gruvbox-dark tt,
-html.se-theme-gruvbox-dark .mainsphinx tt.literal {
+html.se-dark-mode.se-theme-gruvbox-dark code,
+html.se-dark-mode.se-theme-gruvbox-dark tt,
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx tt.literal {
     background-color: #3c3836 !important;
     color: #fabd2f !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark pre:not(.hljs),
-html.se-theme-gruvbox-dark pre.literal-block:not(.hljs),
-html.se-theme-gruvbox-dark .mainsphinx pre:not(.hljs) {
+html.se-dark-mode.se-theme-gruvbox-dark pre:not(.hljs),
+html.se-dark-mode.se-theme-gruvbox-dark pre.literal-block:not(.hljs),
+html.se-dark-mode.se-theme-gruvbox-dark .mainsphinx pre:not(.hljs) {
     background-color: #1d2021 !important;
     color: #ebdbb2 !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark table.results {
+html.se-dark-mode.se-theme-gruvbox-dark pre.hljs,
+html.se-dark-mode.se-theme-gruvbox-dark pre.literal-block.hljs {
+    border-color: #504945;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .hljs-ln td.hljs-ln-numbers {
+    color: #a89984;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark table.results {
     background-color: #32302f !important;
     border-color: #504945 !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark table.results th {
+html.se-dark-mode.se-theme-gruvbox-dark table.results th {
     background-color: #3c3836 !important;
+    background-image: none !important;
     color: #fbf1c7 !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark table.results td {
+html.se-dark-mode.se-theme-gruvbox-dark table.results td {
     border-color: #504945 !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark table.results tr:nth-child(odd),
-html.se-theme-gruvbox-dark table.results tr.satoriEnhancementsEven {
+html.se-dark-mode.se-theme-gruvbox-dark table.results tr:nth-child(odd),
+html.se-dark-mode.se-theme-gruvbox-dark table.results tr.satoriEnhancementsEven {
     background-color: #282828 !important;
 }
 
-html.se-theme-gruvbox-dark table.results tr:nth-child(even),
-html.se-theme-gruvbox-dark table.results tr.satoriEnhancementsOdd {
+html.se-dark-mode.se-theme-gruvbox-dark table.results tr:nth-child(even),
+html.se-dark-mode.se-theme-gruvbox-dark table.results tr.satoriEnhancementsOdd {
     background-color: #32302f !important;
 }
 
-html.se-theme-gruvbox-dark table.results tbody tr:hover {
+html.se-dark-mode.se-theme-gruvbox-dark table.results tbody tr:hover {
     background-color: #3c3836 !important;
 }
 
-/* Gruvbox Dark status cells & badges */
-html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-ok,
-html.se-theme-gruvbox-dark table.results td.se-status-ok,
-html.se-theme-gruvbox-dark table.results td.se-status-ok > *,
-html.se-theme-gruvbox-dark table.results .se-status-ok {
+/* Gruvbox Dark status safety net + semantic high-contrast status cells */
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td[style*='background'],
+html.se-dark-mode.se-theme-gruvbox-dark table.results td[style*='background'] *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td [style*='background'] {
+    background-color: #3c3836 !important;
+    background: #3c3836 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-ok,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-ok,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-ok {
     background-color: #343d1b !important;
     background: #343d1b !important;
     color: #b8bb26 !important;
     border-color: #79740e !important;
+    font-weight: 600;
 }
 
-html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-que,
-html.se-theme-gruvbox-dark table.results td.se-status-que,
-html.se-theme-gruvbox-dark table.results td.se-status-que > *,
-html.se-theme-gruvbox-dark table.results .se-status-que {
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-que,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-que,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-que {
     background-color: #4a3813 !important;
     background: #4a3813 !important;
     color: #fabd2f !important;
     border-color: #b57614 !important;
+    font-weight: 600;
 }
 
-html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-int,
-html.se-theme-gruvbox-dark table.results td.se-status-int,
-html.se-theme-gruvbox-dark table.results td.se-status-int > *,
-html.se-theme-gruvbox-dark table.results .se-status-int {
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-int,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-int,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-int {
     background-color: #1f3b3b !important;
     background: #1f3b3b !important;
     color: #83a598 !important;
     border-color: #458588 !important;
+    font-weight: 600;
 }
 
-html.se-theme-gruvbox-dark table.results td.satori-enhancements-status-err,
-html.se-theme-gruvbox-dark table.results td.se-status-err,
-html.se-theme-gruvbox-dark table.results td.se-status-err > *,
-html.se-theme-gruvbox-dark table.results .se-status-err {
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-err,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-err,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-err {
     background-color: #4c1f1c !important;
     background: #4c1f1c !important;
     color: #fb4934 !important;
     border-color: #9d0006 !important;
+    font-weight: 600;
 }
 
-html.se-theme-gruvbox-dark input,
-html.se-theme-gruvbox-dark textarea,
-html.se-theme-gruvbox-dark select {
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-ok *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-que *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-int *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satori-enhancements-status-err *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-ok *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-que *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-int *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-err *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-ok *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-que *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-int *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.status.se-status-err *,
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-ok [style*='background'],
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-que [style*='background'],
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-int [style*='background'],
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.se-status-err [style*='background'] {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Satori pagination bar (.wheel) in Gruvbox Dark */
+html.se-dark-mode.se-theme-gruvbox-dark .wheel {
+    color: #d5c4a1 !important;
+    background-color: transparent !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .wheel a,
+html.se-dark-mode.se-theme-gruvbox-dark .wheel .wheelitem {
+    background-color: #32302f !important;
+    background-image: none !important;
+    color: #83a598 !important;
+    border: 1px solid #504945 !important;
+    border-radius: 3px;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .wheel a:hover,
+html.se-dark-mode.se-theme-gruvbox-dark .wheel .wheelitem:hover {
+    background-color: #3c3836 !important;
+    color: #fabd2f !important;
+    border-color: #665c54 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .wheel .wheelitem_current,
+html.se-dark-mode.se-theme-gruvbox-dark .wheel span.wheelitem_current,
+html.se-dark-mode.se-theme-gruvbox-dark .wheel b,
+html.se-dark-mode.se-theme-gruvbox-dark .wheel strong {
+    background-color: #d79921 !important;
+    background-image: none !important;
+    color: #1d2021 !important;
+    border: 1px solid #fabd2f !important;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .wheel span:not(.wheelitem):not(.wheelitem_current) {
+    background-color: transparent !important;
+    color: #a89984 !important;
+    border-color: transparent !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark font[color] {
+    color: #ebdbb2 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark form,
+html.se-dark-mode.se-theme-gruvbox-dark fieldset,
+html.se-dark-mode.se-theme-gruvbox-dark legend {
+    border-color: #504945 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark input,
+html.se-dark-mode.se-theme-gruvbox-dark textarea,
+html.se-dark-mode.se-theme-gruvbox-dark select {
     background-color: #1d2021 !important;
     color: #ebdbb2 !important;
     border-color: #504945 !important;
 }
 
-html.se-theme-gruvbox-dark input:focus,
-html.se-theme-gruvbox-dark textarea:focus,
-html.se-theme-gruvbox-dark select:focus {
+html.se-dark-mode.se-theme-gruvbox-dark input::placeholder,
+html.se-dark-mode.se-theme-gruvbox-dark textarea::placeholder {
+    color: #a89984 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark input:focus,
+html.se-dark-mode.se-theme-gruvbox-dark textarea:focus,
+html.se-dark-mode.se-theme-gruvbox-dark select:focus {
     outline: 1px solid #fabd2f;
     border-color: #fabd2f !important;
 }
 
-html.se-theme-gruvbox-dark .button,
-html.se-theme-gruvbox-dark a.button,
-html.se-theme-gruvbox-dark input[type='submit'],
-html.se-theme-gruvbox-dark input[type='button'],
-html.se-theme-gruvbox-dark
-    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
-        .se-font-size-btn
-    ):not(.se-tab-size-btn):not(.se-filter-btn) {
-    background: #3c3836 !important;
-    color: #ebdbb2 !important;
-    border-color: #665c54 !important;
+html.se-dark-mode.se-theme-gruvbox-dark .se-drop-active,
+html.se-dark-mode.se-theme-gruvbox-dark #content form.se-drop-active {
+    outline-color: #fabd2f !important;
+    background-color: rgba(250, 189, 47, 0.1) !important;
 }
 
-html.se-theme-gruvbox-dark .button:hover,
-html.se-theme-gruvbox-dark a.button:hover,
-html.se-theme-gruvbox-dark input[type='submit']:hover,
-html.se-theme-gruvbox-dark
+html.se-dark-mode.se-theme-gruvbox-dark .button,
+html.se-dark-mode.se-theme-gruvbox-dark a.button,
+html.se-dark-mode.se-theme-gruvbox-dark input[type='submit'],
+html.se-dark-mode.se-theme-gruvbox-dark input[type='button'],
+html.se-dark-mode.se-theme-gruvbox-dark
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
         .se-font-size-btn
-    ):not(.se-tab-size-btn):not(.se-filter-btn):hover {
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn) {
+    background: #3c3836 !important;
+    background-image: none !important;
+    color: #ebdbb2 !important;
+    border: 1px solid #665c54 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .button:hover,
+html.se-dark-mode.se-theme-gruvbox-dark a.button:hover,
+html.se-dark-mode.se-theme-gruvbox-dark input[type='submit']:hover,
+html.se-dark-mode.se-theme-gruvbox-dark input[type='button']:hover,
+html.se-dark-mode.se-theme-gruvbox-dark
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn):hover {
     background: #504945 !important;
     color: #fbf1c7 !important;
+    border-color: #7c6f64 !important;
 }
 
-html.se-theme-gruvbox-dark #se-problems-filter-bar,
-html.se-theme-gruvbox-dark .se-results-filter-bar,
-html.se-theme-gruvbox-dark #results-sidebar,
-html.se-theme-gruvbox-dark #contest-select-dialog,
-html.se-theme-gruvbox-dark #se-shortcuts-dialog,
-html.se-theme-gruvbox-dark #se-diff-dialog.se-diff-dialog {
+html.se-dark-mode.se-theme-gruvbox-dark .button[disabled],
+html.se-dark-mode.se-theme-gruvbox-dark .button[disabled]:hover,
+html.se-dark-mode.se-theme-gruvbox-dark
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn):disabled,
+html.se-dark-mode.se-theme-gruvbox-dark input[type='submit']:disabled {
+    background: #282828 !important;
+    color: #7c6f64 !important;
+    border-color: #3c3836 !important;
+}
+
+/* Filter bars, sidebars, dialogs, diff modal */
+html.se-dark-mode.se-theme-gruvbox-dark #se-problems-filter-bar,
+html.se-dark-mode.se-theme-gruvbox-dark .se-problems-filter-bar,
+html.se-dark-mode.se-theme-gruvbox-dark .se-results-filter-bar,
+html.se-dark-mode.se-theme-gruvbox-dark #results-sidebar,
+html.se-dark-mode.se-theme-gruvbox-dark #contest-select-dialog,
+html.se-dark-mode.se-theme-gruvbox-dark #se-shortcuts-dialog,
+html.se-dark-mode.se-theme-gruvbox-dark #se-diff-dialog.se-diff-dialog {
     background-color: #32302f !important;
     border-color: #504945 !important;
     color: #ebdbb2 !important;
 }
 
-html.se-theme-gruvbox-dark .se-filter-btn {
+html.se-dark-mode.se-theme-gruvbox-dark #contest-select-dialog .stdlink {
+    color: #83a598 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark #se-shortcuts-dialog .se-shortcuts-table tr {
+    border-top-color: #504945;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark kbd,
+html.se-dark-mode.se-theme-gruvbox-dark #se-shortcuts-dialog kbd {
+    background-color: #3c3836;
+    color: #fbf1c7;
+    border-color: #665c54;
+    box-shadow: inset 0 -1px 0 #1d2021;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-problems-search {
+    background-color: #1d2021 !important;
+    border-color: #504945 !important;
+    color: #ebdbb2 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-filter-btn,
+html.se-dark-mode.se-theme-gruvbox-dark .se-results-filter-bar .se-filter-btn {
     background-color: #3c3836;
     border-color: #665c54;
     color: #ebdbb2;
 }
 
-html.se-theme-gruvbox-dark .se-filter-btn.se-filter-active {
+html.se-dark-mode.se-theme-gruvbox-dark .se-filter-btn:hover,
+html.se-dark-mode.se-theme-gruvbox-dark .se-results-filter-bar .se-filter-btn:hover {
+    background-color: #504945;
+    color: #fbf1c7;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-filter-btn.se-filter-active,
+html.se-dark-mode.se-theme-gruvbox-dark
+    .se-results-filter-bar
+    .se-filter-btn.se-filter-active {
     background-color: #d79921;
     border-color: #fabd2f;
     color: #1d2021;
 }
 
-html.se-theme-gruvbox-dark .se-problems-progress {
+html.se-dark-mode.se-theme-gruvbox-dark .se-results-filter-count {
+    color: #bdae93;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-problems-progress {
     color: #b8bb26;
 }
 
-html.se-theme-gruvbox-dark .se-group-progress-badge {
+html.se-dark-mode.se-theme-gruvbox-dark .se-group-progress-badge {
     background-color: #343d1b;
     border-color: #79740e;
     color: #b8bb26;
 }
 
-html.se-theme-gruvbox-dark div.ranking table.se-ranking-table thead > tr > th {
+/* Diff modal internals */
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-header {
+    background-color: #3c3836;
+    border-bottom-color: #504945;
+    color: #fbf1c7;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-table {
+    background-color: #1d2021;
+    color: #ebdbb2;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-table th {
+    background-color: #3c3836;
+    border-bottom-color: #504945;
+    color: #fbf1c7;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-ln,
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-left {
+    border-right-color: #3c3836;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-ln {
+    background-color: #282828;
+    color: #a89984;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-del,
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-ln-del {
+    background-color: rgba(251, 73, 52, 0.2);
+    color: #fb4934;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-add,
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-ln-add {
+    background-color: rgba(184, 187, 38, 0.2);
+    color: #b8bb26;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-empty,
+html.se-dark-mode.se-theme-gruvbox-dark .se-diff-ln-empty {
+    background-color: #282828;
+}
+
+/* Ranking table in Gruvbox Dark */
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking .se-ranking-wrapper {
+    color: #ebdbb2;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking .se-ranking-info {
+    color: #d5c4a1;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking .se-ranking-btn {
+    background-color: #3c3836;
+    color: #ebdbb2;
+    border-color: #665c54;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking .se-ranking-btn:hover {
+    background-color: #504945;
+    color: #fbf1c7;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking #table-search-input {
+    background-color: #1d2021;
+    color: #ebdbb2;
+    border-color: #504945;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking .se-ranking-scroll,
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking table.se-ranking-table {
+    border-color: #504945;
+    color: #ebdbb2;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark div.ranking table.se-ranking-table a {
+    color: #83a598;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    thead
+    > tr
+    > th {
     background-color: #3c3836 !important;
+    color: #fbf1c7 !important;
+    border-color: #504945;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-odd
+    > td {
+    background-color: #282828 !important;
+    color: #ebdbb2 !important;
+    border-color: #3c3836;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-even
+    > td {
+    background-color: #32302f !important;
+    color: #ebdbb2 !important;
+    border-color: #3c3836;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    .se-pin-btn {
+    color: #a89984;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    .se-pin-btn:hover,
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    .se-pin-btn.is-pinned {
+    color: #fabd2f;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-pinned-row.se-odd
+    > td {
+    background-color: #3d331d !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-pinned-row.se-even
+    > td {
+    background-color: #463a21 !important;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-my-row
+    > td {
+    background-color: #1f3b3b !important;
     color: #fbf1c7 !important;
 }
 
-html.se-theme-gruvbox-dark div.ranking table.se-ranking-table tbody tr.se-odd > td {
-    background-color: #282828 !important;
-    color: #ebdbb2 !important;
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr:hover
+    > td {
+    background-color: #343d1b !important;
 }
 
-html.se-theme-gruvbox-dark div.ranking table.se-ranking-table tbody tr.se-even > td {
-    background-color: #32302f !important;
-    color: #ebdbb2 !important;
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.ranking
+    table.se-ranking-table
+    tfoot
+    td {
+    background-color: #422e3c !important;
+    color: #fbf1c7 !important;
+    border-color: #665c54;
 }
 
-html.se-theme-gruvbox-dark div.ranking table.se-ranking-table tbody tr.se-my-row > td {
-    background-color: #1f3b3b !important;
+/* Spinner & Satori notices */
+html.se-dark-mode.se-theme-gruvbox-dark
+    div.sk-three-bounce.satoriEnhancementsSpinner
+    > .sk-child {
+    background-color: #fabd2f;
+}
+
+html.se-dark-mode.se-theme-gruvbox-dark .message,
+html.se-dark-mode.se-theme-gruvbox-dark .errorlist,
+html.se-dark-mode.se-theme-gruvbox-dark .notice {
+    background-color: #3c3836 !important;
+    border-color: #665c54 !important;
     color: #fbf1c7 !important;
 }
 
@@ -362,9 +735,16 @@ html.se-theme-gruvbox-light #navigationPanel {
     color: #3c3836 !important;
 }
 
+html.se-theme-gruvbox-light #navigationPanel ul,
+html.se-theme-gruvbox-light #navigationPanel li {
+    background-color: transparent !important;
+    border-color: #d5c4a1 !important;
+}
+
 html.se-theme-gruvbox-light #navigationPanel a,
 html.se-theme-gruvbox-light #navigationPanel a:visited {
     color: #3c3836 !important;
+    background-color: transparent !important;
 }
 
 html.se-theme-gruvbox-light #navigationPanel a:hover,
@@ -381,6 +761,10 @@ html.se-theme-gruvbox-light h4,
 html.se-theme-gruvbox-light h5,
 html.se-theme-gruvbox-light h6 {
     color: #282828 !important;
+    border-color: #d5c4a1 !important;
+}
+
+html.se-theme-gruvbox-light hr {
     border-color: #d5c4a1 !important;
 }
 
@@ -403,6 +787,36 @@ html.se-theme-gruvbox-light a.stdlink:hover,
 html.se-theme-gruvbox-light #header a:hover,
 html.se-theme-gruvbox-light body .mainsphinx a:hover {
     color: #b57614 !important;
+}
+
+/* Sphinx / problem statement content */
+html.se-theme-gruvbox-light .mainsphinx {
+    background-color: transparent !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light .mainsphinx blockquote,
+html.se-theme-gruvbox-light .mainsphinx .admonition,
+html.se-theme-gruvbox-light .mainsphinx .note,
+html.se-theme-gruvbox-light .mainsphinx .warning {
+    background-color: #f2e5bc !important;
+    border-color: #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light .mainsphinx table.docutils,
+html.se-theme-gruvbox-light .mainsphinx table.docutils th,
+html.se-theme-gruvbox-light .mainsphinx table.docutils td {
+    border-color: #d5c4a1 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light .mainsphinx table.docutils th {
+    background-color: #ebdbb2 !important;
+}
+
+html.se-theme-gruvbox-light .mainsphinx table.docutils td {
+    background-color: #f9f5d7 !important;
 }
 
 html.se-theme-gruvbox-light .se-code-block-wrapper {
@@ -430,6 +844,12 @@ html.se-theme-gruvbox-light .se-font-size-btn:hover,
 html.se-theme-gruvbox-light .se-copy-code-btn:hover {
     background-color: #d5c4a1;
     color: #282828;
+}
+
+html.se-theme-gruvbox-light .se-copy-code-btn.se-copied {
+    background-color: #e4eac0;
+    color: #4f5209;
+    border-color: #98971a;
 }
 
 html.se-theme-gruvbox-light code,
@@ -480,45 +900,119 @@ html.se-theme-gruvbox-light table.results tbody tr:hover {
     background-color: #ebdbb2 !important;
 }
 
-/* Gruvbox Light status cells & badges */
+/* Gruvbox Light status safety net + semantic status cells */
+html.se-theme-gruvbox-light table.results td.status,
+html.se-theme-gruvbox-light table.results td.status *,
+html.se-theme-gruvbox-light table.results td[style*='background'],
+html.se-theme-gruvbox-light table.results td[style*='background'] *,
+html.se-theme-gruvbox-light table.results td [style*='background'] {
+    background-color: #ebdbb2 !important;
+    background: #ebdbb2 !important;
+    color: #3c3836 !important;
+}
+
 html.se-theme-gruvbox-light table.results td.satori-enhancements-status-ok,
 html.se-theme-gruvbox-light table.results td.se-status-ok,
-html.se-theme-gruvbox-light table.results td.se-status-ok > *,
-html.se-theme-gruvbox-light table.results .se-status-ok {
+html.se-theme-gruvbox-light table.results td.status.se-status-ok {
     background-color: #e4eac0 !important;
     background: #e4eac0 !important;
     color: #4f5209 !important;
     border-color: #98971a !important;
+    font-weight: 600;
 }
 
 html.se-theme-gruvbox-light table.results td.satori-enhancements-status-que,
 html.se-theme-gruvbox-light table.results td.se-status-que,
-html.se-theme-gruvbox-light table.results td.se-status-que > *,
-html.se-theme-gruvbox-light table.results .se-status-que {
+html.se-theme-gruvbox-light table.results td.status.se-status-que {
     background-color: #f7e3b5 !important;
     background: #f7e3b5 !important;
     color: #7a4b06 !important;
     border-color: #d79921 !important;
+    font-weight: 600;
 }
 
 html.se-theme-gruvbox-light table.results td.satori-enhancements-status-int,
 html.se-theme-gruvbox-light table.results td.se-status-int,
-html.se-theme-gruvbox-light table.results td.se-status-int > *,
-html.se-theme-gruvbox-light table.results .se-status-int {
+html.se-theme-gruvbox-light table.results td.status.se-status-int {
     background-color: #d6e9e3 !important;
     background: #d6e9e3 !important;
     color: #076678 !important;
     border-color: #458588 !important;
+    font-weight: 600;
 }
 
 html.se-theme-gruvbox-light table.results td.satori-enhancements-status-err,
 html.se-theme-gruvbox-light table.results td.se-status-err,
-html.se-theme-gruvbox-light table.results td.se-status-err > *,
-html.se-theme-gruvbox-light table.results .se-status-err {
+html.se-theme-gruvbox-light table.results td.status.se-status-err {
     background-color: #f5d2cf !important;
     background: #f5d2cf !important;
     color: #9d0006 !important;
     border-color: #cc241d !important;
+    font-weight: 600;
+}
+
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-ok *,
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-que *,
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-int *,
+html.se-theme-gruvbox-light table.results td.satori-enhancements-status-err *,
+html.se-theme-gruvbox-light table.results td.se-status-ok *,
+html.se-theme-gruvbox-light table.results td.se-status-que *,
+html.se-theme-gruvbox-light table.results td.se-status-int *,
+html.se-theme-gruvbox-light table.results td.se-status-err *,
+html.se-theme-gruvbox-light table.results td.status.se-status-ok *,
+html.se-theme-gruvbox-light table.results td.status.se-status-que *,
+html.se-theme-gruvbox-light table.results td.status.se-status-int *,
+html.se-theme-gruvbox-light table.results td.status.se-status-err *,
+html.se-theme-gruvbox-light table.results td.se-status-ok [style*='background'],
+html.se-theme-gruvbox-light table.results td.se-status-que [style*='background'],
+html.se-theme-gruvbox-light table.results td.se-status-int [style*='background'],
+html.se-theme-gruvbox-light table.results td.se-status-err [style*='background'] {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Satori pagination bar (.wheel) in Gruvbox Light */
+html.se-theme-gruvbox-light .wheel {
+    color: #504945 !important;
+    background-color: transparent !important;
+}
+
+html.se-theme-gruvbox-light .wheel a,
+html.se-theme-gruvbox-light .wheel .wheelitem {
+    background-color: #f2e5bc !important;
+    background-image: none !important;
+    color: #076678 !important;
+    border: 1px solid #d5c4a1 !important;
+    border-radius: 3px;
+}
+
+html.se-theme-gruvbox-light .wheel a:hover,
+html.se-theme-gruvbox-light .wheel .wheelitem:hover {
+    background-color: #ebdbb2 !important;
+    color: #282828 !important;
+    border-color: #bdae93 !important;
+}
+
+html.se-theme-gruvbox-light .wheel .wheelitem_current,
+html.se-theme-gruvbox-light .wheel span.wheelitem_current,
+html.se-theme-gruvbox-light .wheel b,
+html.se-theme-gruvbox-light .wheel strong {
+    background-color: #b57614 !important;
+    background-image: none !important;
+    color: #fbf1c7 !important;
+    border: 1px solid #9d6310 !important;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+html.se-theme-gruvbox-light .wheel span:not(.wheelitem):not(.wheelitem_current) {
+    background-color: transparent !important;
+    color: #7c6f64 !important;
+    border-color: transparent !important;
 }
 
 html.se-theme-gruvbox-light input,
@@ -529,10 +1023,23 @@ html.se-theme-gruvbox-light select {
     border-color: #bdae93 !important;
 }
 
+html.se-theme-gruvbox-light input:focus,
+html.se-theme-gruvbox-light textarea:focus,
+html.se-theme-gruvbox-light select:focus {
+    outline: 1px solid #b57614;
+    border-color: #b57614 !important;
+}
+
 html.se-theme-gruvbox-light .button,
 html.se-theme-gruvbox-light a.button,
 html.se-theme-gruvbox-light input[type='submit'],
-html.se-theme-gruvbox-light input[type='button'] {
+html.se-theme-gruvbox-light input[type='button'],
+html.se-theme-gruvbox-light
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn) {
     background: #ebdbb2 !important;
     background-image: none !important;
     color: #3c3836 !important;
@@ -541,12 +1048,34 @@ html.se-theme-gruvbox-light input[type='button'] {
 
 html.se-theme-gruvbox-light .button:hover,
 html.se-theme-gruvbox-light a.button:hover,
-html.se-theme-gruvbox-light input[type='submit']:hover {
+html.se-theme-gruvbox-light input[type='submit']:hover,
+html.se-theme-gruvbox-light input[type='button']:hover,
+html.se-theme-gruvbox-light
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn):hover {
     background: #d5c4a1 !important;
     color: #282828 !important;
 }
 
+html.se-theme-gruvbox-light .button[disabled],
+html.se-theme-gruvbox-light .button[disabled]:hover,
+html.se-theme-gruvbox-light
+    button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
+        .se-font-size-btn
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn):disabled,
+html.se-theme-gruvbox-light input[type='submit']:disabled {
+    background: #f2e5bc !important;
+    color: #928374 !important;
+    border-color: #d5c4a1 !important;
+}
+
 html.se-theme-gruvbox-light #se-problems-filter-bar,
+html.se-theme-gruvbox-light .se-problems-filter-bar,
 html.se-theme-gruvbox-light .se-results-filter-bar,
 html.se-theme-gruvbox-light #results-sidebar,
 html.se-theme-gruvbox-light #contest-select-dialog,
@@ -557,16 +1086,52 @@ html.se-theme-gruvbox-light #se-diff-dialog.se-diff-dialog {
     color: #3c3836 !important;
 }
 
-html.se-theme-gruvbox-light .se-filter-btn {
+html.se-theme-gruvbox-light #contest-select-dialog .stdlink {
+    color: #076678 !important;
+}
+
+html.se-theme-gruvbox-light #se-shortcuts-dialog .se-shortcuts-table tr {
+    border-top-color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light kbd,
+html.se-theme-gruvbox-light #se-shortcuts-dialog kbd {
+    background-color: #f9f5d7;
+    color: #282828;
+    border-color: #bdae93;
+    box-shadow: inset 0 -1px 0 #d5c4a1;
+}
+
+html.se-theme-gruvbox-light .se-problems-search {
+    background-color: #f9f5d7 !important;
+    border-color: #bdae93 !important;
+    color: #3c3836 !important;
+}
+
+html.se-theme-gruvbox-light .se-filter-btn,
+html.se-theme-gruvbox-light .se-results-filter-bar .se-filter-btn {
     background-color: #fbf1c7;
     border-color: #bdae93;
     color: #3c3836;
 }
 
-html.se-theme-gruvbox-light .se-filter-btn.se-filter-active {
+html.se-theme-gruvbox-light .se-filter-btn:hover,
+html.se-theme-gruvbox-light .se-results-filter-bar .se-filter-btn:hover {
+    background-color: #ebdbb2;
+    color: #282828;
+}
+
+html.se-theme-gruvbox-light .se-filter-btn.se-filter-active,
+html.se-theme-gruvbox-light
+    .se-results-filter-bar
+    .se-filter-btn.se-filter-active {
     background-color: #b57614;
     border-color: #9d6310;
     color: #fbf1c7;
+}
+
+html.se-theme-gruvbox-light .se-results-filter-count {
+    color: #665c54;
 }
 
 html.se-theme-gruvbox-light .se-problems-progress {
@@ -577,4 +1142,170 @@ html.se-theme-gruvbox-light .se-group-progress-badge {
     background-color: #e4eac0;
     border-color: #98971a;
     color: #4f5209;
+}
+
+/* Diff modal internals in Gruvbox Light */
+html.se-theme-gruvbox-light .se-diff-header {
+    background-color: #ebdbb2;
+    border-bottom-color: #d5c4a1;
+    color: #282828;
+}
+
+html.se-theme-gruvbox-light .se-diff-table {
+    background-color: #fbf1c7;
+    color: #3c3836;
+}
+
+html.se-theme-gruvbox-light .se-diff-table th {
+    background-color: #ebdbb2;
+    border-bottom-color: #d5c4a1;
+    color: #282828;
+}
+
+html.se-theme-gruvbox-light .se-diff-ln,
+html.se-theme-gruvbox-light .se-diff-left {
+    border-right-color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light .se-diff-ln {
+    background-color: #f2e5bc;
+    color: #7c6f64;
+}
+
+html.se-theme-gruvbox-light .se-diff-del,
+html.se-theme-gruvbox-light .se-diff-ln-del {
+    background-color: #f5d2cf;
+    color: #9d0006;
+}
+
+html.se-theme-gruvbox-light .se-diff-add,
+html.se-theme-gruvbox-light .se-diff-ln-add {
+    background-color: #e4eac0;
+    color: #4f5209;
+}
+
+html.se-theme-gruvbox-light .se-diff-empty,
+html.se-theme-gruvbox-light .se-diff-ln-empty {
+    background-color: #f2e5bc;
+}
+
+/* Ranking table in Gruvbox Light */
+html.se-theme-gruvbox-light div.ranking .se-ranking-wrapper {
+    color: #3c3836;
+}
+
+html.se-theme-gruvbox-light div.ranking .se-ranking-info {
+    color: #504945;
+}
+
+html.se-theme-gruvbox-light div.ranking .se-ranking-btn {
+    background-color: #ebdbb2;
+    color: #3c3836;
+    border-color: #bdae93;
+}
+
+html.se-theme-gruvbox-light div.ranking .se-ranking-btn:hover {
+    background-color: #d5c4a1;
+    color: #282828;
+}
+
+html.se-theme-gruvbox-light div.ranking #table-search-input {
+    background-color: #f9f5d7;
+    color: #3c3836;
+    border-color: #bdae93;
+}
+
+html.se-theme-gruvbox-light div.ranking .se-ranking-scroll,
+html.se-theme-gruvbox-light div.ranking table.se-ranking-table {
+    border-color: #d5c4a1;
+    color: #3c3836;
+}
+
+html.se-theme-gruvbox-light div.ranking table.se-ranking-table a {
+    color: #076678;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    thead
+    > tr
+    > th {
+    background-color: #ebdbb2 !important;
+    color: #282828 !important;
+    border-color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-odd
+    > td {
+    background-color: #f2e5bc !important;
+    color: #3c3836 !important;
+    border-color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-even
+    > td {
+    background-color: #fbf1c7 !important;
+    color: #3c3836 !important;
+    border-color: #d5c4a1;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-pinned-row.se-odd
+    > td {
+    background-color: #f7e3b5 !important;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-pinned-row.se-even
+    > td {
+    background-color: #f9ebca !important;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr.se-my-row
+    > td {
+    background-color: #d6e9e3 !important;
+    color: #282828 !important;
+}
+
+html.se-theme-gruvbox-light
+    div.ranking
+    table.se-ranking-table
+    tbody
+    tr:hover
+    > td {
+    background-color: #e4eac0 !important;
+}
+
+html.se-theme-gruvbox-light div.ranking table.se-ranking-table tfoot td {
+    background-color: #ebd6df !important;
+    color: #3c3836 !important;
+    border-color: #d5c4a1;
+}
+
+/* Satori notices in Gruvbox Light */
+html.se-theme-gruvbox-light .message,
+html.se-theme-gruvbox-light .errorlist,
+html.se-theme-gruvbox-light .notice {
+    background-color: #f2e5bc !important;
+    border-color: #d5c4a1 !important;
+    color: #282828 !important;
 }

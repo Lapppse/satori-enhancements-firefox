@@ -178,12 +178,14 @@ html.se-dark-mode .se-code-block-title {
     color: #d6dce8;
 }
 
+html.se-dark-mode .se-font-size-btn,
 html.se-dark-mode .se-copy-code-btn {
     background-color: #2a3140;
     color: #e2e6ee;
     border: 1px solid #434d64;
 }
 
+html.se-dark-mode .se-font-size-btn:hover,
 html.se-dark-mode .se-copy-code-btn:hover {
     background-color: #374054;
     color: #ffffff;
@@ -297,8 +299,8 @@ html.se-dark-mode input[type='submit'],
 html.se-dark-mode input[type='button'],
 html.se-dark-mode
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
-        .se-filter-btn
-    ) {
+        .se-font-size-btn
+    ):not(.se-filter-btn) {
     background: #2b3242 !important;
     background-image: none !important;
     color: #edf1f7 !important;
@@ -311,8 +313,8 @@ html.se-dark-mode input[type='submit']:hover,
 html.se-dark-mode input[type='button']:hover,
 html.se-dark-mode
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
-        .se-filter-btn
-    ):hover {
+        .se-font-size-btn
+    ):not(.se-filter-btn):hover {
     background: #374056 !important;
     color: #ffffff !important;
     border-color: #5b6a88 !important;
@@ -322,8 +324,8 @@ html.se-dark-mode .button[disabled],
 html.se-dark-mode .button[disabled]:hover,
 html.se-dark-mode
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
-        .se-filter-btn
-    ):disabled,
+        .se-font-size-btn
+    ):not(.se-filter-btn):disabled,
 html.se-dark-mode input[type='submit']:disabled {
     background: #21252f !important;
     color: #6d768a !important;

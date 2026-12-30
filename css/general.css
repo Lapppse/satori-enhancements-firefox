@@ -80,6 +80,15 @@ th .se-code-block-wrapper {
     overflow-x: auto;
 }
 
+#content pre,
+#content pre.literal-block,
+#content code,
+.mainsphinx pre,
+.mainsphinx tt.literal {
+    font-size: var(--se-code-font-size, 13px);
+}
+
+.se-font-size-btn,
 .se-copy-code-btn {
     position: static;
     padding: 2px 8px;
@@ -97,6 +106,12 @@ th .se-code-block-wrapper {
         border-color 0.15s ease;
 }
 
+.se-font-size-btn {
+    padding: 2px 6px;
+}
+
+.se-font-size-btn:hover,
+.se-font-size-btn:focus-visible,
 .se-copy-code-btn:hover,
 .se-copy-code-btn:focus-visible {
     background-color: #e6ebf1;

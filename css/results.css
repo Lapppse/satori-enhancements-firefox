@@ -40,6 +40,12 @@ div.sk-three-bounce.satoriEnhancementsSpinner > .sk-bounce2 {
 }
 
 /* Syntax highlighter line numbers table */
+.hljs,
+.hljs-ln td.hljs-ln-code,
+.hljs-ln td.hljs-ln-numbers {
+    font-size: var(--se-code-font-size, 13px);
+}
+
 .hljs-ln {
     border-collapse: collapse;
     border-spacing: 0;

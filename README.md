@@ -71,6 +71,8 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - **Redesigned Hidden Problems Banner**: Replaced the raw legacy `Unhide` bar with a full-width, dynamically spanned banner featuring a pill count badge (`N hidden` / `N shown`) and styled `Show hidden` / `Re-hide` button across Light, Dark, and Gruvbox themes.
   - **Dark-Reader-Inspired Tabbed Popup**: Redesigned the toolbar popup into 4 accessible tabs (**Home**, **Appearance**, **Editor**, **Features**) exposing all extension settings live — including themes, syntax theme preview, font-size slider, logos, tab width, problem chooser mode, quick extensions, optional cookie extension, and feature toggles.
   - **Switchable Searchable Problem Chooser (Submit)**: Replaced the cramped native dropdown with a compact searchable custom problem chooser (`All` / `Unsolved` / `Solved` filter pills, cached status dots, Polish diacritic-insensitive search, keyboard navigation) plus an instant in-place `Native` / `Custom` switcher synced with Popup and Options.
+- **v1.6.1 — Submit Problem Chooser View Toggle Fix**
+  - Ensured the custom problem chooser trigger is strictly hidden (`display: none !important`) when in **Native view** and updated toggle/settings labels to **Custom view** / **Native view** across Submit, Popup, and Options.
 
 ## Loading Temporarily in Firefox
 

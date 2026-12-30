@@ -49,6 +49,12 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Eliminated quadratic ReDoS/DoS in `detectLanguageExtension` (non-overlapping regexes + 8 KB cap), `highlighter.js` (O(1) line state tracking + 256 KB highlight cap), and `results-list.js` (4,000-row diff render cap with truncation notice).
   - Stored extension dialog references in content-script closures with `instanceof HTMLDialogElement` checks to prevent DOM clobbering.
   - Moved `contestList` storage from `browser.storage.sync` to `browser.storage.local` (with legacy sync read fallback) and moved `cookies` to `optional_permissions` requested on demand when enabling "Keep signed in".
+- **v1.4.0 — Sample Copy Bars, Code Font Size, Dark Status Fix, Gruvbox Themes, Problem Nav & Results Filtering**
+  - Replaced floating Copy overlays with Codeforces-style header bars flush above all `#content pre` sample and source blocks (auto-detecting `Input` / `Output` / `Wejście` / `Wyjście` / filename labels).
+  - Added configurable **Code font size** (`10`–`24` px) in Options plus live `A−` / `A+` quick controls in code and submit headers synced across all code views.
+  - Fixed unreadable dark-mode Status column cells (`OK`, `RTE`, `TLE`, `QUE`, `INT`) via semantic `se-status-*` tagging and high-contrast overrides, and added **Gruvbox Light** & **Gruvbox Dark** page themes and syntax highlighter stylesheets (`css/hjsstyles/gruvbox-*.css`, 20 total themes).
+  - Added per-category **Hide solved** / **Show solved** buttons (and **Hide all solved**), **Previous / Next** problem navigation on problem pages, and **Problem statement** buttons on results list & single submission pages.
+  - Added a **Results status filter bar** (`All`, `OK`, `QUE`, `Errors`, plus dynamic verdict chips with counts) and quick submission notification toggles in the toolbar popup and submission result page.
 
 ## Loading Temporarily in Firefox
 

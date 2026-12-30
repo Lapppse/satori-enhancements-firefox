@@ -23,6 +23,8 @@
         SUBMIT_QUICK_EXTENSIONS_KEY,
         SUBMIT_TAB_SIZE_KEY,
         SUBMIT_TAB_SIZE_DEFAULT,
+        SUBMIT_PROBLEM_CHOOSER_KEY,
+        SUBMIT_PROBLEM_CHOOSER_DEFAULT,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,
         FEATURE_NOTIFICATIONS_KEY,
@@ -245,6 +247,19 @@
         );
         for (const btn of buttons) {
             const selected = Number(btn.dataset.tabSize) === normalized;
+            btn.classList.toggle('active', selected);
+            btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        }
+    }
+
+    function renderProblemChooserMode(mode) {
+        const normalized =
+            mode === 'native' ? 'native' : SUBMIT_PROBLEM_CHOOSER_DEFAULT;
+        const buttons = document.querySelectorAll(
+            '#popup-problem-chooser-toggle .segment-btn',
+        );
+        for (const btn of buttons) {
+            const selected = btn.dataset.chooserMode === normalized;
             btn.classList.toggle('active', selected);
             btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
         }
@@ -508,6 +523,7 @@
 
         renderCodeFontSize(normalizeCodeFontSize(settings[CODE_FONT_SIZE_KEY]));
         renderTabSize(settings[SUBMIT_TAB_SIZE_KEY]);
+        renderProblemChooserMode(settings[SUBMIT_PROBLEM_CHOOSER_KEY]);
 
         for (const input of document.querySelectorAll(
             'input[name="popup-primary-logo"]',
@@ -738,6 +754,22 @@
             });
         }
 
+        // Editor tab: problem chooser mode toggle
+        for (const btn of document.querySelectorAll(
+            '#popup-problem-chooser-toggle .segment-btn',
+        )) {
+            btn.addEventListener('click', () => {
+                const mode =
+                    btn.dataset.chooserMode === 'native'
+                        ? 'native'
+                        : SUBMIT_PROBLEM_CHOOSER_DEFAULT;
+                renderProblemChooserMode(mode);
+                storage
+                    .set({ [SUBMIT_PROBLEM_CHOOSER_KEY]: mode })
+                    .catch(console.error);
+            });
+        }
+
         // Editor tab: quick extensions input
         const extForm = document.getElementById('popup-extensions-form');
         const extInput = document.getElementById('popup-quick-extensions');
@@ -870,6 +902,11 @@
                 }
                 if (SUBMIT_TAB_SIZE_KEY in changes) {
                     renderTabSize(changes[SUBMIT_TAB_SIZE_KEY].newValue);
+                }
+                if (SUBMIT_PROBLEM_CHOOSER_KEY in changes) {
+                    renderProblemChooserMode(
+                        changes[SUBMIT_PROBLEM_CHOOSER_KEY].newValue,
+                    );
                 }
                 if (FEATURE_NOTIFICATIONS_KEY in changes) {
                     syncNotificationToggles(

@@ -202,6 +202,12 @@ describe('SatoriConfig', () => {
         );
         assert.equal(
             SatoriConfig.DEFAULT_SETTINGS[
+                SatoriConfig.SUBMIT_PROBLEM_CHOOSER_KEY
+            ],
+            'custom',
+        );
+        assert.equal(
+            SatoriConfig.DEFAULT_SETTINGS[
                 SatoriConfig.HIGHLIGHT_JS_STYLE_DARK_KEY
             ],
             'atom-one-dark',

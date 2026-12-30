@@ -412,6 +412,33 @@
                 </section>
 
                 <section class="popup-section">
+                    <span class="field-label">Submit problem chooser</span>
+                    <div
+                        id="popup-problem-chooser-toggle"
+                        class="segmented-control segmented-two"
+                        role="group"
+                        aria-label="Submit problem chooser"
+                    >
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-chooser-mode="custom"
+                            aria-pressed="true"
+                        >
+                            Custom (searchable)
+                        </button>
+                        <button
+                            type="button"
+                            class="segment-btn"
+                            data-chooser-mode="native"
+                            aria-pressed="false"
+                        >
+                            Native select
+                        </button>
+                    </div>
+                </section>
+
+                <section class="popup-section">
                     <form id="popup-extensions-form" class="popup-field">
                         <label
                             class="field-label"

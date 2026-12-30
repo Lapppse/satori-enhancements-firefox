@@ -14,6 +14,8 @@
         SUBMIT_QUICK_EXTENSIONS_KEY,
         SUBMIT_TAB_SIZE_KEY,
         SUBMIT_TAB_SIZE_DEFAULT,
+        SUBMIT_PROBLEM_CHOOSER_KEY,
+        SUBMIT_PROBLEM_CHOOSER_DEFAULT,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,
         FEATURE_NOTIFICATIONS_KEY,
@@ -81,6 +83,9 @@
             'submitQuickExtensions',
         );
         const submitTabSizeSelect = document.getElementById('submitTabSize');
+        const submitProblemChooserSelect = document.getElementById(
+            'submitProblemChooser',
+        );
         const signedInDurationSelect = document.getElementById(
             'keepSignedInDuration',
         );
@@ -290,6 +295,21 @@
                 .catch(console.error);
         }
 
+        function saveSubmitProblemChooser() {
+            if (!submitProblemChooserSelect) {
+                return;
+            }
+            const mode =
+                submitProblemChooserSelect.value === 'native'
+                    ? 'native'
+                    : SUBMIT_PROBLEM_CHOOSER_DEFAULT;
+            storage
+                .set({
+                    [SUBMIT_PROBLEM_CHOOSER_KEY]: mode,
+                })
+                .catch(console.error);
+        }
+
         async function saveKeepSignedInDuration() {
             if (!signedInDurationSelect) {
                 return;
@@ -378,6 +398,14 @@
                         ? 2
                         : SUBMIT_TAB_SIZE_DEFAULT;
                 submitTabSizeSelect.value = String(savedTab);
+            }
+
+            if (submitProblemChooserSelect) {
+                const savedChooser =
+                    items[SUBMIT_PROBLEM_CHOOSER_KEY] === 'native'
+                        ? 'native'
+                        : SUBMIT_PROBLEM_CHOOSER_DEFAULT;
+                submitProblemChooserSelect.value = savedChooser;
             }
 
             for (const { key, input } of featureInputs) {
@@ -490,6 +518,16 @@
                             : SUBMIT_TAB_SIZE_DEFAULT;
                     submitTabSizeSelect.value = String(nextTab);
                 }
+                if (
+                    SUBMIT_PROBLEM_CHOOSER_KEY in changes &&
+                    submitProblemChooserSelect
+                ) {
+                    submitProblemChooserSelect.value =
+                        changes[SUBMIT_PROBLEM_CHOOSER_KEY].newValue ===
+                        'native'
+                            ? 'native'
+                            : SUBMIT_PROBLEM_CHOOSER_DEFAULT;
+                }
             });
         }
 
@@ -559,6 +597,13 @@
 
         if (submitTabSizeSelect) {
             submitTabSizeSelect.addEventListener('change', saveSubmitTabSize);
+        }
+
+        if (submitProblemChooserSelect) {
+            submitProblemChooserSelect.addEventListener(
+                'change',
+                saveSubmitProblemChooser,
+            );
         }
 
         for (const { key, input } of featureInputs) {

@@ -59,6 +59,10 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Added live zero-dependency syntax highlighting in the Submit page typing window using a synchronized transparent `<textarea>` over `<pre>` backdrop powered by `js/highlighter.js` and all 20 bundled themes (including newly added Go language highlighting and 128 KB interactive size cap).
   - Added automatic `Enter` indentation (preserving leading whitespace, indenting after `{`, `(`, `[`, `:`, and expanding `{|}` onto an indented middle line) plus smart `}` dedent with native Firefox undo & IME composition safety.
   - Added a **2 / 4-space tab width** toggle (`Tab: 2 | 4`) right in the Submit editor header bar and in Options (`submitTabSize`), synced live across tabs.
+- **v1.5.1 — Review Fixes (Show Solved, Editor Scroll Slack & Privacy Hygiene)**
+  - Cleared `satori-enhancements-collapsed` when un-hiding rows via **Show solved** / **Show all solved**.
+  - Added bottom/right scroll slack padding to `.se-code-backdrop` so submit editor highlight alignment stays exact when scrollbars appear.
+  - Guarded the submission page notifications toggle against persisting to `storage.sync` in Private Browsing and removed a duplicate `submitTabSize` listener in `options.js`.
 
 ## Loading Temporarily in Firefox
 

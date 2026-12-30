@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Satori Enhancements",
     "description": "Adds useful enhancements to the Satori Online Judge website (Firefox edition).",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "browser_specific_settings": {
         "gecko": {
             "id": "{a7a2f4f4-8648-4221-8e88-af047e0fe5ca}",

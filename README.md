@@ -63,6 +63,14 @@ A pure Vanilla JavaScript, zero-dependency **Firefox Manifest V3** standalone fo
   - Cleared `satori-enhancements-collapsed` when un-hiding rows via **Show solved** / **Show all solved**.
   - Added bottom/right scroll slack padding to `.se-code-backdrop` so submit editor highlight alignment stays exact when scrollbars appear.
   - Guarded the submission page notifications toggle against persisting to `storage.sync` in Private Browsing and removed a duplicate `submitTabSize` listener in `options.js`.
+- **v1.6.0 — Contrast & Gruvbox Overhaul, Tabbed Popup Settings, Submit Syntax Fix & Searchable Problem Chooser**
+  - **Dark Mode, Status Contrast, `ANS` Verdict & Pagination**: Fixed Satori status cell specificity so nested wrappers never bleed bright pastel backgrounds or double borders over dark status tints, corrected `ANS` (Wrong Answer) classification from `'ok'` to `'err'`, tagged all nested status cell descendants, and styled Satori's `.wheel` pagination bar across Dark, Gruvbox Dark, and Gruvbox Light.
+  - **Full Gruvbox Dark & Gruvbox Light Coverage**: Scoped Gruvbox Dark rules under `html.se-dark-mode.se-theme-gruvbox-dark` so Gruvbox Dark cleanly out-ranks later-loaded page dark stylesheets, and completed Gruvbox Light styling for ranking, diff modal, buttons, `.mainsphinx` tables/admonitions, pagination, and notices.
+  - **Dark-Theme Monochrome TCS Logos**: Tagged monochrome primary header logos (`tcs` / `alternative`) with `.se-primary-logo-monochrome` (preserving the full-color Satori banner), applied crisp Dark & warm Gruvbox Dark inversion filters to primary/secondary logos, and synced logo changes live across open Satori tabs.
+  - **Submit Live Syntax Highlighting & Editable Font Size**: Switched the submit overlay backdrop to a `<div>` with zero-latency `:where()` built-in syntax colors (preventing Satori's `#content pre` from overriding theme colors and preserving fallback highlighting even if theme CSS injection fails), added synchronous highlighting on normal typing, language auto-detection while typing, full Gruvbox/theme reactivity, and a direct editable numeric font-size input (`10–24px`) live-synced with `A−` / `A+` and settings.
+  - **Redesigned Hidden Problems Banner**: Replaced the raw legacy `Unhide` bar with a full-width, dynamically spanned banner featuring a pill count badge (`N hidden` / `N shown`) and styled `Show hidden` / `Re-hide` button across Light, Dark, and Gruvbox themes.
+  - **Dark-Reader-Inspired Tabbed Popup**: Redesigned the toolbar popup into 4 accessible tabs (**Home**, **Appearance**, **Editor**, **Features**) exposing all extension settings live — including themes, syntax theme preview, font-size slider, logos, tab width, problem chooser mode, quick extensions, optional cookie extension, and feature toggles.
+  - **Switchable Searchable Problem Chooser (Submit)**: Replaced the cramped native dropdown with a compact searchable custom problem chooser (`All` / `Unsolved` / `Solved` filter pills, cached status dots, Polish diacritic-insensitive search, keyboard navigation) plus an instant in-place `Native` / `Custom` switcher synced with Popup and Options.
 
 ## Loading Temporarily in Firefox
 
@@ -116,7 +124,7 @@ Notes for installing the `.xpi`:
 ├── popup.html             # Toolbar popup (theme toggle, contests, recent submissions)
 ├── LICENSE                # MIT License
 ├── README.md              # This file
-├── css/                   # Page stylesheets, dark mode, popup & 18 syntax themes (hjsstyles/)
+├── css/                   # Page stylesheets, dark mode, Gruvbox themes, popup & 20 syntax themes (hjsstyles/)
 │   ├── contest.css
 │   ├── dark-mode.css
 │   ├── general.css
@@ -128,7 +136,8 @@ Notes for installing the `.xpi`:
 │   ├── results-list.css
 │   ├── results.css
 │   ├── submit.css
-│   └── hjsstyles/         # 18 bundled syntax highlighter color themes
+│   ├── themes.css
+│   └── hjsstyles/         # 20 bundled syntax highlighter color themes
 ├── icons/                 # Extension toolbar/store icons (16, 48, 128 px)
 ├── images/                # Bundled Satori/TCS logo assets
 ├── tests/                 # Zero-dependency Node test suite (`node --test tests/`, excluded from .xpi)

@@ -13,6 +13,7 @@
         SATORI_URL_HTTPS,
         THEME_MODE_KEY,
         THEME_MODES,
+        FEATURE_NOTIFICATIONS_KEY,
         DEFAULT_SETTINGS,
     } = config;
     const {
@@ -261,7 +262,11 @@
 
     async function loadPopupData() {
         const [settings, localContestsData, recentData] = await Promise.all([
-            getSettings({ [THEME_MODE_KEY]: DEFAULT_SETTINGS[THEME_MODE_KEY] }),
+            getSettings({
+                [THEME_MODE_KEY]: DEFAULT_SETTINGS[THEME_MODE_KEY],
+                [FEATURE_NOTIFICATIONS_KEY]:
+                    DEFAULT_SETTINGS[FEATURE_NOTIFICATIONS_KEY],
+            }),
             localStorage
                 .get({ contestList: [] })
                 .catch(() => ({ contestList: [] })),
@@ -283,6 +288,12 @@
         }
 
         applyThemeMode(settings[THEME_MODE_KEY]);
+        const notifToggle = document.getElementById(
+            'popup-notifications-toggle',
+        );
+        if (notifToggle) {
+            notifToggle.checked = settings[FEATURE_NOTIFICATIONS_KEY] !== false;
+        }
         renderContestList(contestList);
         renderRecentSubmissions(recentData?.recentSubmissions);
     }
@@ -353,6 +364,17 @@
             });
         }
 
+        const notifToggle = document.getElementById(
+            'popup-notifications-toggle',
+        );
+        if (notifToggle) {
+            notifToggle.addEventListener('change', () => {
+                storage
+                    .set({ [FEATURE_NOTIFICATIONS_KEY]: notifToggle.checked })
+                    .catch(console.error);
+            });
+        }
+
         if (darkMediaQuery && typeof darkMediaQuery.addEventListener === 'function') {
             darkMediaQuery.addEventListener('change', () => {
                 if (currentThemeMode === 'system') {
@@ -378,6 +400,16 @@
             browser.storage.onChanged.addListener((changes) => {
                 if (THEME_MODE_KEY in changes) {
                     applyThemeMode(changes[THEME_MODE_KEY].newValue);
+                }
+                if (FEATURE_NOTIFICATIONS_KEY in changes) {
+                    const toggle = document.getElementById(
+                        'popup-notifications-toggle',
+                    );
+                    if (toggle) {
+                        toggle.checked =
+                            changes[FEATURE_NOTIFICATIONS_KEY].newValue !==
+                            false;
+                    }
                 }
                 if ('contestList' in changes) {
                     renderContestList(changes.contestList.newValue);

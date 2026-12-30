@@ -1,3 +1,80 @@
+/* Results list status filter bar */
+
+.se-results-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 10px 0;
+    padding: 6px 10px;
+    border: 1px solid #c8c8dc;
+    border-radius: 4px;
+    background-color: #f6f6fc;
+}
+
+.se-results-filter-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.se-results-filter-bar .se-filter-btn {
+    padding: 3px 9px;
+    border: 1px solid #b5b5cc;
+    border-radius: 3px;
+    background-color: #ffffff;
+    color: #222233;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.se-results-filter-bar .se-filter-btn:hover {
+    background-color: #ececfa;
+}
+
+.se-results-filter-bar .se-filter-btn.se-filter-active {
+    background-color: #3b5998;
+    border-color: #2d4373;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.se-results-filter-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: #4a5264;
+    white-space: nowrap;
+}
+
+table.results tr.se-result-filtered-out {
+    display: none;
+}
+
+html.se-dark-mode .se-results-filter-bar {
+    background-color: #242632;
+    border-color: #3d4154;
+}
+
+html.se-dark-mode .se-results-filter-bar .se-filter-btn {
+    background-color: #2d3040;
+    border-color: #4a4f66;
+    color: #e2e4f0;
+}
+
+html.se-dark-mode .se-results-filter-bar .se-filter-btn:hover {
+    background-color: #383c50;
+}
+
+html.se-dark-mode .se-results-filter-bar .se-filter-btn.se-filter-active {
+    background-color: #4b74c9;
+    border-color: #5e88df;
+    color: #ffffff;
+}
+
+html.se-dark-mode .se-results-filter-count {
+    color: #a4adc0;
+}
+
 /* Side-by-side submission diff UI & modal */
 
 .se-compare-btn {

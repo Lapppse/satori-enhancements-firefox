@@ -197,6 +197,10 @@ describe('SatoriConfig', () => {
             13,
         );
         assert.equal(
+            SatoriConfig.DEFAULT_SETTINGS[SatoriConfig.SUBMIT_TAB_SIZE_KEY],
+            4,
+        );
+        assert.equal(
             SatoriConfig.DEFAULT_SETTINGS[
                 SatoriConfig.HIGHLIGHT_JS_STYLE_DARK_KEY
             ],

@@ -248,7 +248,7 @@ html.se-theme-gruvbox-dark input[type='button'],
 html.se-theme-gruvbox-dark
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
         .se-font-size-btn
-    ):not(.se-filter-btn) {
+    ):not(.se-tab-size-btn):not(.se-filter-btn) {
     background: #3c3836 !important;
     color: #ebdbb2 !important;
     border-color: #665c54 !important;
@@ -260,7 +260,7 @@ html.se-theme-gruvbox-dark input[type='submit']:hover,
 html.se-theme-gruvbox-dark
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
         .se-font-size-btn
-    ):not(.se-filter-btn):hover {
+    ):not(.se-tab-size-btn):not(.se-filter-btn):hover {
     background: #504945 !important;
     color: #fbf1c7 !important;
 }

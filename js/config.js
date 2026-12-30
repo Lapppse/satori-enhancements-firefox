@@ -27,6 +27,9 @@
     const CODE_FONT_SIZE_MIN = 10;
     const CODE_FONT_SIZE_MAX = 24;
     const SUBMIT_QUICK_EXTENSIONS_KEY = 'submitQuickExtensions';
+    const SUBMIT_TAB_SIZE_KEY = 'submitTabSize';
+    const SUBMIT_TAB_SIZE_DEFAULT = 4;
+    const VALID_SUBMIT_TAB_SIZES = Object.freeze([2, 4]);
 
     const FEATURE_REMOVE_EU_LOGOS_KEY = 'featureRemoveEuLogos';
     const FEATURE_LAST_CONTEST_REDIRECT_KEY = 'featureLastContestRedirect';
@@ -44,6 +47,7 @@
         [THEME_MODE_KEY]: 'system',
         [CODE_FONT_SIZE_KEY]: CODE_FONT_SIZE_DEFAULT,
         [SUBMIT_QUICK_EXTENSIONS_KEY]: 'c, cpp, py, asm, sql, java, rs, go',
+        [SUBMIT_TAB_SIZE_KEY]: SUBMIT_TAB_SIZE_DEFAULT,
         [FEATURE_REMOVE_EU_LOGOS_KEY]: true,
         [FEATURE_LAST_CONTEST_REDIRECT_KEY]: true,
         [FEATURE_NOTIFICATIONS_KEY]: true,
@@ -102,6 +106,9 @@
         CODE_FONT_SIZE_MIN,
         CODE_FONT_SIZE_MAX,
         SUBMIT_QUICK_EXTENSIONS_KEY,
+        SUBMIT_TAB_SIZE_KEY,
+        SUBMIT_TAB_SIZE_DEFAULT,
+        VALID_SUBMIT_TAB_SIZES,
         FEATURE_REMOVE_EU_LOGOS_KEY,
         FEATURE_LAST_CONTEST_REDIRECT_KEY,
         FEATURE_NOTIFICATIONS_KEY,

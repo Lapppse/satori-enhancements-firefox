@@ -18,6 +18,8 @@ describe('highlighter.js', () => {
         assert.equal(SatoriHighlighter.normalizeLanguage('py3'), 'python');
         assert.equal(SatoriHighlighter.normalizeLanguage('asm'), 'x86asm');
         assert.equal(SatoriHighlighter.normalizeLanguage('rs'), 'rust');
+        assert.equal(SatoriHighlighter.normalizeLanguage('go'), 'go');
+        assert.equal(SatoriHighlighter.normalizeLanguage('golang'), 'go');
         assert.equal(SatoriHighlighter.normalizeLanguage('pas'), 'pascal');
         assert.equal(SatoriHighlighter.normalizeLanguage('hs'), 'haskell');
         assert.equal(SatoriHighlighter.normalizeLanguage('ts'), 'js');
@@ -50,6 +52,10 @@ describe('highlighter.js', () => {
             [
                 'rust',
                 'fn main() {\n    let v: Vec<i32> = Vec::new();\n    let ok = true;\n}\n',
+            ],
+            [
+                'go',
+                'package main\n// greet\nfunc main() {\n    var x int = 42\n    s := `raw\nstring`\n    if x != 0 && s != "" { println(nil) }\n}\n',
             ],
             [
                 'pascal',
@@ -125,6 +131,57 @@ describe('highlighter.js', () => {
         SatoriHighlighter.highlightElement(mockBlock, 'cpp');
         assert.equal(removedHljs, true);
         assert.equal(mockBlock.textContent, huge);
+    });
+
+    it('renders inline tokens for submit editor overlay without tables and enforces size cap', () => {
+        const nodes = [];
+        const makeFragment = () => ({
+            children: [],
+            appendChild(n) {
+                this.children.push(n);
+                return n;
+            },
+        });
+        const mockDoc = {
+            createDocumentFragment: makeFragment,
+            createElement(tag) {
+                return { tag, className: '', textContent: '' };
+            },
+            createTextNode(text) {
+                return { text };
+            },
+        };
+        const target = {
+            ownerDocument: mockDoc,
+            textContent: '',
+            replaceChildren(frag) {
+                nodes.length = 0;
+                nodes.push(...frag.children);
+            },
+        };
+
+        const res = SatoriHighlighter.renderTokensToElement(
+            target,
+            'func main() {\n',
+            'go',
+        );
+        assert.deepEqual(res, { highlighted: true, truncated: false });
+        assert.ok(nodes.some((n) => n.tag === 'span' && n.className === 'hljs-keyword' && n.textContent === 'func'));
+        assert.equal(nodes.some((n) => n.tag === 'table'), false);
+        // Trailing newline padded for <pre> overlay line height parity
+        assert.equal(nodes[nodes.length - 1].text, '\n');
+
+        // Exceeding MAX_INLINE_HIGHLIGHT_CHARS falls back cleanly to plain text
+        const oversized = 'a'.repeat(
+            SatoriHighlighter.MAX_INLINE_HIGHLIGHT_CHARS + 5,
+        );
+        const capRes = SatoriHighlighter.renderTokensToElement(
+            target,
+            oversized,
+            'cpp',
+        );
+        assert.deepEqual(capRes, { highlighted: false, truncated: true });
+        assert.equal(target.textContent, oversized);
     });
 });
 
@@ -549,6 +606,100 @@ describe('submit.js helpers', () => {
         assert.deepEqual(
             SatoriSubmit.parseQuickExtensions('!!!, ...'),
             SatoriSubmit.DEFAULT_QUICK_EXTENSIONS,
+        );
+    });
+
+    it('supports 2/4-space tab indentation, Enter auto-indent, brace expansion, and smart } dedent', () => {
+        assert.equal(SatoriSubmit.normalizeTabSize(2), 2);
+        assert.equal(SatoriSubmit.normalizeTabSize('2'), 2);
+        assert.equal(SatoriSubmit.normalizeTabSize(4), 4);
+        assert.equal(SatoriSubmit.normalizeTabSize(99), 4);
+
+        assert.equal(SatoriSubmit.extractLanguageFromFilename('sol.cpp'), 'cpp');
+        assert.equal(SatoriSubmit.extractLanguageFromFilename('main.GO'), 'go');
+        assert.equal(SatoriSubmit.extractLanguageFromFilename('Makefile'), null);
+
+        const apply = (val, edit) =>
+            val.slice(0, edit.replaceStart) +
+            edit.replacement +
+            val.slice(edit.replaceEnd);
+
+        // Single-caret Tab with 2 spaces and 4 spaces
+        const t2 = SatoriSubmit.computeTabEdit('x', 0, 0, false, 2);
+        assert.equal(apply('x', t2), '  x');
+        assert.equal(t2.nextStart, 2);
+
+        const t4 = SatoriSubmit.computeTabEdit('x', 0, 0, false, 4);
+        assert.equal(apply('x', t4), '    x');
+        assert.equal(t4.nextStart, 4);
+
+        // Multi-line Tab indent & Shift+Tab outdent (2-space)
+        const multi = 'a\nb';
+        const indentMulti = SatoriSubmit.computeTabEdit(multi, 0, 3, false, 2);
+        assert.equal(apply(multi, indentMulti), '  a\n  b');
+        const outdentMulti = SatoriSubmit.computeTabEdit(
+            '  a\n  b',
+            0,
+            7,
+            true,
+            2,
+        );
+        assert.equal(apply('  a\n  b', outdentMulti), 'a\nb');
+
+        // Enter preserves indentation and adds 1 indent unit after {, (, [, :
+        const afterBrace = SatoriSubmit.computeEnterAutoIndent(
+            '  if (x) {',
+            10,
+            10,
+            2,
+        );
+        assert.equal(apply('  if (x) {', afterBrace), '  if (x) {\n    ');
+        assert.equal(afterBrace.nextStart, 15);
+
+        const afterColon = SatoriSubmit.computeEnterAutoIndent(
+            'def f():',
+            8,
+            8,
+            4,
+        );
+        assert.equal(apply('def f():', afterColon), 'def f():\n    ');
+
+        // Expanding {|} places caret on indented middle line and aligns }
+        const expand = SatoriSubmit.computeEnterAutoIndent(
+            '  int main() {}',
+            14,
+            14,
+            2,
+        );
+        assert.equal(
+            apply('  int main() {}', expand),
+            '  int main() {\n    \n  }',
+        );
+        assert.equal(expand.nextStart, 19);
+
+        // Smart closing brace dedent on whitespace-only prefix
+        const dedent4 = SatoriSubmit.computeClosingBraceDedent(
+            '    ',
+            4,
+            4,
+            4,
+        );
+        assert.equal(apply('    ', dedent4), '}');
+        assert.equal(dedent4.nextStart, 1);
+
+        const dedent2 = SatoriSubmit.computeClosingBraceDedent(
+            '    ',
+            4,
+            4,
+            2,
+        );
+        assert.equal(apply('    ', dedent2), '  }');
+        assert.equal(dedent2.nextStart, 3);
+
+        // Non-whitespace before caret does NOT trigger dedent
+        assert.equal(
+            SatoriSubmit.computeClosingBraceDedent('  x ', 4, 4, 2),
+            null,
         );
     });
 });

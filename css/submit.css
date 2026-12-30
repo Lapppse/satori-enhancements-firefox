@@ -45,18 +45,149 @@ html.se-dark-mode #content .se-submit-code-header {
     border-color: #3c4456;
 }
 
-#content table td > textarea {
-    resize: vertical;
-    min-height: 120px;
-    height: 220px;
+.se-tab-size-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-right: 4px;
+}
+
+.se-tab-size-label {
+    font-size: 11px;
+    color: inherit;
+    opacity: 0.8;
+    margin-right: 2px;
+}
+
+.se-tab-size-btn {
+    padding: 2px 6px;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #24292f;
+    background-color: #ffffff;
+    border: 1px solid #b8c2cc;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.se-tab-size-btn.is-active {
+    background-color: #3b5998;
+    border-color: #2d4373;
+    color: #ffffff;
+}
+
+html.se-dark-mode .se-tab-size-btn {
+    background-color: #2a3140 !important;
+    color: #e2e6ee !important;
+    border-color: #434d64 !important;
+}
+
+html.se-dark-mode .se-tab-size-btn.is-active {
+    background-color: #4b74c9 !important;
+    border-color: #5e88df !important;
+    color: #ffffff !important;
+}
+
+html.se-theme-gruvbox-dark .se-tab-size-btn.is-active {
+    background-color: #d79921 !important;
+    border-color: #fabd2f !important;
+    color: #1d2021 !important;
+}
+
+html.se-theme-gruvbox-light .se-tab-size-btn.is-active {
+    background-color: #b57614 !important;
+    border-color: #9d6310 !important;
+    color: #fbf1c7 !important;
+}
+
+#content .se-code-editor {
+    position: relative;
+    width: 100%;
+    border: 1px solid #c5cdd4;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+    box-sizing: border-box;
+    --se-submit-tab-size: 4;
+}
+
+html.se-dark-mode #content .se-code-editor {
+    border-color: #3c4456;
+}
+
+html.se-theme-gruvbox-dark #content .se-code-editor {
+    border-color: #504945;
+}
+
+html.se-theme-gruvbox-light #content .se-code-editor {
+    border-color: #bdae93;
+}
+
+#content .se-code-editor .se-code-backdrop,
+#content .se-code-editor textarea#code-textarea {
     font-family:
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         'Liberation Mono', 'Courier New', monospace;
     font-size: var(--se-code-font-size, 13px);
-    line-height: 1.4;
-    tab-size: 4;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
+    line-height: 1.45;
+    letter-spacing: normal;
+    tab-size: var(--se-submit-tab-size, 4);
+    padding: 8px 10px;
+    margin: 0;
+    border: none !important;
+    border-radius: 0;
+    white-space: pre;
+    overflow-wrap: normal;
+    word-break: normal;
+    box-sizing: border-box;
+}
+
+#content .se-code-editor .se-code-backdrop {
+    display: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    -moz-user-select: none;
+    user-select: none;
+    z-index: 1;
+}
+
+#content .se-code-editor.se-highlight-active .se-code-backdrop {
+    display: block;
+}
+
+#content .se-code-editor .hljs * {
+    font-weight: inherit !important;
+    font-style: normal !important;
+}
+
+#content .se-code-editor textarea#code-textarea {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    resize: vertical;
+    min-height: 140px;
+    height: 240px;
+    overflow: auto;
+}
+
+#content .se-code-editor.se-highlight-active textarea#code-textarea,
+html.se-dark-mode #content .se-code-editor.se-highlight-active textarea#code-textarea,
+html.se-theme-gruvbox-dark #content .se-code-editor.se-highlight-active textarea#code-textarea,
+html.se-theme-gruvbox-light #content .se-code-editor.se-highlight-active textarea#code-textarea {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+}
+
+#content .se-code-editor.se-highlight-active textarea#code-textarea::selection {
+    background-color: rgba(100, 150, 255, 0.32);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
 }
 
 #content .input-row {

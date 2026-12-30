@@ -10,6 +10,7 @@
 
     const { THEME_MODE_KEY, FEATURE_NOTIFICATIONS_KEY } = config;
     const {
+        isIncognitoContext,
         getSettings,
         getSatoriBaseUrl,
         resolveIsDarkMode: resolveThemeDark,
@@ -55,9 +56,11 @@
         btn.addEventListener('click', () => {
             notificationsEnabled = !notificationsEnabled;
             syncNotifToggleLabel();
-            storage
-                .set({ [FEATURE_NOTIFICATIONS_KEY]: notificationsEnabled })
-                .catch(console.error);
+            if (!isIncognitoContext()) {
+                storage
+                    .set({ [FEATURE_NOTIFICATIONS_KEY]: notificationsEnabled })
+                    .catch(console.error);
+            }
         });
         notifToggleButton = btn;
         syncNotifToggleLabel();

@@ -396,6 +396,24 @@ describe('problems.js', () => {
             ),
             { action: 'none', targets: [], solvedCount: 0 },
         );
+
+        // Regression test: un-hiding ("Show solved") clears satori-enhancements-collapsed
+        const classes = new Set();
+        const mockRow = {
+            classList: {
+                toggle(cls, force) {
+                    if (force) {
+                        classes.add(cls);
+                    } else {
+                        classes.delete(cls);
+                    }
+                },
+            },
+        };
+        SatoriProblems.applyRowHiddenVisibility(mockRow, true, true);
+        assert.equal(classes.has('satori-enhancements-collapsed'), true);
+        SatoriProblems.applyRowHiddenVisibility(mockRow, false, true);
+        assert.equal(classes.has('satori-enhancements-collapsed'), false);
     });
 });
 

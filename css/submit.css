@@ -147,6 +147,7 @@ html.se-theme-gruvbox-light #content .se-code-editor {
     display: none;
     position: absolute;
     inset: 0;
+    padding: 8px 28px 28px 10px;
     overflow: hidden;
     pointer-events: none;
     -moz-user-select: none;

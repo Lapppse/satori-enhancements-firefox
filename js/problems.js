@@ -118,6 +118,25 @@
         };
     }
 
+    /**
+     * Update a problem row's collapsed CSS class when toggling hidden state.
+     * Hides the row when `hide && problemsHidden`; always clears the collapsed
+     * class when `hide` is false so "Show solved" restores visibility.
+     * @param {{ classList: { toggle: (cls: string, force: boolean) => void } }} tr
+     * @param {boolean} hide
+     * @param {boolean} problemsHidden
+     */
+    function applyRowHiddenVisibility(tr, hide, problemsHidden) {
+        if (!tr || !tr.classList) {
+            return;
+        }
+        if (hide && problemsHidden) {
+            tr.classList.toggle('satori-enhancements-collapsed', true);
+        } else if (!hide) {
+            tr.classList.toggle('satori-enhancements-collapsed', false);
+        }
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             STATUS_ERR,
@@ -129,6 +148,7 @@
             classifyStatus,
             parseResultsStatusesFromDocument,
             computeSolvedToggleTargets,
+            applyRowHiddenVisibility,
         };
     }
 
@@ -578,9 +598,11 @@
                 hiddenProblemTrs.splice(idx, 1);
             }
 
-            if (hide && hiddenProblemsController.problemsHidden) {
-                setTrVisibility(tr, false);
-            }
+            applyRowHiddenVisibility(
+                tr,
+                hide,
+                hiddenProblemsController.problemsHidden,
+            );
 
             const hideBtn = tr.querySelector(
                 'td > a.satori_enhancements_hide_btn',

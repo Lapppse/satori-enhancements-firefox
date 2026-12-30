@@ -380,11 +380,7 @@
                 submitTabSizeSelect.value = String(savedTab);
             }
 
-            if (submitTabSizeSelect) {
-            submitTabSizeSelect.addEventListener('change', saveSubmitTabSize);
-        }
-
-        for (const { key, input } of featureInputs) {
+            for (const { key, input } of featureInputs) {
                 input.checked = items[key] !== false;
             }
 

@@ -208,6 +208,7 @@
     const {
         getSatoriBaseUrl,
         getContestID,
+        findProblemById,
         tagStatusCells,
         insertProblemLinks,
         parseHtmlDocument,
@@ -221,25 +222,69 @@
 
     const satoriBaseUrl = getSatoriBaseUrl();
 
-    function addSubmitAnotherButton() {
+    function getOrCreateButtonBar() {
+        let buttonBar = document.querySelector('#content .button_bar');
+        if (!buttonBar) {
+            const contentEl = document.querySelector('#content');
+            const table =
+                document.querySelector('#content table.results') ||
+                document.querySelector('table.results');
+            if (!contentEl) {
+                return null;
+            }
+            buttonBar = document.createElement('div');
+            buttonBar.className = 'button_bar';
+            if (table) {
+                table.before(buttonBar);
+            } else {
+                contentEl.prepend(buttonBar);
+            }
+        }
+        return buttonBar;
+    }
+
+    async function addFilteredProblemButtons() {
         const problemID = new URLSearchParams(document.location.search).get(
             'results_filter_problem',
         );
         if (!problemID || !/^\d+$/.test(problemID)) {
             return;
         }
-        const buttonBar = document.querySelector('#content .button_bar');
+        const buttonBar = getOrCreateButtonBar();
         if (!buttonBar) {
             return;
         }
-        const button = document.createElement('a');
-        button.className = 'button';
-        button.setAttribute(
+
+        const submitButton = document.createElement('a');
+        submitButton.className = 'button';
+        submitButton.setAttribute(
             'href',
             `${satoriBaseUrl}contest/${contestID}/submit?select=${problemID}`,
         );
-        button.textContent = 'Submit another';
-        buttonBar.appendChild(button);
+        submitButton.textContent = 'Submit another';
+        buttonBar.appendChild(submitButton);
+
+        try {
+            const problems =
+                (await browser.runtime.sendMessage({
+                    action: 'getContestProblemList',
+                    contestID,
+                })) || {};
+            const { entry } = findProblemById(problems, problemID);
+            const statementHref = entry && (entry.href || entry.pdfHref);
+            if (statementHref && isSafeSatoriHref(statementHref)) {
+                const statementButton = document.createElement('a');
+                statementButton.className = 'button se-problem-statement-btn';
+                statementButton.setAttribute('href', statementHref);
+                statementButton.textContent = 'Problem statement';
+                if (entry.code && entry.title) {
+                    statementButton.title = `${entry.code} - ${entry.title}`;
+                }
+                buttonBar.appendChild(statementButton);
+            }
+        } catch (error) {
+            console.error('Failed to add problem statement button:', error);
+        }
     }
 
     /**
@@ -600,7 +645,7 @@
     }
 
     tagStatusCells(document);
-    addSubmitAnotherButton();
+    addFilteredProblemButtons();
     setupSubmissionDiff();
     insertProblemLinks(true).catch(console.error);
 })();

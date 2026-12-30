@@ -494,6 +494,7 @@
             return result;
         }
 
+        let order = 0;
         const tables = doc.querySelectorAll('#content table.results');
         for (const table of tables) {
             const rows = table.querySelectorAll('tr');
@@ -525,10 +526,96 @@
                     submitHref: isSafeSatoriHref(submitHref)
                         ? submitHref
                         : undefined,
+                    order: order++,
                 };
             }
         }
         return result;
+    }
+
+    /**
+     * Return contest problems as a deterministic ordered array using each
+     * entry's `order` index (avoiding JS integer-key enumeration scrambling).
+     * @param {Record<string, object>|null|undefined} problems
+     * @returns {Array<{ code: string, title: string, href?: string, pdfHref?: string, submitHref?: string, order: number }>}
+     */
+    function getOrderedProblems(problems) {
+        if (!problems || typeof problems !== 'object') {
+            return [];
+        }
+        const list = [];
+        let fallbackIdx = 0;
+        for (const code of Object.keys(problems)) {
+            if (!Object.hasOwn(problems, code)) {
+                continue;
+            }
+            const entry = problems[code];
+            if (!entry || typeof entry !== 'object') {
+                continue;
+            }
+            const order =
+                typeof entry.order === 'number' && Number.isFinite(entry.order)
+                    ? entry.order
+                    : fallbackIdx;
+            list.push({
+                code,
+                title: String(entry.title ?? ''),
+                href: isSafeSatoriHref(entry.href) ? entry.href : undefined,
+                pdfHref: isSafeSatoriHref(entry.pdfHref)
+                    ? entry.pdfHref
+                    : undefined,
+                submitHref: isSafeSatoriHref(entry.submitHref)
+                    ? entry.submitHref
+                    : undefined,
+                order,
+                _idx: fallbackIdx++,
+            });
+        }
+        list.sort((a, b) => a.order - b.order || a._idx - b._idx);
+        return list.map(({ _idx, ...item }) => item);
+    }
+
+    /**
+     * Locate a problem by numeric problemID inside a contest problem map,
+     * returning the matched entry along with its ordered `prev` and `next`
+     * neighbors.
+     * @param {Record<string, object>|null|undefined} problems
+     * @param {string|number} problemID
+     * @returns {{ entry: object|null, index: number, prev: object|null, next: object|null, ordered: Array<object> }}
+     */
+    function findProblemById(problems, problemID) {
+        const ordered = getOrderedProblems(problems);
+        const idStr = String(problemID ?? '').trim();
+        if (!/^\d+$/.test(idStr)) {
+            return { entry: null, index: -1, prev: null, next: null, ordered };
+        }
+        const hrefRe = new RegExp(`/problems/${idStr}(?:[/?#]|$)`);
+        const submitRe = new RegExp(`[?&]select=${idStr}(?:&|$)`);
+        const pdfRe = new RegExp(`/ProblemMapping/${idStr}/`);
+
+        const index = ordered.findIndex((item) => {
+            if (item.href && hrefRe.test(item.href)) {
+                return true;
+            }
+            if (item.submitHref && submitRe.test(item.submitHref)) {
+                return true;
+            }
+            if (item.pdfHref && pdfRe.test(item.pdfHref)) {
+                return true;
+            }
+            return false;
+        });
+
+        if (index === -1) {
+            return { entry: null, index: -1, prev: null, next: null, ordered };
+        }
+        return {
+            entry: ordered[index],
+            index,
+            prev: index > 0 ? ordered[index - 1] : null,
+            next: index + 1 < ordered.length ? ordered[index + 1] : null,
+            ordered,
+        };
     }
 
     /**
@@ -1175,6 +1262,8 @@
         parseHtmlDocument,
         parseProblemListFromDocument,
         parseProblemList,
+        getOrderedProblems,
+        findProblemById,
         getLoggedInUsername,
         copyTextWithFeedback,
         setRawCode,

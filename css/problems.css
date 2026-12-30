@@ -74,6 +74,22 @@ div#content {
     vertical-align: middle;
 }
 
+.se-group-hide-solved-btn {
+    margin-left: 8px;
+    padding: 1px 7px;
+    font-size: 11px;
+    vertical-align: middle;
+}
+
+.se-hide-solved-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.se-group-inline-actions {
+    margin: 4px 0;
+}
+
 table.results td.satoriEnhancementsProblemHide {
     text-align: center;
 }

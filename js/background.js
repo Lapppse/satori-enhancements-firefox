@@ -718,6 +718,12 @@
                     submitHref: common.isSafeSatoriHref(entry.submitHref)
                         ? entry.submitHref.trim().slice(0, 512)
                         : undefined,
+                    order:
+                        typeof entry.order === 'number' &&
+                        Number.isInteger(entry.order) &&
+                        entry.order >= 0
+                            ? entry.order
+                            : count,
                 };
                 count++;
             }

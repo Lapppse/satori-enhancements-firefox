@@ -12,6 +12,8 @@
         getSettings,
         getSatoriBaseUrl,
         getContestAndProblemID,
+        findProblemById,
+        isSafeSatoriHref,
         parseHtmlDocument,
         sanitizeElementTree,
         tagStatusCells,
@@ -57,7 +59,70 @@
         buttonBar.appendChild(resultsButton);
     }
 
+    async function loadPrevNextNavigation() {
+        try {
+            const problems =
+                (await browser.runtime.sendMessage({
+                    action: 'getContestProblemList',
+                    contestID,
+                })) || {};
+            const { prev, next } = findProblemById(problems, problemID);
+            if (!prev && !next) {
+                return;
+            }
+
+            let targetBar = buttonBar;
+            if (!targetBar) {
+                const contentEl = document.querySelector('#content');
+                if (!contentEl) {
+                    return;
+                }
+                targetBar = document.createElement('div');
+                targetBar.className = 'button_bar se-problem-nav';
+                contentEl.prepend(targetBar);
+            }
+
+            const navGroup = document.createElement('span');
+            navGroup.className = 'se-problem-nav-group';
+
+            if (prev) {
+                const prevHref = prev.href || prev.pdfHref;
+                if (prevHref && isSafeSatoriHref(prevHref)) {
+                    const prevLink = document.createElement('a');
+                    prevLink.className = 'button se-problem-nav-btn';
+                    prevLink.setAttribute('href', prevHref);
+                    prevLink.textContent = `\u2190 Previous (${prev.code})`;
+                    if (prev.title) {
+                        prevLink.title = `${prev.code} - ${prev.title}`;
+                    }
+                    navGroup.appendChild(prevLink);
+                }
+            }
+
+            if (next) {
+                const nextHref = next.href || next.pdfHref;
+                if (nextHref && isSafeSatoriHref(nextHref)) {
+                    const nextLink = document.createElement('a');
+                    nextLink.className = 'button se-problem-nav-btn';
+                    nextLink.setAttribute('href', nextHref);
+                    nextLink.textContent = `Next (${next.code}) \u2192`;
+                    if (next.title) {
+                        nextLink.title = `${next.code} - ${next.title}`;
+                    }
+                    navGroup.appendChild(nextLink);
+                }
+            }
+
+            if (navGroup.children.length > 0) {
+                targetBar.appendChild(navGroup);
+            }
+        } catch (error) {
+            console.error('Failed to build problem navigation:', error);
+        }
+    }
+
     attachSampleCopyButtons();
+    loadPrevNextNavigation();
 
     /**
      * Fetch and build the sanitized recent-submissions table for the sidebar.

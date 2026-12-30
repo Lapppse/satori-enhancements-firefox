@@ -8,7 +8,7 @@
         return;
     }
 
-    const { THEME_MODE_KEY } = config;
+    const { THEME_MODE_KEY, FEATURE_NOTIFICATIONS_KEY } = config;
     const {
         getSettings,
         getSatoriBaseUrl,
@@ -24,6 +24,63 @@
         parseHtmlDocument,
         isSafeSatoriHref,
     } = common;
+
+    const storage = browser.storage.sync || browser.storage.local;
+    let notificationsEnabled =
+        config.DEFAULT_SETTINGS[FEATURE_NOTIFICATIONS_KEY] !== false;
+    /** @type {HTMLButtonElement | null} */
+    let notifToggleButton = null;
+
+    function syncNotifToggleLabel() {
+        if (!notifToggleButton) {
+            return;
+        }
+        notifToggleButton.textContent = notificationsEnabled
+            ? 'Notifications: On'
+            : 'Notifications: Off';
+        notifToggleButton.setAttribute(
+            'aria-pressed',
+            notificationsEnabled ? 'true' : 'false',
+        );
+    }
+
+    function createNotifToggleButton() {
+        if (notifToggleButton) {
+            return notifToggleButton;
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'button se-notif-toggle-btn';
+        btn.title = 'Toggle desktop notifications when submission judging finishes';
+        btn.addEventListener('click', () => {
+            notificationsEnabled = !notificationsEnabled;
+            syncNotifToggleLabel();
+            storage
+                .set({ [FEATURE_NOTIFICATIONS_KEY]: notificationsEnabled })
+                .catch(console.error);
+        });
+        notifToggleButton = btn;
+        syncNotifToggleLabel();
+        return btn;
+    }
+
+    getSettings({ [FEATURE_NOTIFICATIONS_KEY]: true })
+        .then((settings) => {
+            notificationsEnabled =
+                settings[FEATURE_NOTIFICATIONS_KEY] !== false;
+            syncNotifToggleLabel();
+        })
+        .catch(console.error);
+
+    if (browser.storage && browser.storage.onChanged) {
+        browser.storage.onChanged.addListener((changes) => {
+            if (FEATURE_NOTIFICATIONS_KEY in changes) {
+                notificationsEnabled =
+                    changes[FEATURE_NOTIFICATIONS_KEY].newValue !== false;
+                syncNotifToggleLabel();
+            }
+        });
+    }
 
     const REFRESH_INTERVAL = 5000;
     const HIDDEN_TAB_MIN_INTERVAL = 15000;
@@ -223,14 +280,16 @@
                             timestamp: Date.now(),
                         });
                     }
-                    await browser.runtime
-                        .sendMessage({
-                            action: 'displayStatusNotification',
-                            submitID,
-                            problemCode,
-                            problemStatus: status,
-                        })
-                        .catch(console.error);
+                    if (notificationsEnabled) {
+                        await browser.runtime
+                            .sendMessage({
+                                action: 'displayStatusNotification',
+                                submitID,
+                                problemCode,
+                                problemStatus: status,
+                            })
+                            .catch(console.error);
+                    }
                     window.location.reload();
                     return;
                 }
@@ -357,6 +416,9 @@
 
     initializeSyntaxHighlighter();
 
+    /** @type {HTMLDivElement | null} */
+    let notifFallbackBar = null;
+
     insertProblemLinks(false)
         .then(async (submitUrl) => {
             if (!submitUrl || !contestID) {
@@ -463,7 +525,18 @@
                 buttonBar.appendChild(editResubmitButton);
             }
 
+            if (notifFallbackBar && notifFallbackBar.isConnected) {
+                notifFallbackBar.remove();
+            }
+            buttonBar.appendChild(createNotifToggleButton());
             resultsTable.after(buttonBar);
         })
         .catch(console.error);
+
+    if (problemStatus === 'QUE' && table) {
+        notifFallbackBar = document.createElement('div');
+        notifFallbackBar.className = 'button_bar se-notif-fallback-bar';
+        notifFallbackBar.appendChild(createNotifToggleButton());
+        table.after(notifFallbackBar);
+    }
 })();

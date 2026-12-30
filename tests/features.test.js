@@ -404,6 +404,81 @@ describe('results-list.js LCS side-by-side diff', () => {
         assert.equal(capped.visibleRows.length, SatoriResultsList.MAX_DIFF_ROWS);
         assert.equal(capped.totalRows, SatoriResultsList.MAX_DIFF_ROWS + 500);
     });
+
+    it('summarizes and filters results-list statuses including dynamic verdict chips', () => {
+        const SatoriCommon = require(path.join(ROOT, 'js/common.js'));
+        const summary = SatoriResultsList.summarizeResultStatuses(
+            ['OK', 'TLE', 'WA', 'TLE', 'QUE', 'RTE', 'INT', '100 / 100'],
+            SatoriCommon.classifyStatus,
+        );
+        assert.equal(summary.total, 8);
+        assert.equal(summary.okCount, 2);
+        assert.equal(summary.queCount, 1);
+        assert.equal(summary.errCount, 5);
+        assert.deepEqual(summary.distinct, [
+            { label: 'TLE', count: 2 },
+            { label: 'INT', count: 1 },
+            { label: 'RTE', count: 1 },
+            { label: 'WA', count: 1 },
+        ]);
+
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                'OK',
+                'all',
+                SatoriCommon.classifyStatus,
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                '100 / 100',
+                'ok',
+                SatoriCommon.classifyStatus,
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                'TLE',
+                'ok',
+                SatoriCommon.classifyStatus,
+            ),
+            false,
+        );
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                'QUE',
+                'que',
+                SatoriCommon.classifyStatus,
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                'RTE',
+                'err',
+                SatoriCommon.classifyStatus,
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                'TLE',
+                'exact:TLE',
+                SatoriCommon.classifyStatus,
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriResultsList.matchesResultStatusFilter(
+                'WA',
+                'exact:TLE',
+                SatoriCommon.classifyStatus,
+            ),
+            false,
+        );
+    });
 });
 
 describe('submit.js helpers', () => {

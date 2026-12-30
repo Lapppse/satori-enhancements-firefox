@@ -166,6 +166,78 @@
     const MAX_DIFF_ROWS = 4000;
 
     /**
+     * Summarize submission status strings on a results list page for filter chips.
+     * @param {string[]} statusTexts
+     * @param {(text: string) => 'que'|'ok'|'int'|'err'|'none'} classifyStatusFn
+     * @returns {{ total: number, okCount: number, queCount: number, errCount: number, distinct: Array<{ label: string, count: number }> }}
+     */
+    function summarizeResultStatuses(statusTexts, classifyStatusFn) {
+        const list = Array.isArray(statusTexts) ? statusTexts : [];
+        let okCount = 0;
+        let queCount = 0;
+        let errCount = 0;
+        const distinctCounts = Object.create(null);
+
+        for (const raw of list) {
+            const label = String(raw ?? '').trim().toUpperCase();
+            const kind = classifyStatusFn(label);
+            if (kind === 'ok') {
+                okCount++;
+            } else if (kind === 'que') {
+                queCount++;
+            } else if (kind === 'err' || kind === 'int') {
+                errCount++;
+                if (label) {
+                    distinctCounts[label] =
+                        (Object.hasOwn(distinctCounts, label)
+                            ? distinctCounts[label]
+                            : 0) + 1;
+                }
+            }
+        }
+
+        const distinct = Object.keys(distinctCounts)
+            .map((label) => ({ label, count: distinctCounts[label] }))
+            .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+        return {
+            total: list.length,
+            okCount,
+            queCount,
+            errCount,
+            distinct,
+        };
+    }
+
+    /**
+     * Check whether a single result row's status text matches an active status filter.
+     * @param {string} statusText
+     * @param {string} filterKey ('all' | 'ok' | 'que' | 'err' | 'exact:<LABEL>')
+     * @param {(text: string) => 'que'|'ok'|'int'|'err'|'none'} classifyStatusFn
+     * @returns {boolean}
+     */
+    function matchesResultStatusFilter(statusText, filterKey, classifyStatusFn) {
+        if (!filterKey || filterKey === 'all') {
+            return true;
+        }
+        const label = String(statusText ?? '').trim().toUpperCase();
+        const kind = classifyStatusFn(label);
+        if (filterKey === 'ok') {
+            return kind === 'ok';
+        }
+        if (filterKey === 'que') {
+            return kind === 'que';
+        }
+        if (filterKey === 'err') {
+            return kind === 'err' || kind === 'int';
+        }
+        if (filterKey.startsWith('exact:')) {
+            return label === filterKey.slice(6);
+        }
+        return true;
+    }
+
+    /**
      * Cap diff rows for DOM rendering to prevent main-thread freezes on giant files.
      * @param {Array<object>} rows
      * @param {number} [maxRows=MAX_DIFF_ROWS]
@@ -192,6 +264,8 @@
             MAX_DIFF_ROWS,
             computeSideBySideDiff,
             capDiffRows,
+            summarizeResultStatuses,
+            matchesResultStatusFilter,
         };
     }
 
@@ -208,6 +282,7 @@
     const {
         getSatoriBaseUrl,
         getContestID,
+        classifyStatus,
         findProblemById,
         tagStatusCells,
         insertProblemLinks,
@@ -644,8 +719,119 @@
         buttonBar.appendChild(compareBtn);
     }
 
+    function setupStatusFilterBar() {
+        const table =
+            document.querySelector('#content table.results') ||
+            document.querySelector('table.results');
+        if (!table) {
+            return;
+        }
+        const tbody = table.tBodies[0] || table.querySelector('tbody');
+        if (!tbody) {
+            return;
+        }
+        const rows = Array.from(tbody.querySelectorAll(':scope > tr'));
+        if (rows.length < 2) {
+            return;
+        }
+
+        const dataEntries = [];
+        for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+            const statusCell =
+                row.querySelector('td.status') ||
+                row.querySelector('td:not(.se-diff-col):last-of-type') ||
+                row.querySelector('td:last-child');
+            const statusText = statusCell ? statusCell.textContent.trim() : '';
+            dataEntries.push({ row, statusText });
+        }
+
+        if (dataEntries.length === 0) {
+            return;
+        }
+
+        const summary = summarizeResultStatuses(
+            dataEntries.map((e) => e.statusText),
+            classifyStatus,
+        );
+
+        const bar = document.createElement('div');
+        bar.id = 'se-results-filter-bar';
+        bar.className = 'se-results-filter-bar';
+
+        const chipsWrap = document.createElement('div');
+        chipsWrap.className = 'se-results-filter-chips';
+        chipsWrap.setAttribute('role', 'group');
+        chipsWrap.setAttribute('aria-label', 'Filter submissions by status');
+
+        const countEl = document.createElement('span');
+        countEl.className = 'se-results-filter-count';
+
+        const chipDefs = [
+            { key: 'all', label: `All (${summary.total})` },
+            { key: 'ok', label: `OK (${summary.okCount})` },
+            { key: 'que', label: `QUE (${summary.queCount})` },
+            { key: 'err', label: `Errors (${summary.errCount})` },
+        ];
+        for (const item of summary.distinct) {
+            chipDefs.push({
+                key: `exact:${item.label}`,
+                label: `${item.label} (${item.count})`,
+            });
+        }
+
+        let activeFilter = 'all';
+        /** @type {HTMLButtonElement[]} */
+        const chipButtons = [];
+
+        function applyStatusFilter() {
+            let visible = 0;
+            for (const entry of dataEntries) {
+                const match = matchesResultStatusFilter(
+                    entry.statusText,
+                    activeFilter,
+                    classifyStatus,
+                );
+                entry.row.classList.toggle('se-result-filtered-out', !match);
+                if (match) {
+                    visible++;
+                }
+            }
+            countEl.textContent = `Showing ${visible} of ${dataEntries.length}`;
+        }
+
+        for (const def of chipDefs) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'se-filter-btn';
+            btn.dataset.statusFilter = def.key;
+            btn.textContent = def.label;
+            const isActive = def.key === activeFilter;
+            btn.classList.toggle('se-filter-active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+
+            btn.addEventListener('click', () => {
+                activeFilter = def.key;
+                for (const other of chipButtons) {
+                    const active = other.dataset.statusFilter === activeFilter;
+                    other.classList.toggle('se-filter-active', active);
+                    other.setAttribute('aria-pressed', String(active));
+                }
+                applyStatusFilter();
+            });
+
+            chipButtons.push(btn);
+            chipsWrap.appendChild(btn);
+        }
+
+        bar.append(chipsWrap, countEl);
+        table.before(bar);
+        applyStatusFilter();
+    }
+
     tagStatusCells(document);
     addFilteredProblemButtons();
+    setupStatusFilterBar();
     setupSubmissionDiff();
     insertProblemLinks(true).catch(console.error);
 })();

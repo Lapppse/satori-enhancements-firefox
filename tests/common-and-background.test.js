@@ -1026,6 +1026,53 @@ describe('SatoriCommon', () => {
             }
         }
     });
+
+    it('preserves problem ordering for numeric+alpha codes and finds Prev/Next/statement by problemID', () => {
+        // Numeric code "10" placed after "A" must NOT jump ahead in getOrderedProblems
+        const problemMap = Object.create(null);
+        problemMap.A = {
+            title: 'Alpha',
+            href: '/contest/5/problems/101',
+            submitHref: '/contest/5/submit?select=101',
+            order: 0,
+        };
+        problemMap['10'] = {
+            title: 'Ten',
+            href: '/contest/5/problems/202',
+            submitHref: '/contest/5/submit?select=202',
+            order: 1,
+        };
+        problemMap.B = {
+            title: 'Beta',
+            pdfHref: '/view/ProblemMapping/303/statement.pdf',
+            submitHref: '/contest/5/submit?select=303',
+            order: 2,
+        };
+
+        const ordered = SatoriCommon.getOrderedProblems(problemMap);
+        assert.deepEqual(
+            ordered.map((p) => p.code),
+            ['A', '10', 'B'],
+        );
+
+        const first = SatoriCommon.findProblemById(problemMap, '101');
+        assert.equal(first.entry?.code, 'A');
+        assert.equal(first.prev, null);
+        assert.equal(first.next?.code, '10');
+
+        const mid = SatoriCommon.findProblemById(problemMap, '202');
+        assert.equal(mid.entry?.code, '10');
+        assert.equal(mid.prev?.code, 'A');
+        assert.equal(mid.next?.code, 'B');
+
+        const last = SatoriCommon.findProblemById(problemMap, '303');
+        assert.equal(last.entry?.code, 'B');
+        assert.equal(last.prev?.code, '10');
+        assert.equal(last.next, null);
+        assert.equal(last.entry?.pdfHref, '/view/ProblemMapping/303/statement.pdf');
+
+        assert.equal(SatoriCommon.findProblemById(problemMap, 'bad').entry, null);
+    });
 });
 
 describe('background.js controller', () => {
@@ -1682,6 +1729,7 @@ describe('background.js controller', () => {
             href: '/contest/42/problems/1',
             pdfHref: undefined,
             submitHref: undefined,
+            order: 0,
         });
         assert.equal(Object.hasOwn(savedProblems, 'constructor'), false);
     });

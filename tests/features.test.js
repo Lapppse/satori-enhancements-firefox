@@ -292,6 +292,54 @@ describe('problems.js', () => {
         assert.equal(statuses['__proto__'], SatoriProblems.STATUS_QUE);
         assert.equal(Number.isNaN(statuses.toString), false);
     });
+
+    it('computes per-category hide/show solved targets accurately', () => {
+        const statuses = Object.assign(Object.create(null), {
+            A: SatoriProblems.STATUS_OK,
+            B: SatoriProblems.STATUS_ERR,
+            C: SatoriProblems.STATUS_OK,
+        });
+
+        // No solved hidden yet -> hides A and C
+        assert.deepEqual(
+            SatoriProblems.computeSolvedToggleTargets(
+                ['A', 'B', 'C'],
+                statuses,
+                new Set(),
+            ),
+            { action: 'hide', targets: ['A', 'C'], solvedCount: 2 },
+        );
+
+        // One solved already hidden -> hides remaining visible solved (C)
+        assert.deepEqual(
+            SatoriProblems.computeSolvedToggleTargets(
+                ['A', 'B', 'C'],
+                statuses,
+                new Set(['A']),
+            ),
+            { action: 'hide', targets: ['C'], solvedCount: 2 },
+        );
+
+        // All solved already hidden -> toggles to show A and C
+        assert.deepEqual(
+            SatoriProblems.computeSolvedToggleTargets(
+                ['A', 'B', 'C'],
+                statuses,
+                new Set(['A', 'C']),
+            ),
+            { action: 'show', targets: ['A', 'C'], solvedCount: 2 },
+        );
+
+        // No solved problems in category -> none
+        assert.deepEqual(
+            SatoriProblems.computeSolvedToggleTargets(
+                ['B'],
+                statuses,
+                new Set(),
+            ),
+            { action: 'none', targets: [], solvedCount: 0 },
+        );
+    });
 });
 
 describe('results-list.js LCS side-by-side diff', () => {

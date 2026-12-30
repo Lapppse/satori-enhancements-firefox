@@ -80,6 +80,44 @@
         return statuses;
     }
 
+    /**
+     * Given a category's problem codes, current statuses, and currently hidden
+     * codes, determine whether clicking "Hide solved" should hide or show solved
+     * problems and return the target codes to toggle.
+     * @param {string[]} codes
+     * @param {Record<string, number>} statuses
+     * @param {Set<string>} hiddenCodes
+     * @returns {{ action: 'hide'|'show'|'none', targets: string[], solvedCount: number }}
+     */
+    function computeSolvedToggleTargets(codes, statuses, hiddenCodes) {
+        const solvedCodes = [];
+        for (const code of codes) {
+            if (
+                statuses &&
+                Object.hasOwn(statuses, code) &&
+                statuses[code] === STATUS_OK
+            ) {
+                solvedCodes.push(code);
+            }
+        }
+        if (solvedCodes.length === 0) {
+            return { action: 'none', targets: [], solvedCount: 0 };
+        }
+        const visibleSolved = solvedCodes.filter((c) => !hiddenCodes.has(c));
+        if (visibleSolved.length > 0) {
+            return {
+                action: 'hide',
+                targets: visibleSolved,
+                solvedCount: solvedCodes.length,
+            };
+        }
+        return {
+            action: 'show',
+            targets: solvedCodes,
+            solvedCount: solvedCodes.length,
+        };
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             STATUS_ERR,
@@ -90,6 +128,7 @@
             normalizeSearchText,
             classifyStatus,
             parseResultsStatusesFromDocument,
+            computeSolvedToggleTargets,
         };
     }
 
@@ -127,7 +166,7 @@
     const problemEntries = [];
 
     /**
-     * @type {Array<{ table: HTMLTableElement, badgeEl: HTMLSpanElement | null, total: number }>}
+     * @type {Array<{ table: HTMLTableElement, badgeEl: HTMLSpanElement | null, hideSolvedBtn: HTMLButtonElement | null, total: number, controller: { getCodes: () => string[], getHiddenCodes: () => Set<string>, setCodeHidden: (code: string, hide: boolean) => void } | null }>}
      */
     const groupMeta = [];
 
@@ -137,6 +176,46 @@
     let currentSearchQuery = '';
     /** @type {HTMLSpanElement | null} */
     let overallProgressEl = null;
+    /** @type {HTMLButtonElement | null} */
+    let hideAllSolvedBtn = null;
+
+    function updateHideSolvedButtons() {
+        let anySolvedAcrossAll = false;
+        let anyVisibleSolvedAcrossAll = false;
+
+        for (const meta of groupMeta) {
+            if (!meta.controller) {
+                if (meta.hideSolvedBtn) {
+                    meta.hideSolvedBtn.disabled = true;
+                }
+                continue;
+            }
+            const plan = computeSolvedToggleTargets(
+                meta.controller.getCodes(),
+                currentStatuses,
+                meta.controller.getHiddenCodes(),
+            );
+            if (plan.solvedCount > 0) {
+                anySolvedAcrossAll = true;
+            }
+            if (plan.action === 'hide') {
+                anyVisibleSolvedAcrossAll = true;
+            }
+            if (meta.hideSolvedBtn) {
+                meta.hideSolvedBtn.disabled = plan.action === 'none';
+                meta.hideSolvedBtn.textContent =
+                    plan.action === 'show' ? 'Show solved' : 'Hide solved';
+            }
+        }
+
+        if (hideAllSolvedBtn) {
+            hideAllSolvedBtn.disabled = !anySolvedAcrossAll;
+            hideAllSolvedBtn.textContent =
+                anySolvedAcrossAll && !anyVisibleSolvedAcrossAll
+                    ? 'Show all solved'
+                    : 'Hide all solved';
+        }
+    }
 
     function updateAllGroupStripes() {
         for (const updater of groupStripeUpdaters) {
@@ -329,7 +408,45 @@
         overallProgressEl.id = 'se-problems-progress';
         overallProgressEl.className = 'se-problems-progress';
 
-        filterBar.append(btnGroup, searchInput, overallProgressEl);
+        hideAllSolvedBtn = document.createElement('button');
+        hideAllSolvedBtn.type = 'button';
+        hideAllSolvedBtn.id = 'se-hide-all-solved-btn';
+        hideAllSolvedBtn.className = 'se-filter-btn se-hide-solved-btn';
+        hideAllSolvedBtn.textContent = 'Hide all solved';
+        hideAllSolvedBtn.disabled = true;
+        hideAllSolvedBtn.addEventListener('click', () => {
+            const plans = groupMeta
+                .filter((m) => m.controller)
+                .map((m) => ({
+                    meta: m,
+                    plan: computeSolvedToggleTargets(
+                        m.controller.getCodes(),
+                        currentStatuses,
+                        m.controller.getHiddenCodes(),
+                    ),
+                }));
+            const shouldHide = plans.some((p) => p.plan.action === 'hide');
+            for (const { meta, plan } of plans) {
+                if (shouldHide && plan.action === 'hide') {
+                    for (const code of plan.targets) {
+                        meta.controller.setCodeHidden(code, true);
+                    }
+                } else if (!shouldHide && plan.action === 'show') {
+                    for (const code of plan.targets) {
+                        meta.controller.setCodeHidden(code, false);
+                    }
+                }
+            }
+            updateAllGroupStripes();
+            updateHideSolvedButtons();
+        });
+
+        filterBar.append(
+            btnGroup,
+            searchInput,
+            hideAllSolvedBtn,
+            overallProgressEl,
+        );
 
         const contentForm = document.querySelector('div#content > form');
         if (contentForm) {
@@ -347,8 +464,9 @@
     /**
      * Set up "Hide problem" feature for a given problem group table.
      * @param {HTMLTableElement} problemTable
+     * @param {number} groupIndex
      */
-    function processProblemGroup(problemTable) {
+    function processProblemGroup(problemTable, groupIndex) {
         const tbody =
             problemTable.tBodies[0] || problemTable.querySelector('tbody');
         if (!tbody) {
@@ -359,6 +477,8 @@
         let hiddenProblemsController;
         /** @type {HTMLTableRowElement[]} */
         const hiddenProblemTrs = [];
+        /** @type {Map<string, HTMLTableRowElement>} */
+        const codeToRow = new Map();
 
         function setTrVisibility(tr, visible) {
             tr.classList.toggle('satori-enhancements-collapsed', !visible);
@@ -485,6 +605,7 @@
                         })
                         .catch(console.error);
                 }
+                updateHideSolvedButtons();
             }
         }
 
@@ -553,6 +674,9 @@
                     }
                     const rawCode = firstTd.textContent;
                     const code = rawCode.trim();
+                    if (code) {
+                        codeToRow.set(code, tr);
+                    }
                     if (
                         hiddenList.includes(code) ||
                         hiddenList.includes(rawCode)
@@ -592,7 +716,34 @@
                 } else {
                     tbody.prepend(hiddenProblemsController.element);
                 }
+
+                if (groupMeta[groupIndex]) {
+                    groupMeta[groupIndex].controller = {
+                        getCodes: () => Array.from(codeToRow.keys()),
+                        getHiddenCodes: () => {
+                            const set = new Set();
+                            for (const [code, row] of codeToRow.entries()) {
+                                if (hiddenProblemTrs.includes(row)) {
+                                    set.add(code);
+                                }
+                            }
+                            return set;
+                        },
+                        setCodeHidden(code, shouldHide) {
+                            const row = codeToRow.get(code);
+                            if (!row) {
+                                return;
+                            }
+                            const isHidden = hiddenProblemTrs.includes(row);
+                            if (Boolean(shouldHide) !== isHidden) {
+                                toggleProblemHidden(row, false);
+                            }
+                        },
+                    };
+                }
+
                 updateEvenTrs();
+                updateHideSolvedButtons();
             })
             .catch(console.error);
     }
@@ -714,23 +865,63 @@
         }
 
         let badgeEl = null;
+        let hideSolvedBtn = null;
         const heading = findGroupHeading(table);
+        hideSolvedBtn = document.createElement('button');
+        hideSolvedBtn.type = 'button';
+        hideSolvedBtn.className = 'se-filter-btn se-hide-solved-btn se-group-hide-solved-btn';
+        hideSolvedBtn.textContent = 'Hide solved';
+        hideSolvedBtn.disabled = true;
+        hideSolvedBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            const meta = groupMeta[groupIndex];
+            if (!meta || !meta.controller) {
+                return;
+            }
+            const plan = computeSolvedToggleTargets(
+                meta.controller.getCodes(),
+                currentStatuses,
+                meta.controller.getHiddenCodes(),
+            );
+            if (plan.action === 'none') {
+                return;
+            }
+            const shouldHide = plan.action === 'hide';
+            for (const code of plan.targets) {
+                meta.controller.setCodeHidden(code, shouldHide);
+            }
+            updateAllGroupStripes();
+            updateHideSolvedButtons();
+        });
+
         if (heading) {
             badgeEl = document.createElement('span');
             badgeEl.className = 'se-group-progress-badge';
             badgeEl.textContent = `0 / ${groupCount} solved`;
             heading.appendChild(badgeEl);
+            heading.appendChild(hideSolvedBtn);
+        } else {
+            const bar = document.createElement('div');
+            bar.className = 'se-group-inline-actions';
+            bar.appendChild(hideSolvedBtn);
+            table.before(bar);
         }
 
-        groupMeta.push({ table, badgeEl, total: groupCount });
+        groupMeta.push({
+            table,
+            badgeEl,
+            hideSolvedBtn,
+            total: groupCount,
+            controller: null,
+        });
     });
 
     buildFilterBar(tables);
     updateProgressCounters();
 
-    for (const table of tables) {
-        processProblemGroup(table);
-    }
+    tables.forEach((table, groupIndex) => {
+        processProblemGroup(table, groupIndex);
+    });
 
     // "Results" button column
     const submitUrlRegex = /submit\?select=(\d+)/;
@@ -846,6 +1037,7 @@
 
         updateProgressCounters();
         applyFilters();
+        updateHideSolvedButtons();
     }
 
     // Apply cached statuses immediately (outside Private Browsing)

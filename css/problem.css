@@ -13,6 +13,17 @@
 
 #container > .colmask > .colmid > .colleft > .col1 #content .buttton_bar {
     margin-top: 1em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.se-problem-nav-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
 }
 
 #container > .colmask > .colmid > .colleft > .col1 #results-sidebar {

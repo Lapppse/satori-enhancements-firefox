@@ -19,6 +19,7 @@
         getRawCode,
         addCopyButtonsToCodeBlocks,
         getContestID,
+        findProblemById,
         insertProblemLinks,
         parseHtmlDocument,
         isSafeSatoriHref,
@@ -357,7 +358,7 @@
     initializeSyntaxHighlighter();
 
     insertProblemLinks(false)
-        .then((submitUrl) => {
+        .then(async (submitUrl) => {
             if (!submitUrl || !contestID) {
                 return;
             }
@@ -384,6 +385,29 @@
                 resubmitUrl.searchParams.set('filename', `program.${ext}`);
             }
 
+            let statementHref = null;
+            try {
+                const problems =
+                    (await browser.runtime.sendMessage({
+                        action: 'getContestProblemList',
+                        contestID,
+                    })) || {};
+                const { entry } = findProblemById(problems, problemID);
+                const candidate =
+                    (entry && (entry.href || entry.pdfHref)) ||
+                    (problemCode &&
+                    Object.hasOwn(problems, problemCode) &&
+                    problems[problemCode]
+                        ? problems[problemCode].href ||
+                          problems[problemCode].pdfHref
+                        : null);
+                if (candidate && isSafeSatoriHref(candidate)) {
+                    statementHref = candidate;
+                }
+            } catch {
+                statementHref = null;
+            }
+
             const resultsButton = document.createElement('a');
             resultsButton.className = 'button';
             resultsButton.setAttribute(
@@ -399,6 +423,13 @@
 
             const buttonBar = document.createElement('div');
             buttonBar.className = 'button_bar';
+            if (statementHref) {
+                const statementButton = document.createElement('a');
+                statementButton.className = 'button se-problem-statement-btn';
+                statementButton.setAttribute('href', statementHref);
+                statementButton.textContent = 'Problem statement';
+                buttonBar.appendChild(statementButton);
+            }
             buttonBar.append(resultsButton, submitButton);
 
             if (codeBlocks.length > 0) {

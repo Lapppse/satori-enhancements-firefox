@@ -661,6 +661,32 @@ describe('submit.js helpers', () => {
         assert.equal(SatoriSubmit.extractLanguageFromFilename('main.GO'), 'go');
         assert.equal(SatoriSubmit.extractLanguageFromFilename('Makefile'), null);
 
+        assert.equal(
+            SatoriSubmit.resolveSubmitHighlightLanguage('program.asm'),
+            'x86asm',
+        );
+        assert.equal(
+            SatoriSubmit.resolveSubmitHighlightLanguage('sol.py'),
+            'py',
+        );
+        assert.equal(
+            SatoriSubmit.resolveSubmitHighlightLanguage('Makefile'),
+            'cpp',
+        );
+        assert.equal(SatoriSubmit.shouldRenderHighlightSync(1024), true);
+        assert.equal(
+            SatoriSubmit.shouldRenderHighlightSync(
+                SatoriSubmit.SYNC_HIGHLIGHT_MAX_CHARS,
+            ),
+            true,
+        );
+        assert.equal(
+            SatoriSubmit.shouldRenderHighlightSync(
+                SatoriSubmit.SYNC_HIGHLIGHT_MAX_CHARS + 1,
+            ),
+            false,
+        );
+
         const apply = (val, edit) =>
             val.slice(0, edit.replaceStart) +
             edit.replacement +

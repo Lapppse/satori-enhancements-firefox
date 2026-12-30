@@ -39,6 +39,7 @@
     }
 
     const MAX_DETECT_CHARS = 8192;
+    const SYNC_HIGHLIGHT_MAX_CHARS = 32768;
     const DEFAULT_TAB_SIZE = 4;
     const DEFAULT_PROBLEM_CHOOSER = 'custom';
     const STATUS_PRIORITY_TO_KIND = Object.assign(Object.create(null), {
@@ -402,15 +403,37 @@
         return null;
     }
 
+    /**
+     * Resolve highlighter language key from the submit filename.
+     * @param {string|null|undefined} filename
+     * @returns {string}
+     */
+    function resolveSubmitHighlightLanguage(filename) {
+        const ext = extractLanguageFromFilename(filename);
+        return ext === 'asm' ? 'x86asm' : ext || 'cpp';
+    }
+
+    /**
+     * Return true when code length is small enough to highlight synchronously on input.
+     * @param {number} textLength
+     * @returns {boolean}
+     */
+    function shouldRenderHighlightSync(textLength) {
+        return Number(textLength) <= SYNC_HIGHLIGHT_MAX_CHARS;
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             DEFAULT_QUICK_EXTENSIONS,
             DEFAULT_TAB_SIZE,
             DEFAULT_PROBLEM_CHOOSER,
+            SYNC_HIGHLIGHT_MAX_CHARS,
             parseQuickExtensions,
             detectLanguageExtension,
             normalizeTabSize,
             extractLanguageFromFilename,
+            resolveSubmitHighlightLanguage,
+            shouldRenderHighlightSync,
             computeTabEdit,
             computeEnterAutoIndent,
             computeClosingBraceDedent,
@@ -436,6 +459,10 @@
         SUBMIT_TAB_SIZE_KEY,
         SUBMIT_PROBLEM_CHOOSER_KEY,
         THEME_MODE_KEY,
+        CODE_FONT_SIZE_KEY,
+        CODE_FONT_SIZE_MIN,
+        CODE_FONT_SIZE_MAX,
+        CODE_FONT_SIZE_DEFAULT,
         HIGHLIGHT_JS_STYLE_KEY,
         HIGHLIGHT_JS_STYLE_DARK_KEY,
     } = config;
@@ -444,6 +471,8 @@
         getSettings,
         normalizeSearchText,
         resolveIsDarkMode,
+        normalizeCodeFontSize,
+        applyCodeFontSize,
         createFontSizeControls,
         getSatoriBaseUrl,
         getContestID,
@@ -903,15 +932,45 @@
     });
 
     codeEditorActions.appendChild(tabSizeGroup);
-    for (const sizeBtn of createFontSizeControls(document)) {
-        codeEditorActions.appendChild(sizeBtn);
+
+    const fontSizeGroup = document.createElement('div');
+    fontSizeGroup.className = 'se-font-size-group';
+    fontSizeGroup.setAttribute('role', 'group');
+    fontSizeGroup.setAttribute('aria-label', 'Code font size');
+
+    const [decFontBtn, incFontBtn] = createFontSizeControls(document);
+
+    const fontSizeInput = document.createElement('input');
+    fontSizeInput.type = 'number';
+    fontSizeInput.className = 'se-font-size-input';
+    fontSizeInput.min = String(CODE_FONT_SIZE_MIN);
+    fontSizeInput.max = String(CODE_FONT_SIZE_MAX);
+    fontSizeInput.step = '1';
+    fontSizeInput.value = String(CODE_FONT_SIZE_DEFAULT);
+    fontSizeInput.title = `Code font size (${CODE_FONT_SIZE_MIN}–${CODE_FONT_SIZE_MAX}px)`;
+    fontSizeInput.setAttribute('aria-label', 'Code font size in pixels');
+
+    const fontSizeUnit = document.createElement('span');
+    fontSizeUnit.className = 'se-font-size-unit';
+    fontSizeUnit.textContent = 'px';
+    fontSizeUnit.setAttribute('aria-hidden', 'true');
+
+    if (decFontBtn) {
+        fontSizeGroup.appendChild(decFontBtn);
     }
+    fontSizeGroup.append(fontSizeInput, fontSizeUnit);
+    if (incFontBtn) {
+        fontSizeGroup.appendChild(incFontBtn);
+    }
+    codeEditorActions.appendChild(fontSizeGroup);
     codeEditorHeader.append(codeEditorTitle, codeEditorActions);
 
     const codeEditorContainer = document.createElement('div');
     codeEditorContainer.className = 'se-code-editor mainsphinx';
 
-    const codeBackdrop = document.createElement('pre');
+    // Use a <div> backdrop (styled with white-space: pre) so Satori's `#content pre`
+    // rules never override injected `.mainsphinx .hljs` syntax theme colors.
+    const codeBackdrop = document.createElement('div');
     codeBackdrop.id = 'se-code-backdrop';
     codeBackdrop.className = 'se-code-backdrop hljs';
     codeBackdrop.setAttribute('aria-hidden', 'true');
@@ -966,11 +1025,72 @@
     let highlightEnabled = Boolean(
         highlighter && typeof highlighter.renderTokensToElement === 'function',
     );
-    let highlightFrameId = null;
+    let highlightTimerId = null;
     /** @type {File | null} */
     let droppedFile = null;
     /** @type {HTMLButtonElement[]} */
     let setExtButtons = [];
+
+    function syncFontSizeInputFromRoot() {
+        const raw = document.documentElement.style.getPropertyValue(
+            '--se-code-font-size',
+        );
+        if (raw) {
+            const parsed = parseInt(raw, 10);
+            if (Number.isFinite(parsed)) {
+                fontSizeInput.value = String(normalizeCodeFontSize(parsed));
+            }
+        }
+    }
+
+    function persistFontSize(size) {
+        const clamped = applyCodeFontSize(size, document.documentElement);
+        if (!isIncognitoContext()) {
+            const storage = browser.storage.sync || browser.storage.local;
+            if (storage && typeof storage.set === 'function') {
+                storage
+                    .set({ [CODE_FONT_SIZE_KEY]: clamped })
+                    .catch(console.error);
+            }
+        }
+        return clamped;
+    }
+
+    fontSizeInput.addEventListener('input', () => {
+        const raw = fontSizeInput.value.trim();
+        if (raw === '') {
+            return;
+        }
+        const parsed = Number(raw);
+        if (
+            Number.isFinite(parsed) &&
+            parsed >= CODE_FONT_SIZE_MIN &&
+            parsed <= CODE_FONT_SIZE_MAX
+        ) {
+            persistFontSize(parsed);
+        }
+    });
+
+    const commitFontSizeInput = () => {
+        const raw = fontSizeInput.value.trim();
+        if (raw === '') {
+            syncFontSizeInputFromRoot();
+            return;
+        }
+        const clamped = persistFontSize(raw);
+        fontSizeInput.value = String(clamped);
+    };
+
+    fontSizeInput.addEventListener('change', commitFontSizeInput);
+    fontSizeInput.addEventListener('blur', commitFontSizeInput);
+
+    for (const btn of [decFontBtn, incFontBtn]) {
+        if (btn) {
+            btn.addEventListener('click', () => {
+                setTimeout(syncFontSizeInputFromRoot, 0);
+            });
+        }
+    }
 
     function applyTabSize(size) {
         currentTabSize = normalizeTabSize(size);
@@ -995,13 +1115,16 @@
             return;
         }
         const computedColor = window.getComputedStyle(codeBackdrop).color;
-        if (computedColor) {
+        if (computedColor && computedColor !== 'rgba(0, 0, 0, 0)') {
             codeTextarea.style.caretColor = computedColor;
         }
     }
 
     function renderHighlightOverlayNow() {
-        highlightFrameId = null;
+        if (highlightTimerId !== null) {
+            clearTimeout(highlightTimerId);
+            highlightTimerId = null;
+        }
         if (
             !highlightEnabled ||
             !highlighter ||
@@ -1012,8 +1135,7 @@
             codeTextarea.style.caretColor = '';
             return;
         }
-        const ext = extractLanguageFromFilename(codeFilename.value);
-        const lang = ext === 'asm' ? 'x86asm' : ext || 'cpp';
+        const lang = resolveSubmitHighlightLanguage(codeFilename.value);
         const res = highlighter.renderTokensToElement(
             codeBackdrop,
             codeTextarea.value,
@@ -1031,29 +1153,29 @@
     }
 
     function scheduleHighlightRender() {
-        if (highlightFrameId !== null) {
+        if (shouldRenderHighlightSync(codeTextarea.value.length)) {
+            renderHighlightOverlayNow();
             return;
         }
-        if (typeof window.requestAnimationFrame === 'function') {
-            highlightFrameId = window.requestAnimationFrame(
-                renderHighlightOverlayNow,
-            );
-        } else {
-            renderHighlightOverlayNow();
+        if (highlightTimerId !== null) {
+            return;
         }
+        highlightTimerId = setTimeout(renderHighlightOverlayNow, 16);
     }
 
-    async function refreshHighlightThemeCss() {
+    async function refreshHighlightThemeCss(explicitThemeMode) {
         if (
             !highlighter ||
             typeof highlighter.renderTokensToElement !== 'function'
         ) {
             highlightEnabled = false;
-            scheduleHighlightRender();
+            renderHighlightOverlayNow();
             return;
         }
-        let isDark = document.documentElement.classList.contains('se-dark-mode');
-        if (!isDark) {
+        let isDark;
+        if (explicitThemeMode !== undefined) {
+            isDark = resolveIsDarkMode(explicitThemeMode);
+        } else {
             const settings = await getSettings({ [THEME_MODE_KEY]: 'system' });
             isDark = resolveIsDarkMode(settings[THEME_MODE_KEY]);
         }
@@ -1065,9 +1187,10 @@
             highlightEnabled = !(result && result.enabled === false);
         } catch (error) {
             console.error('Failed to inject submit highlighter CSS:', error);
-            highlightEnabled = false;
+            // Fall back to built-in syntax colors in submit.css instead of disabling highlighting
+            highlightEnabled = true;
         }
-        scheduleHighlightRender();
+        renderHighlightOverlayNow();
         setTimeout(syncCaretColor, 50);
     }
 
@@ -1127,6 +1250,7 @@
                     DEFAULT_QUICK_EXTENSIONS.join(', '),
                 [SUBMIT_TAB_SIZE_KEY]: DEFAULT_TAB_SIZE,
                 [SUBMIT_PROBLEM_CHOOSER_KEY]: DEFAULT_PROBLEM_CHOOSER,
+                [CODE_FONT_SIZE_KEY]: CODE_FONT_SIZE_DEFAULT,
             });
             const parsed = parseQuickExtensions(
                 settings?.[SUBMIT_QUICK_EXTENSIONS_KEY],
@@ -1134,6 +1258,11 @@
             renderQuickExtensionButtons(parsed);
             applyTabSize(settings?.[SUBMIT_TAB_SIZE_KEY]);
             applyProblemChooserMode(settings?.[SUBMIT_PROBLEM_CHOOSER_KEY]);
+            const fontSize = applyCodeFontSize(
+                settings?.[CODE_FONT_SIZE_KEY],
+                document.documentElement,
+            );
+            fontSizeInput.value = String(fontSize);
             updatePickers();
         } catch (error) {
             console.error('Failed to load submit editor settings:', error);
@@ -1453,12 +1582,15 @@
     }
 
     if (typeof MutationObserver === 'function') {
-        let lastDark = document.documentElement.classList.contains('se-dark-mode');
+        const getThemeSignature = () => {
+            const cl = document.documentElement.classList;
+            return `${cl.contains('se-dark-mode') ? 1 : 0}:${cl.contains('se-theme-gruvbox-dark') ? 1 : 0}:${cl.contains('se-theme-gruvbox-light') ? 1 : 0}`;
+        };
+        let lastThemeSig = getThemeSignature();
         const themeObserver = new MutationObserver(() => {
-            const nowDark =
-                document.documentElement.classList.contains('se-dark-mode');
-            if (nowDark !== lastDark) {
-                lastDark = nowDark;
+            const nowThemeSig = getThemeSignature();
+            if (nowThemeSig !== lastThemeSig) {
+                lastThemeSig = nowThemeSig;
                 refreshHighlightThemeCss();
             } else {
                 syncCaretColor();
@@ -1480,13 +1612,35 @@
                     changes[SUBMIT_PROBLEM_CHOOSER_KEY].newValue,
                 );
             }
-            if (
+            if (CODE_FONT_SIZE_KEY in changes) {
+                const nextSize = applyCodeFontSize(
+                    changes[CODE_FONT_SIZE_KEY].newValue,
+                    document.documentElement,
+                );
+                if (document.activeElement !== fontSizeInput) {
+                    fontSizeInput.value = String(nextSize);
+                }
+            }
+            if (THEME_MODE_KEY in changes) {
+                refreshHighlightThemeCss(changes[THEME_MODE_KEY].newValue);
+            } else if (
                 HIGHLIGHT_JS_STYLE_KEY in changes ||
                 HIGHLIGHT_JS_STYLE_DARK_KEY in changes
             ) {
                 refreshHighlightThemeCss();
             }
         });
+    }
+
+    function maybeAutoDetectFilenameFromCode(source) {
+        if (filenameManuallyEdited || filenameAutoDetected || hasUrlFilename) {
+            return;
+        }
+        const detected = detectLanguageExtension(source);
+        if (detected) {
+            filenameAutoDetected = true;
+            codeFilename.value = `${getBaseFilename(codeFilename.value)}.${detected}`;
+        }
     }
 
     // Auto-detect language extension on paste into textarea
@@ -1596,6 +1750,11 @@
     });
 
     codeTextarea.addEventListener('input', () => {
+        if (codeTextarea.value.trim() === '') {
+            filenameAutoDetected = false;
+        } else {
+            maybeAutoDetectFilenameFromCode(codeTextarea.value);
+        }
         saveDraft(problemSelect.value);
         updatePickers();
     });

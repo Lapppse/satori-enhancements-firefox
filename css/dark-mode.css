@@ -163,7 +163,21 @@ html.se-dark-mode .hljs-ln td.hljs-ln-numbers {
     color: #8b95a7;
 }
 
-/* Copy code button */
+/* Code block header bar & Copy button */
+html.se-dark-mode .se-code-block-wrapper {
+    border-color: #323949;
+    background-color: #14171e;
+}
+
+html.se-dark-mode .se-code-block-header {
+    background-color: #212632;
+    border-bottom-color: #323949;
+}
+
+html.se-dark-mode .se-code-block-title {
+    color: #d6dce8;
+}
+
 html.se-dark-mode .se-copy-code-btn {
     background-color: #2a3140;
     color: #e2e6ee;

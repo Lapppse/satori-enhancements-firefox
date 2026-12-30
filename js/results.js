@@ -250,8 +250,8 @@
 
     // Preserve raw source text on all code blocks BEFORE highlighting runs
     const codeBlocks = Array.from(
-        document.querySelectorAll('pre.literal-block'),
-    );
+        document.querySelectorAll('#content pre.literal-block, #content pre'),
+    ).filter((el, idx, arr) => arr.indexOf(el) === idx && !el.closest('dialog'));
     for (const block of codeBlocks) {
         setRawCode(block, block.textContent);
     }
@@ -315,7 +315,9 @@
             applySyntaxHighlighting();
         }
 
-        addCopyButtonsToCodeBlocks(document, 'pre.literal-block');
+        addCopyButtonsToCodeBlocks(document, '#content pre', {
+            defaultLabel: downloadFilename || 'Source code',
+        });
 
         // React if dark mode class toggles live while viewing this page
         if (typeof MutationObserver === 'function') {

@@ -691,27 +691,40 @@ describe('SatoriCommon', () => {
 
         try {
             let clickHandler = null;
-            const wrapper = {
-                className: '',
-                classList: { contains: () => false },
-                style: {},
-                children: [],
-                appendChild(c) {
-                    this.children.push(c);
-                    return c;
-                },
-            };
-            const button = {
-                type: '',
-                className: '',
-                textContent: '',
-                classList: { add() {}, remove() {} },
-                setAttribute() {},
-                addEventListener(ev, fn) {
-                    if (ev === 'click') {
-                        clickHandler = fn;
-                    }
-                },
+            const createdElements = [];
+            const makeEl = (tag) => {
+                const el = {
+                    tagName: tag.toUpperCase(),
+                    type: '',
+                    className: '',
+                    textContent: '',
+                    classList: {
+                        contains: (c) => el.className.split(/\s+/).includes(c),
+                        add() {},
+                        remove() {},
+                    },
+                    style: {},
+                    children: [],
+                    attrs: {},
+                    setAttribute(k, v) {
+                        el.attrs[k] = v;
+                    },
+                    appendChild(c) {
+                        el.children.push(c);
+                        return c;
+                    },
+                    insertBefore(c) {
+                        el.children.unshift(c);
+                        return c;
+                    },
+                    addEventListener(ev, fn) {
+                        if (ev === 'click' && tag === 'button') {
+                            clickHandler = fn;
+                        }
+                    },
+                };
+                createdElements.push(el);
+                return el;
             };
             const block = {
                 textContent: '1 2 3\n',
@@ -723,24 +736,56 @@ describe('SatoriCommon', () => {
                 parentNode: {
                     insertBefore() {},
                 },
+                previousElementSibling: {
+                    tagName: 'H4',
+                    localName: 'h4',
+                    textContent: 'Sample Input:',
+                },
             };
             const mockRoot = {
                 querySelectorAll: () => [block],
-                createElement(tag) {
-                    return tag === 'button' ? button : wrapper;
-                },
+                createElement: makeEl,
             };
 
             // Forged data-se-raw-code must not be returned by getRawCode
             assert.equal(SatoriCommon.getRawCode(block), undefined);
 
-            // Copy button attaches despite forged data-se-copy-attached and ignores data-se-raw-code
-            const buttons = SatoriCommon.addCopyButtonsToCodeBlocks(mockRoot);
+            // Copy button attaches inside Codeforces-style header bar despite forged data-se-copy-attached
+            const buttons = SatoriCommon.addCopyButtonsToCodeBlocks(
+                mockRoot,
+                '#content pre',
+                { defaultLabel: 'Sample' },
+            );
             assert.equal(buttons.length, 1);
+            const titleEl = createdElements.find(
+                (el) => el.className === 'se-code-block-title',
+            );
+            assert.equal(titleEl?.textContent, 'Sample Input');
             assert.ok(clickHandler);
             clickHandler();
             await new Promise((r) => setTimeout(r, 10));
             assert.deepEqual(copiedValues, ['1 2 3\n']);
+
+            // Table column header detection ("Input" / "Output" / Polish "Wejście")
+            const tdCell = { parentElement: null, closest: null };
+            const trData = { children: [{}, tdCell] };
+            const trHead = {
+                children: [{ textContent: 'Wejście' }, { textContent: 'Wyjście:' }],
+            };
+            const mockTable = {
+                querySelector: (sel) => (sel === 'thead tr' ? trHead : null),
+            };
+            tdCell.parentElement = trData;
+            tdCell.closest = (sel) => (sel === 'table' ? mockTable : null);
+            const tableBlock = {
+                closest: (sel) => (sel === 'td, th' ? tdCell : null),
+            };
+            assert.equal(
+                SatoriCommon.detectCodeBlockLabel(tableBlock, {
+                    defaultLabel: 'Sample',
+                }),
+                'Wyjście',
+            );
 
             // Explicit setRawCode overrides mutated highlighted textContent
             SatoriCommon.setRawCode(block, 'int main() { return 0; }');

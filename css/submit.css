@@ -224,3 +224,248 @@ html.se-theme-gruvbox-light #content .se-code-editor.se-highlight-active textare
     margin-left: auto;
     margin-right: auto;
 }
+
+/* Switchable Problem chooser (Custom searchable dropdown vs Native select) */
+.se-problem-chooser-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.se-problem-chooser-control {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.se-native-select-hidden {
+    display: none !important;
+}
+
+.se-problem-trigger {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    color: #222233;
+    background-color: #ffffff;
+    border: 1px solid #b5b5cc;
+    border-radius: 3px;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.se-problem-trigger:hover {
+    border-color: #8892a6;
+}
+
+.se-problem-trigger-text {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.se-problem-trigger-caret {
+    flex-shrink: 0;
+    opacity: 0.7;
+}
+
+.se-problem-chooser-mode-btn {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #b8c2cc;
+    border-radius: 3px;
+    background-color: #f4f6f9;
+    color: #2c3440;
+    cursor: pointer;
+}
+
+.se-problem-popover {
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+    padding: 8px;
+    background-color: #ffffff;
+    border: 1px solid #b5b5cc;
+    border-radius: 5px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    box-sizing: border-box;
+}
+
+.se-problem-popover[hidden] {
+    display: none;
+}
+
+.se-problem-search {
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 12px;
+    border: 1px solid #b8c2cc;
+    border-radius: 3px;
+    box-sizing: border-box;
+}
+
+.se-problem-filter-pills {
+    display: flex;
+    gap: 4px;
+}
+
+.se-problem-pill-btn {
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #b8c2cc;
+    border-radius: 3px;
+    background-color: #f4f6f9;
+    color: #2c3440;
+    cursor: pointer;
+}
+
+.se-problem-pill-btn.is-active {
+    background-color: #3b5998;
+    border-color: #2d4373;
+    color: #ffffff;
+}
+
+.se-problem-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    max-height: 220px;
+}
+
+.se-problem-option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 7px;
+    border-radius: 3px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.se-problem-option.is-highlighted {
+    background-color: #e9effc;
+}
+
+.se-problem-option.is-selected {
+    font-weight: 600;
+}
+
+.se-problem-option-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.se-problem-empty {
+    padding: 8px;
+    font-size: 12px;
+    color: #6b7280;
+    text-align: center;
+}
+
+.se-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+}
+
+.se-status-dot.se-dot-ok {
+    background-color: #2da44e;
+}
+
+.se-status-dot.se-dot-err {
+    background-color: #e5534b;
+}
+
+.se-status-dot.se-dot-que {
+    background-color: #d4a72c;
+}
+
+.se-status-dot.se-dot-int {
+    background-color: #2b8a9e;
+}
+
+.se-status-dot.se-dot-none {
+    background-color: transparent;
+    border: 1px solid #9aa4b8;
+    box-sizing: border-box;
+}
+
+/* Dark mode & Gruvbox overrides for Problem chooser */
+html.se-dark-mode .se-problem-trigger,
+html.se-dark-mode .se-problem-popover {
+    background-color: #1c202a !important;
+    color: #e4e8f0 !important;
+    border-color: #3c4456 !important;
+}
+
+html.se-dark-mode .se-problem-chooser-mode-btn,
+html.se-dark-mode .se-problem-pill-btn {
+    background-color: #2a3140 !important;
+    color: #e2e6ee !important;
+    border-color: #434d64 !important;
+}
+
+html.se-dark-mode .se-problem-pill-btn.is-active {
+    background-color: #4b74c9 !important;
+    border-color: #5e88df !important;
+    color: #ffffff !important;
+}
+
+html.se-dark-mode .se-problem-option.is-highlighted {
+    background-color: #2b3447;
+}
+
+html.se-theme-gruvbox-dark .se-problem-trigger,
+html.se-theme-gruvbox-dark .se-problem-popover {
+    background-color: #32302f !important;
+    color: #ebdbb2 !important;
+    border-color: #504945 !important;
+}
+
+html.se-theme-gruvbox-dark .se-problem-pill-btn.is-active {
+    background-color: #d79921 !important;
+    border-color: #fabd2f !important;
+    color: #1d2021 !important;
+}
+
+html.se-theme-gruvbox-dark .se-problem-option.is-highlighted {
+    background-color: #3c3836;
+}
+
+html.se-theme-gruvbox-light .se-problem-trigger,
+html.se-theme-gruvbox-light .se-problem-popover {
+    background-color: #f9f5d7 !important;
+    color: #3c3836 !important;
+    border-color: #bdae93 !important;
+}
+
+html.se-theme-gruvbox-light .se-problem-pill-btn.is-active {
+    background-color: #b57614 !important;
+    border-color: #9d6310 !important;
+    color: #fbf1c7 !important;
+}
+
+html.se-theme-gruvbox-light .se-problem-option.is-highlighted {
+    background-color: #ebdbb2;
+}

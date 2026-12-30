@@ -744,4 +744,83 @@ describe('submit.js helpers', () => {
             null,
         );
     });
+
+    it('filters and classifies submit problem chooser options with diacritic-insensitive search', () => {
+        const SatoriCommon = require(path.join(ROOT, 'js/common.js'));
+
+        assert.equal(SatoriSubmit.normalizeProblemChooserMode('native'), 'native');
+        assert.equal(SatoriSubmit.normalizeProblemChooserMode('custom'), 'custom');
+        assert.equal(SatoriSubmit.normalizeProblemChooserMode('invalid'), 'custom');
+
+        assert.equal(
+            SatoriSubmit.extractProblemCodeFromOption('A - Ścieżki w Łódzkiem'),
+            'A',
+        );
+        assert.equal(
+            SatoriSubmit.extractProblemCodeFromOption('Z1* - Magic Sequence'),
+            'Z1*',
+        );
+
+        const options = [
+            { value: '', label: '---------' },
+            { value: '101', label: 'A - Ścieżki w Łódzkiem' },
+            { value: '102', label: 'B - Wielomiany' },
+            { value: '103', label: 'C - Grafy' },
+        ];
+        const statuses = Object.assign(Object.create(null), {
+            A: 2, // STATUS_OK
+            B: 4, // STATUS_ERR
+        });
+
+        const all = SatoriSubmit.filterProblemOptions(
+            options,
+            '',
+            'all',
+            statuses,
+            SatoriCommon.normalizeSearchText,
+        );
+        assert.equal(all.length, 3);
+        assert.equal(all[0].statusKind, 'ok');
+        assert.equal(all[1].statusKind, 'err');
+        assert.equal(all[2].statusKind, null);
+
+        // Polish diacritic-insensitive search
+        const polish = SatoriSubmit.filterProblemOptions(
+            options,
+            'sciezki lodz',
+            'all',
+            statuses,
+            SatoriCommon.normalizeSearchText,
+        );
+        assert.deepEqual(
+            polish.map((o) => o.value),
+            ['101'],
+        );
+
+        // Unsolved filter excludes OK (A)
+        const unsolved = SatoriSubmit.filterProblemOptions(
+            options,
+            '',
+            'unsolved',
+            statuses,
+            SatoriCommon.normalizeSearchText,
+        );
+        assert.deepEqual(
+            unsolved.map((o) => o.value),
+            ['102', '103'],
+        );
+
+        // Solved filter keeps only OK (A)
+        const solved = SatoriSubmit.filterProblemOptions(
+            options,
+            '',
+            'solved',
+            statuses,
+            SatoriCommon.normalizeSearchText,
+        );
+        assert.deepEqual(
+            solved.map((o) => o.value),
+            ['101'],
+        );
+    });
 });

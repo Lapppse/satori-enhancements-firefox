@@ -40,6 +40,116 @@
 
     const MAX_DETECT_CHARS = 8192;
     const DEFAULT_TAB_SIZE = 4;
+    const DEFAULT_PROBLEM_CHOOSER = 'custom';
+    const STATUS_PRIORITY_TO_KIND = Object.assign(Object.create(null), {
+        1: 'que',
+        2: 'ok',
+        3: 'int',
+        4: 'err',
+    });
+
+    /**
+     * Normalize problem chooser mode to 'custom' or 'native'.
+     * @param {unknown} value
+     * @returns {'custom'|'native'}
+     */
+    function normalizeProblemChooserMode(value) {
+        return value === 'native' ? 'native' : DEFAULT_PROBLEM_CHOOSER;
+    }
+
+    /**
+     * Extract problem code from a Satori `<option>` label (e.g. "A - Title", "Z1: Foo", "A").
+     * @param {string} label
+     * @returns {string}
+     */
+    function extractProblemCodeFromOption(label) {
+        const trimmed = String(label ?? '').trim();
+        if (!trimmed) {
+            return '';
+        }
+        const sepMatch = /^([^\s:–—-]+(?:\*)?)(?:\s*[-–—:]\s*|\s+|$)/.exec(
+            trimmed,
+        );
+        return sepMatch ? sepMatch[1].trim() : trimmed;
+    }
+
+    /**
+     * Filter problem chooser options by diacritic-insensitive search query and
+     * cached solve status (`all` | `unsolved` | `solved`).
+     * @param {Array<{ value: string, label: string, code?: string }>} options
+     * @param {string} query
+     * @param {'all'|'unsolved'|'solved'} statusFilter
+     * @param {Record<string, number>|null|undefined} statuses
+     * @param {(text: string) => string} normalizeFn
+     * @returns {Array<{ value: string, label: string, code: string, statusKind: 'ok'|'err'|'que'|'int'|null }>}
+     */
+    function filterProblemOptions(
+        options,
+        query,
+        statusFilter,
+        statuses,
+        normalizeFn,
+    ) {
+        const list = Array.isArray(options) ? options : [];
+        const norm =
+            typeof normalizeFn === 'function'
+                ? normalizeFn
+                : (s) => String(s ?? '').toLowerCase();
+        const normalizedQuery = norm(query || '').trim();
+        const tokens = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
+        const statusMap =
+            statuses && typeof statuses === 'object' ? statuses : null;
+
+        const results = [];
+        for (const opt of list) {
+            if (!opt || !opt.value) {
+                continue;
+            }
+            const label = String(opt.label ?? '').trim();
+            const code =
+                typeof opt.code === 'string' && opt.code.trim() !== ''
+                    ? opt.code.trim()
+                    : extractProblemCodeFromOption(label);
+            const rawStatus =
+                statusMap && Object.hasOwn(statusMap, code)
+                    ? statusMap[code]
+                    : null;
+            const statusKind =
+                rawStatus !== null &&
+                Object.hasOwn(STATUS_PRIORITY_TO_KIND, rawStatus)
+                    ? STATUS_PRIORITY_TO_KIND[rawStatus]
+                    : null;
+
+            if (statusFilter === 'solved' && statusKind !== 'ok') {
+                continue;
+            }
+            if (statusFilter === 'unsolved' && statusKind === 'ok') {
+                continue;
+            }
+
+            if (tokens.length > 0) {
+                const haystack = norm(label);
+                let allMatch = true;
+                for (const token of tokens) {
+                    if (!haystack.includes(token)) {
+                        allMatch = false;
+                        break;
+                    }
+                }
+                if (!allMatch) {
+                    continue;
+                }
+            }
+
+            results.push({
+                value: String(opt.value),
+                label,
+                code,
+                statusKind,
+            });
+        }
+        return results;
+    }
 
     /**
      * Normalize tab width to 2 or 4 spaces (default 4).
@@ -296,6 +406,7 @@
         module.exports = {
             DEFAULT_QUICK_EXTENSIONS,
             DEFAULT_TAB_SIZE,
+            DEFAULT_PROBLEM_CHOOSER,
             parseQuickExtensions,
             detectLanguageExtension,
             normalizeTabSize,
@@ -303,6 +414,9 @@
             computeTabEdit,
             computeEnterAutoIndent,
             computeClosingBraceDedent,
+            normalizeProblemChooserMode,
+            extractProblemCodeFromOption,
+            filterProblemOptions,
         };
     }
 
@@ -320,6 +434,7 @@
     const {
         SUBMIT_QUICK_EXTENSIONS_KEY,
         SUBMIT_TAB_SIZE_KEY,
+        SUBMIT_PROBLEM_CHOOSER_KEY,
         THEME_MODE_KEY,
         HIGHLIGHT_JS_STYLE_KEY,
         HIGHLIGHT_JS_STYLE_DARK_KEY,
@@ -327,6 +442,7 @@
     const {
         isIncognitoContext,
         getSettings,
+        normalizeSearchText,
         resolveIsDarkMode,
         createFontSizeControls,
         getSatoriBaseUrl,
@@ -372,6 +488,377 @@
     const secondTh = table.querySelector('tr:nth-child(2) th');
     if (secondTh) {
         secondTh.textContent = 'File:';
+    }
+
+    // Switchable Problem chooser: Custom searchable dropdown vs Browser native <select>
+    let problemChooserMode = DEFAULT_PROBLEM_CHOOSER;
+    let problemChooserFilter = 'all';
+    let problemChooserOpen = false;
+    let problemActiveIndex = -1;
+    /** @type {Record<string, number>} */
+    let cachedProblemStatuses = Object.create(null);
+    /** @type {Array<{ value: string, label: string, code: string, statusKind: 'ok'|'err'|'que'|'int'|null }>} */
+    let visibleProblemItems = [];
+
+    const problemRowWrap = document.createElement('div');
+    problemRowWrap.className = 'se-problem-chooser-row';
+    problemSelect.before(problemRowWrap);
+
+    const problemControlWrap = document.createElement('div');
+    problemControlWrap.className = 'se-problem-chooser-control';
+    problemControlWrap.appendChild(problemSelect);
+
+    const problemTrigger = document.createElement('button');
+    problemTrigger.type = 'button';
+    problemTrigger.className = 'se-problem-trigger';
+    problemTrigger.setAttribute('role', 'combobox');
+    problemTrigger.setAttribute('aria-haspopup', 'listbox');
+    problemTrigger.setAttribute('aria-expanded', 'false');
+    problemTrigger.setAttribute('aria-controls', 'se-problem-listbox');
+
+    const problemTriggerDot = document.createElement('span');
+    problemTriggerDot.className = 'se-status-dot';
+    problemTriggerDot.hidden = true;
+
+    const problemTriggerText = document.createElement('span');
+    problemTriggerText.className = 'se-problem-trigger-text';
+
+    const problemTriggerCaret = document.createElement('span');
+    problemTriggerCaret.className = 'se-problem-trigger-caret';
+    problemTriggerCaret.textContent = '\u25BE';
+    problemTriggerCaret.setAttribute('aria-hidden', 'true');
+
+    problemTrigger.append(
+        problemTriggerDot,
+        problemTriggerText,
+        problemTriggerCaret,
+    );
+
+    const problemPopover = document.createElement('div');
+    problemPopover.className = 'se-problem-popover';
+    problemPopover.hidden = true;
+
+    const problemSearchInput = document.createElement('input');
+    problemSearchInput.type = 'search';
+    problemSearchInput.className = 'se-problem-search';
+    problemSearchInput.placeholder = 'Search problem code or title...';
+    problemSearchInput.setAttribute('aria-label', 'Search problems');
+
+    const problemFilterPills = document.createElement('div');
+    problemFilterPills.className = 'se-problem-filter-pills';
+    problemFilterPills.setAttribute('role', 'group');
+    problemFilterPills.setAttribute('aria-label', 'Filter problems by status');
+
+    /** @type {HTMLButtonElement[]} */
+    const chooserFilterBtns = [
+        { id: 'all', label: 'All' },
+        { id: 'unsolved', label: 'Unsolved' },
+        { id: 'solved', label: 'Solved' },
+    ].map((def) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'se-problem-pill-btn';
+        btn.dataset.chooserFilter = def.id;
+        btn.textContent = def.label;
+        const active = def.id === problemChooserFilter;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            problemChooserFilter = def.id;
+            for (const other of chooserFilterBtns) {
+                const isAct =
+                    other.dataset.chooserFilter === problemChooserFilter;
+                other.classList.toggle('is-active', isAct);
+                other.setAttribute('aria-pressed', String(isAct));
+            }
+            renderProblemList();
+        });
+        problemFilterPills.appendChild(btn);
+        return btn;
+    });
+
+    const problemListEl = document.createElement('ul');
+    problemListEl.id = 'se-problem-listbox';
+    problemListEl.className = 'se-problem-list';
+    problemListEl.setAttribute('role', 'listbox');
+
+    problemPopover.append(
+        problemSearchInput,
+        problemFilterPills,
+        problemListEl,
+    );
+    problemControlWrap.append(problemTrigger, problemPopover);
+
+    const chooserModeBtn = document.createElement('button');
+    chooserModeBtn.type = 'button';
+    chooserModeBtn.className = 'se-problem-chooser-mode-btn';
+    chooserModeBtn.title = 'Switch between searchable custom chooser and native select';
+
+    problemRowWrap.append(problemControlWrap, chooserModeBtn);
+
+    function getRawSelectOptions() {
+        return Array.from(problemSelect.options).map((opt) => ({
+            value: opt.value,
+            label: opt.textContent.trim(),
+        }));
+    }
+
+    function syncProblemTrigger() {
+        const selectedOpt =
+            problemSelect.selectedOptions && problemSelect.selectedOptions[0]
+                ? problemSelect.selectedOptions[0]
+                : Array.from(problemSelect.options).find(
+                      (o) => o.value === problemSelect.value,
+                  );
+        const label =
+            selectedOpt && selectedOpt.value
+                ? selectedOpt.textContent.trim()
+                : 'Select problem...';
+        problemTriggerText.textContent = label;
+
+        problemTriggerDot.className = 'se-status-dot';
+        if (selectedOpt && selectedOpt.value) {
+            const code = extractProblemCodeFromOption(label);
+            const rawStatus = Object.hasOwn(cachedProblemStatuses, code)
+                ? cachedProblemStatuses[code]
+                : null;
+            const kind =
+                rawStatus !== null &&
+                Object.hasOwn(STATUS_PRIORITY_TO_KIND, rawStatus)
+                    ? STATUS_PRIORITY_TO_KIND[rawStatus]
+                    : null;
+            if (kind) {
+                problemTriggerDot.classList.add(`se-dot-${kind}`);
+                problemTriggerDot.hidden = false;
+            } else {
+                problemTriggerDot.hidden = true;
+            }
+        } else {
+            problemTriggerDot.hidden = true;
+        }
+    }
+
+    function selectProblemValue(val) {
+        if (problemSelect.value !== val) {
+            problemSelect.value = val;
+            problemSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        syncProblemTrigger();
+        closeProblemPopover(true);
+    }
+
+    function highlightActiveOption() {
+        const items = problemListEl.querySelectorAll('.se-problem-option');
+        items.forEach((li, idx) => {
+            const active = idx === problemActiveIndex;
+            li.classList.toggle('is-highlighted', active);
+            if (active && typeof li.scrollIntoView === 'function') {
+                li.scrollIntoView({ block: 'nearest' });
+            }
+        });
+    }
+
+    function renderProblemList() {
+        visibleProblemItems = filterProblemOptions(
+            getRawSelectOptions(),
+            problemSearchInput.value,
+            problemChooserFilter,
+            cachedProblemStatuses,
+            normalizeSearchText,
+        );
+        problemListEl.replaceChildren();
+
+        if (visibleProblemItems.length === 0) {
+            problemActiveIndex = -1;
+            const emptyLi = document.createElement('li');
+            emptyLi.className = 'se-problem-empty';
+            emptyLi.textContent = 'No matching problems';
+            problemListEl.appendChild(emptyLi);
+            return;
+        }
+
+        const selectedIdx = visibleProblemItems.findIndex(
+            (item) => item.value === problemSelect.value,
+        );
+        problemActiveIndex = selectedIdx >= 0 ? selectedIdx : 0;
+
+        const frag = document.createDocumentFragment();
+        visibleProblemItems.forEach((item, idx) => {
+            const li = document.createElement('li');
+            li.className = 'se-problem-option';
+            li.setAttribute('role', 'option');
+            const isSelected = item.value === problemSelect.value;
+            li.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            li.classList.toggle('is-selected', isSelected);
+            li.classList.toggle('is-highlighted', idx === problemActiveIndex);
+
+            const dot = document.createElement('span');
+            dot.className = item.statusKind
+                ? `se-status-dot se-dot-${item.statusKind}`
+                : 'se-status-dot se-dot-none';
+            dot.setAttribute('aria-hidden', 'true');
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'se-problem-option-label';
+            textSpan.textContent = item.label;
+
+            li.append(dot, textSpan);
+            li.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+            });
+            li.addEventListener('click', () => {
+                selectProblemValue(item.value);
+            });
+            li.addEventListener('mouseenter', () => {
+                problemActiveIndex = idx;
+                highlightActiveOption();
+            });
+            frag.appendChild(li);
+        });
+        problemListEl.appendChild(frag);
+    }
+
+    function openProblemPopover() {
+        if (problemChooserMode !== 'custom' || problemChooserOpen) {
+            return;
+        }
+        problemChooserOpen = true;
+        problemPopover.hidden = false;
+        problemTrigger.setAttribute('aria-expanded', 'true');
+        problemSearchInput.value = '';
+        renderProblemList();
+        problemSearchInput.focus();
+    }
+
+    function closeProblemPopover(restoreFocus = false) {
+        if (!problemChooserOpen) {
+            return;
+        }
+        problemChooserOpen = false;
+        problemPopover.hidden = true;
+        problemTrigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) {
+            problemTrigger.focus();
+        }
+    }
+
+    function applyProblemChooserMode(mode) {
+        problemChooserMode = normalizeProblemChooserMode(mode);
+        const isCustom = problemChooserMode === 'custom';
+        problemSelect.classList.toggle('se-native-select-hidden', isCustom);
+        problemTrigger.hidden = !isCustom;
+        if (!isCustom) {
+            closeProblemPopover(false);
+        }
+        chooserModeBtn.textContent = isCustom ? 'Native' : 'Custom';
+        chooserModeBtn.title = isCustom
+            ? 'Switch to browser-native problem select'
+            : 'Switch to searchable custom problem chooser';
+        syncProblemTrigger();
+    }
+
+    problemTrigger.addEventListener('click', () => {
+        if (problemChooserOpen) {
+            closeProblemPopover(false);
+        } else {
+            openProblemPopover();
+        }
+    });
+
+    problemTrigger.addEventListener('keydown', (event) => {
+        if (
+            event.key === 'ArrowDown' ||
+            event.key === 'ArrowUp' ||
+            event.key === 'Enter' ||
+            event.key === ' '
+        ) {
+            event.preventDefault();
+            openProblemPopover();
+        }
+    });
+
+    problemSearchInput.addEventListener('input', () => {
+        renderProblemList();
+    });
+
+    problemSearchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeProblemPopover(true);
+            return;
+        }
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (visibleProblemItems.length > 0) {
+                problemActiveIndex =
+                    (problemActiveIndex + 1) % visibleProblemItems.length;
+                highlightActiveOption();
+            }
+            return;
+        }
+        if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (visibleProblemItems.length > 0) {
+                problemActiveIndex =
+                    (problemActiveIndex - 1 + visibleProblemItems.length) %
+                    visibleProblemItems.length;
+                highlightActiveOption();
+            }
+            return;
+        }
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const chosen = visibleProblemItems[problemActiveIndex];
+            if (chosen) {
+                selectProblemValue(chosen.value);
+            }
+        }
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+        if (
+            problemChooserOpen &&
+            !problemControlWrap.contains(event.target)
+        ) {
+            closeProblemPopover(false);
+        }
+    });
+
+    chooserModeBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        const nextMode = problemChooserMode === 'custom' ? 'native' : 'custom';
+        applyProblemChooserMode(nextMode);
+        if (!isIncognitoContext()) {
+            const storage = browser.storage.sync || browser.storage.local;
+            if (storage && typeof storage.set === 'function') {
+                storage
+                    .set({ [SUBMIT_PROBLEM_CHOOSER_KEY]: nextMode })
+                    .catch(console.error);
+            }
+        }
+    });
+
+    applyProblemChooserMode(DEFAULT_PROBLEM_CHOOSER);
+
+    if (!isIncognitoContext() && browser.storage && browser.storage.local) {
+        const statusesKey = `statuses-${contestID}`;
+        browser.storage.local
+            .get(statusesKey)
+            .then((res) => {
+                const raw = res?.[statusesKey];
+                if (raw && typeof raw === 'object') {
+                    cachedProblemStatuses = Object.assign(
+                        Object.create(null),
+                        raw,
+                    );
+                    syncProblemTrigger();
+                    if (problemChooserOpen) {
+                        renderProblemList();
+                    }
+                }
+            })
+            .catch(() => {});
     }
 
     const tableBody = table.tBodies[0] || table;
@@ -639,12 +1126,14 @@
                 [SUBMIT_QUICK_EXTENSIONS_KEY]:
                     DEFAULT_QUICK_EXTENSIONS.join(', '),
                 [SUBMIT_TAB_SIZE_KEY]: DEFAULT_TAB_SIZE,
+                [SUBMIT_PROBLEM_CHOOSER_KEY]: DEFAULT_PROBLEM_CHOOSER,
             });
             const parsed = parseQuickExtensions(
                 settings?.[SUBMIT_QUICK_EXTENSIONS_KEY],
             );
             renderQuickExtensionButtons(parsed);
             applyTabSize(settings?.[SUBMIT_TAB_SIZE_KEY]);
+            applyProblemChooserMode(settings?.[SUBMIT_PROBLEM_CHOOSER_KEY]);
             updatePickers();
         } catch (error) {
             console.error('Failed to load submit editor settings:', error);
@@ -796,6 +1285,7 @@
                 if (hasOption) {
                     problemSelect.value = targetVal;
                     currentProblemID = targetVal;
+                    syncProblemTrigger();
                 }
             }
             if (typeof payload.code === 'string') {
@@ -985,6 +1475,11 @@
             if (SUBMIT_TAB_SIZE_KEY in changes) {
                 applyTabSize(changes[SUBMIT_TAB_SIZE_KEY].newValue);
             }
+            if (SUBMIT_PROBLEM_CHOOSER_KEY in changes) {
+                applyProblemChooserMode(
+                    changes[SUBMIT_PROBLEM_CHOOSER_KEY].newValue,
+                );
+            }
             if (
                 HIGHLIGHT_JS_STYLE_KEY in changes ||
                 HIGHLIGHT_JS_STYLE_DARK_KEY in changes
@@ -1085,6 +1580,7 @@
 
     problemSelect.addEventListener('change', async () => {
         const nextProblemID = problemSelect.value || '';
+        syncProblemTrigger();
         saveDraft(currentProblemID, true);
         currentProblemID = nextProblemID;
         const restored = await restoreDraftIfAppropriate(nextProblemID);

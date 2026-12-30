@@ -354,7 +354,7 @@ describe('SatoriCommon', () => {
     it('classifies Satori submission statuses consistently', () => {
         assert.equal(SatoriCommon.classifyStatus('QUE'), 'que');
         assert.equal(SatoriCommon.classifyStatus('OK'), 'ok');
-        assert.equal(SatoriCommon.classifyStatus('ANS'), 'ok');
+        assert.equal(SatoriCommon.classifyStatus('ANS'), 'err');
         assert.equal(SatoriCommon.classifyStatus('100'), 'ok');
         assert.equal(SatoriCommon.classifyStatus('100 / 100'), 'ok');
         assert.equal(SatoriCommon.classifyStatus('12 / 12'), 'ok');
@@ -362,6 +362,7 @@ describe('SatoriCommon', () => {
         assert.equal(SatoriCommon.classifyStatus('INT'), 'int');
         assert.equal(SatoriCommon.classifyStatus('TLE'), 'err');
         assert.equal(SatoriCommon.classifyStatus('WA'), 'err');
+        assert.equal(SatoriCommon.classifyStatus('EXT'), 'err');
         assert.equal(SatoriCommon.classifyStatus('4 / 10'), 'err');
         assert.equal(SatoriCommon.classifyStatus(''), 'none');
         assert.equal(SatoriCommon.classifyStatus(null), 'none');
@@ -403,7 +404,7 @@ describe('SatoriCommon', () => {
         assert.equal(classSet.has('se-theme-gruvbox-dark'), false);
         assert.equal(classSet.has('se-theme-gruvbox-light'), true);
 
-        // tagStatusCells tags OK/RTE/TLE/QUE/INT cells and child badges for dark-mode contrast
+        // tagStatusCells tags OK/ANS/RTE/TLE/QUE/INT cells and nested descendants for dark-mode contrast
         const makeClassList = () => {
             const set = new Set();
             return {
@@ -413,11 +414,20 @@ describe('SatoriCommon', () => {
                 contains: (c) => set.has(c),
             };
         };
+        const deepSpan = { classList: makeClassList() };
         const childBadge = { classList: makeClassList() };
         const okCell = {
             textContent: 'OK',
             classList: makeClassList(),
             children: [childBadge],
+            querySelectorAll(sel) {
+                return sel === '*' ? [childBadge, deepSpan] : [];
+            },
+        };
+        const ansCell = {
+            textContent: 'ANS',
+            classList: makeClassList(),
+            children: [],
         };
         const rteCell = {
             textContent: 'RTE',
@@ -432,14 +442,16 @@ describe('SatoriCommon', () => {
         const mockStatusRoot = {
             querySelectorAll(sel) {
                 if (sel === 'table.results td.status') {
-                    return [okCell, rteCell, queCell];
+                    return [okCell, ansCell, rteCell, queCell];
                 }
                 return [];
             },
         };
-        assert.equal(SatoriCommon.tagStatusCells(mockStatusRoot), 3);
+        assert.equal(SatoriCommon.tagStatusCells(mockStatusRoot), 4);
         assert.equal(okCell.classList.contains('se-status-ok'), true);
         assert.equal(childBadge.classList.contains('se-status-ok'), true);
+        assert.equal(deepSpan.classList.contains('se-status-ok'), true);
+        assert.equal(ansCell.classList.contains('se-status-err'), true);
         assert.equal(rteCell.classList.contains('se-status-err'), true);
         assert.equal(queCell.classList.contains('se-status-que'), true);
 

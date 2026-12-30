@@ -70,8 +70,12 @@ html.se-dark-mode #navigationPanel li.selected > a {
     color: #ffffff !important;
 }
 
+html.se-dark-mode img.se-primary-logo-monochrome {
+    filter: invert(0.92) brightness(1.08);
+}
+
 html.se-dark-mode #satoriEnhancementsTCSLogo > img {
-    filter: invert(1) opacity(0.28);
+    filter: invert(0.9) opacity(0.55);
 }
 
 /* Typography & links */
@@ -237,13 +241,12 @@ html.se-dark-mode table.results tbody tr:hover {
     background-color: #2d3444 !important;
 }
 
-/* Status cells safety net + semantic high-contrast dark theme tints */
+/* Status cells safety net (specificity 0,3,3) + semantic high-contrast dark theme tints */
 html.se-dark-mode table.results td.status,
-html.se-dark-mode table.results td.status > div,
-html.se-dark-mode table.results td.status > span,
-html.se-dark-mode table.results td.status > a,
+html.se-dark-mode table.results td.status *,
 html.se-dark-mode table.results td[style*='background'],
-html.se-dark-mode table.results td > div[style*='background'] {
+html.se-dark-mode table.results td[style*='background'] *,
+html.se-dark-mode table.results td [style*='background'] {
     background-color: #272d3a !important;
     background: #272d3a !important;
     color: #f0f3f8 !important;
@@ -252,8 +255,7 @@ html.se-dark-mode table.results td > div[style*='background'] {
 /* Problem & submission status cell tints (high-contrast dark palette) */
 html.se-dark-mode table.results td.satori-enhancements-status-ok,
 html.se-dark-mode table.results td.se-status-ok,
-html.se-dark-mode table.results td.se-status-ok > *,
-html.se-dark-mode table.results .se-status-ok {
+html.se-dark-mode table.results td.status.se-status-ok {
     background-color: #1b3b26 !important;
     background: #1b3b26 !important;
     color: #a7f3be !important;
@@ -263,8 +265,7 @@ html.se-dark-mode table.results .se-status-ok {
 
 html.se-dark-mode table.results td.satori-enhancements-status-que,
 html.se-dark-mode table.results td.se-status-que,
-html.se-dark-mode table.results td.se-status-que > *,
-html.se-dark-mode table.results .se-status-que {
+html.se-dark-mode table.results td.status.se-status-que {
     background-color: #3f3114 !important;
     background: #3f3114 !important;
     color: #fde68a !important;
@@ -274,8 +275,7 @@ html.se-dark-mode table.results .se-status-que {
 
 html.se-dark-mode table.results td.satori-enhancements-status-int,
 html.se-dark-mode table.results td.se-status-int,
-html.se-dark-mode table.results td.se-status-int > *,
-html.se-dark-mode table.results .se-status-int {
+html.se-dark-mode table.results td.status.se-status-int {
     background-color: #133645 !important;
     background: #133645 !important;
     color: #99e9f2 !important;
@@ -285,13 +285,77 @@ html.se-dark-mode table.results .se-status-int {
 
 html.se-dark-mode table.results td.satori-enhancements-status-err,
 html.se-dark-mode table.results td.se-status-err,
-html.se-dark-mode table.results td.se-status-err > *,
-html.se-dark-mode table.results .se-status-err {
+html.se-dark-mode table.results td.status.se-status-err {
     background-color: #441d28 !important;
     background: #441d28 !important;
     color: #fda4af !important;
     border-color: #7a2e42 !important;
     font-weight: 600;
+}
+
+/* Keep all nested wrappers inside semantic status cells transparent so Satori's inner boxes never bleed through */
+html.se-dark-mode table.results td.satori-enhancements-status-ok *,
+html.se-dark-mode table.results td.satori-enhancements-status-que *,
+html.se-dark-mode table.results td.satori-enhancements-status-int *,
+html.se-dark-mode table.results td.satori-enhancements-status-err *,
+html.se-dark-mode table.results td.se-status-ok *,
+html.se-dark-mode table.results td.se-status-que *,
+html.se-dark-mode table.results td.se-status-int *,
+html.se-dark-mode table.results td.se-status-err *,
+html.se-dark-mode table.results td.status.se-status-ok *,
+html.se-dark-mode table.results td.status.se-status-que *,
+html.se-dark-mode table.results td.status.se-status-int *,
+html.se-dark-mode table.results td.status.se-status-err *,
+html.se-dark-mode table.results td.se-status-ok [style*='background'],
+html.se-dark-mode table.results td.se-status-que [style*='background'],
+html.se-dark-mode table.results td.se-status-int [style*='background'],
+html.se-dark-mode table.results td.se-status-err [style*='background'] {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Satori pagination bar (.wheel) */
+html.se-dark-mode .wheel {
+    color: #cfd6e4 !important;
+    background-color: transparent !important;
+}
+
+html.se-dark-mode .wheel a,
+html.se-dark-mode .wheel .wheelitem {
+    background-color: #262c38 !important;
+    background-image: none !important;
+    color: #9bc8ff !important;
+    border: 1px solid #3c4558 !important;
+    border-radius: 3px;
+}
+
+html.se-dark-mode .wheel a:hover,
+html.se-dark-mode .wheel .wheelitem:hover {
+    background-color: #343d4f !important;
+    color: #ffffff !important;
+    border-color: #5b6a88 !important;
+}
+
+html.se-dark-mode .wheel .wheelitem_current,
+html.se-dark-mode .wheel span.wheelitem_current,
+html.se-dark-mode .wheel b,
+html.se-dark-mode .wheel strong {
+    background-color: #3b5998 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border: 1px solid #5e88df !important;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+html.se-dark-mode .wheel span:not(.wheelitem):not(.wheelitem_current) {
+    background-color: transparent !important;
+    color: #9aa4b8 !important;
+    border-color: transparent !important;
 }
 
 html.se-dark-mode font[color] {
@@ -340,7 +404,9 @@ html.se-dark-mode input[type='button'],
 html.se-dark-mode
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
         .se-font-size-btn
-    ):not(.se-tab-size-btn):not(.se-filter-btn) {
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn) {
     background: #2b3242 !important;
     background-image: none !important;
     color: #edf1f7 !important;
@@ -354,7 +420,9 @@ html.se-dark-mode input[type='button']:hover,
 html.se-dark-mode
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
         .se-font-size-btn
-    ):not(.se-tab-size-btn):not(.se-filter-btn):hover {
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn):hover {
     background: #374056 !important;
     color: #ffffff !important;
     border-color: #5b6a88 !important;
@@ -365,7 +433,9 @@ html.se-dark-mode .button[disabled]:hover,
 html.se-dark-mode
     button:not(.se-pin-btn):not(.se-shortcuts-close):not(.se-copy-code-btn):not(
         .se-font-size-btn
-    ):not(.se-tab-size-btn):not(.se-filter-btn):disabled,
+    ):not(.se-tab-size-btn):not(.se-filter-btn):not(.se-problem-trigger):not(
+        .se-problem-chooser-mode-btn
+    ):not(.se-problem-pill-btn):disabled,
 html.se-dark-mode input[type='submit']:disabled {
     background: #21252f !important;
     color: #6d768a !important;

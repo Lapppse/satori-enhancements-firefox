@@ -113,7 +113,6 @@
         }
         if (
             upper.includes('OK') ||
-            upper === 'ANS' ||
             raw.startsWith('100') ||
             TEST_NUMBER_REGEX.test(raw) ||
             ACCURACY_REGEX.test(raw)
@@ -257,7 +256,13 @@
             }
             const kind = classifyStatus(td.textContent);
             const targets = [td];
-            if (td.children) {
+            if (typeof td.querySelectorAll === 'function') {
+                for (const desc of Array.from(td.querySelectorAll('*'))) {
+                    if (desc && desc.classList) {
+                        targets.push(desc);
+                    }
+                }
+            } else if (td.children) {
                 for (const child of Array.from(td.children)) {
                     if (child && child.classList) {
                         targets.push(child);

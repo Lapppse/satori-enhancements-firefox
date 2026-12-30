@@ -148,18 +148,18 @@ html.se-dark-mode .se-hidden-banner-text {
     color: #c2cada;
 }
 
-html.se-theme-gruvbox-dark table.results td.satoriEnhancementsProblemHide {
+html.se-dark-mode.se-theme-gruvbox-dark table.results td.satoriEnhancementsProblemHide {
     background-color: #32302f !important;
     border-left: 3px solid #d79921 !important;
 }
 
-html.se-theme-gruvbox-dark .se-hidden-count-badge {
+html.se-dark-mode.se-theme-gruvbox-dark .se-hidden-count-badge {
     background-color: #4a3813;
     border-color: #b57614;
     color: #fabd2f;
 }
 
-html.se-theme-gruvbox-dark .se-hidden-banner-text {
+html.se-dark-mode.se-theme-gruvbox-dark .se-hidden-banner-text {
     color: #d5c4a1;
 }
 
